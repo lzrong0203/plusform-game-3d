@@ -1,0 +1,6 @@
+Use your image generation tool. Generate ONE landscape image and save it as uncle3d.png in the current directory. The attached image shows our own original 2D game character; redesign as a stylised 3D game character model sheet that sits in the same hand-painted storybook 3D world as hero3d.png in this directory (look at it for style only).
+
+Subject: an easy-going older Taiwanese village man. Keep the identity of the attached drawing: hair, white sleeveless undershirt, shorts, slippers, body shape. Appeal: friendly round face, thick grey eyebrows, laugh lines, slight belly, tanned skin, a small towel over one shoulder. Child-storybook proportions, about 4.3 heads tall.
+Layout: left two thirds, four full-body turnaround views at the same scale (front, three-quarter, side, back), feet on one line, arms slightly away from the body. Right third, two large head close-ups: big laugh, thinking.
+
+Hand-painted storybook 3D look: chunky readable shapes, painted strands and brush strokes, warm light, no plastic shine, no photorealism. Plain warm cream background. Must be an original design that does not resemble any character from an existing game, film, comic or toy line. No text, no labels, no logo, no brand-like stripes, no watermark.

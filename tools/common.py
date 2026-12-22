@@ -125,7 +125,7 @@ class Geo:
     def __init__(s): s.V, s.F, s.C, s.n = [], [], [], 0
     def add(s, vf, col, jitter=0.0, rnd=None):
         v, f = vf; v = np.asarray(v, float)
-        c = col(v) if callable(col) else np.broadcast_to(lin(col) if isinstance(col, str) else np.asarray(col), (len(v), 3)).copy()
+        c = np.broadcast_to(col(v), (len(v), 3)).copy() if callable(col) else np.broadcast_to(lin(col) if isinstance(col, str) else np.asarray(col), (len(v), 3)).copy()
         if jitter: c = c * (1 + (rnd or np.random).uniform(-jitter, jitter))
         s.V.append(v); s.C.append(np.clip(c, 0, 1)); s.F += [tuple(i + s.n for i in q) for q in f]; s.n += len(v); return s
     def xf(s, R=None, t=(0, 0, 0), k=1):
@@ -140,6 +140,7 @@ def obj(name, geo, pivot=(0, 0, 0), parent=None, sharp=40, dec=None, smooth=0, p
     o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
     a = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.c_[C, np.ones(len(C))].ravel())
     me.color_attributes.active_color = a
+    if getattr(geo, 'N', None): me.attributes.new('sn', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.concatenate(geo.N).astype(np.float32).ravel())   # 毛：借用底下身體的法線
     mods = []
     if smooth: m = o.modifiers.new('s', 'SMOOTH'); m.factor = .5; m.iterations = smooth; mods.append(m)
     if solid: m = o.modifiers.new('t', 'SOLIDIFY'); m.thickness = solid; m.offset = -1; mods.append(m)
@@ -171,6 +172,7 @@ def finish(path, ao_dist=.35, rays=28, ground=True, ao_min=.25, extra=None):
     bvh = BVHTree.FromPolygons(allV, allF); rng = np.random.default_rng(1); D = rng.normal(size=(rays, 3)); D /= np.linalg.norm(D, axis=1)[:, None]; tris = 0
     for o in PARTS:
         me = o.data; p = Vector(o['pivot']); a = me.color_attributes['Col'].data; tris += sum(len(q.vertices) - 2 for q in me.polygons)
+        if o.get('flat'): continue                                             # 眼睛、嘴巴：不加陰影也不加髒髒的筆觸
         for v, c in zip(me.vertices, a):
             P = v.co + p; N = v.normal; hit = 0.; tot = 0.
             for d in D:
@@ -178,15 +180,29 @@ def finish(path, ao_dist=.35, rays=28, ground=True, ao_min=.25, extra=None):
                 if k < 0: d, k = -d, -k
                 tot += k; h = bvh.ray_cast(P + N * .006, d, ao_dist)
                 if h[0] is not None: hit += k * (1 - h[3] / ao_dist) ** .6
-            ao = max(ao_min, 1 - 1.15 * hit / max(tot, 1e-6)); col = c.color; amp = o['paint']; f = o['pf']
+            ao = max(o.get('aomin', ao_min), 1 - 1.15 * hit / max(tot, 1e-6)); col = c.color; amp = o['paint']; f = o['pf']
             s = 1 + amp * (noise.noise(P * f) + .6 * noise.noise(P * f * 2.7))
             w = amp * .5 * noise.noise(P * f * .6 + Vector((9, 3, 5)))
             c.color = (min(1, col[0] * s * (1 + w)), min(1, col[1] * s), min(1, col[2] * s * (1 - w)), ao)
+    for o in PARTS:                                                            # 臉：法線往圓球靠，鼻子和臉頰不會切出碎碎的陰影
+        if 'ball' not in o: continue
+        me = o.data; bx, by, bz, amt, R = o['ball']; c = Vector((bx, by, bz)); L = []
+        for v in me.vertices: d = v.co - c; t = min(1, max(0, (R * 1.18 - d.length) / (R * .22))); L.append(tuple((v.normal * (1 - amt * t) + d.normalized() * amt * t).normalized()))
+        me.normals_split_custom_set_from_vertices(L)
+    for o in PARTS:
+        if 'sn' in o.data.attributes: n = len(o.data.vertices); A = np.empty(n * 3, np.float32); o.data.attributes['sn'].data.foreach_get('vector', A); o.data.normals_split_custom_set_from_vertices(A.reshape(n, 3).tolist())
     m = bpy.data.materials.new('paint')
     for o in PARTS: o.data.materials.clear(); o.data.materials.append(m)
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_vertex_color='ACTIVE', export_yup=True, export_apply=False, export_animations=False, export_texcoords=False, export_materials='EXPORT', export_extras=False)
     print('EXPORTED', path, 'parts', len(PARTS), 'tris', tris)
 
+def warp(fn):
+    """整隻一起變形（改頭身比例）：fn(整體座標 Nx3) -> 新座標。關節位置跟著走"""
+    obs = [o for o in bpy.data.objects if 'pivot' in o]; new = {}
+    for o in obs:
+        p = np.array(o['pivot'], float); q = fn(p[None])[0]; new[o.name] = q
+        if o.type == 'MESH': V = np.array([v.co for v in o.data.vertices]) + p; o.data.vertices.foreach_set('co', (fn(V) - q).ravel()); o.data.update()
+    for o in obs: q = new[o.name]; o['pivot'] = list(map(float, q)); o.location = Vector(q) - (Vector(new[o.parent.name]) if o.parent else Vector((0, 0, 0)))
 def reset():
     PARTS.clear(); bpy.ops.wm.read_factory_settings(use_empty=True)
 
@@ -199,6 +215,8 @@ def preview(path, cam, look, size=(900, 900), lens=60, sun=(50, 0, -40)):
             if b and not b.inputs['Base Color'].is_linked:
                 a = nt.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Col'; nt.links.new(a.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = .9
     l = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); l.data.energy = 3.2; l.data.color = (1, .92, .8); l.rotation_euler = [math.radians(a) for a in sun]; bpy.context.collection.objects.link(l)
-    c = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); c.data.lens = lens; c.location = cam; c.rotation_euler = (Vector(look) - Vector(cam)).to_track_quat('-Z', 'Y').to_euler(); bpy.context.collection.objects.link(c); sc.camera = c
+    for o in PARTS: o.hide_render = o.name in ('eyesHappy', 'eyesShut', 'mouthSoft', 'mouthOh', 'mouthWorry')   # 表情一次只看一種
+    shots = cam if isinstance(cam, list) else [(cam, look, lens, path)]; c = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); c.data.lens = lens; bpy.context.collection.objects.link(c); sc.camera = c; cam = shots[0][0]; look = shots[0][1]; c.location = cam; c.rotation_euler = (Vector(look) - Vector(cam)).to_track_quat('-Z', 'Y').to_euler()
     sc.render.engine = 'BLENDER_EEVEE' if 'BLENDER_EEVEE' in [e.identifier for e in type(sc.render).bl_rna.properties['engine'].enum_items] else 'BLENDER_EEVEE_NEXT'
-    sc.view_settings.view_transform = 'Standard'; sc.render.resolution_x, sc.render.resolution_y = size; sc.render.filepath = path; bpy.ops.render.render(write_still=True)
+    sc.view_settings.view_transform = 'Standard'; sc.render.resolution_x, sc.render.resolution_y = size; 
+    for cam, look, lens, path in shots: c.data.lens = lens; c.location = cam; c.rotation_euler = (Vector(look) - Vector(cam)).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = path; bpy.ops.render.render(write_still=True)

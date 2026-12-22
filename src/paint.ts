@@ -42,6 +42,7 @@ export interface PaintOpt {
   ao?: boolean;             // 頂點顏色的 alpha 是環境遮蔽
   extraVert?: string; extraVertPars?: string; extraFrag?: string; extraFragPars?: string; uniforms?: Record<string, { value: unknown }>;
   glow?: number;            // 晚上會亮
+  face?: boolean;           // 眼睛、眉毛、嘴巴：不加筆觸，暗處也看得清楚
 }
 let uid = 0;
 const flexVert = /* glsl */`
@@ -86,20 +87,25 @@ export function paint(o: PaintOpt) {
         vec2 bs=vec2(uBrushScale);
         vec3 br=texture2D(uBrush,vWP.zy*bs).rgb*bw.x+texture2D(uBrush,vWP.xz*bs).rgb*bw.y+texture2D(uBrush,vWP.xy*bs).rgb*bw.z;
         float bt=(br.r-.5)*2.;
-        vec3 alb=diffuseColor.rgb; alb*=1.+bt*uBrushAmt*.75; alb=mix(alb,alb*vec3(1.05,.99,.9),bt*uBrushAmt);
+        vec3 alb=diffuseColor.rgb; float sk=0.;
+        ${kind === 'char' ? (o.face ? 'sk=1.;' : 'float rg=alb.g/max(alb.r,.01), rb=alb.b/max(alb.r,.01); sk=smoothstep(.12,.22,rb)*(1.-smoothstep(.56,.70,rb))*smoothstep(.20,.32,rg)*(1.-smoothstep(.76,.84,rg))*smoothstep(.34,.52,alb.r); sk=max(sk,.62*smoothstep(.50,.62,rb)*(1.-smoothstep(.93,.985,rb))*smoothstep(.76,.84,rg)*smoothstep(.55,.75,alb.r));') + ' bt*=1.-sk*.80;' : ''}   // 皮膚：筆觸淡一點
+         alb*=1.+bt*uBrushAmt*.75; alb=mix(alb,alb*vec3(1.05,.99,.9),bt*uBrushAmt);
         float k=dot(reflectedLight.directDiffuse,vec3(1.))/max(dot(diffuseColor.rgb*RECIPROCAL_PI,vec3(1.)),1e-4)/3.; // N·L × 影子（燈是純白、強度 1）
         ${flex ? 'k=k*.8+.12;' : ''}
-        { vec2 cp=vWP.xz*.021+vec2(.0332,-.0073)*uTime; float cn=texture2D(uBrush,cp).r*.65+texture2D(uBrush,cp*2.3+.4).r*.35; k*=1.-uCloud*smoothstep(.485,.56,cn); }   // 雲影一片一片跟著風走
+        float k0=k, kc=1.;
+        { vec2 cp=vWP.xz*.021+vec2(.0332,-.0073)*uTime; float cn=texture2D(uBrush,cp).r*.65+texture2D(uBrush,cp*2.3+.4).r*.35; kc=1.-uCloud*smoothstep(.485,.56,cn); k*=kc; }   // 雲影一片一片跟著風走
         float edge=.16+.05*bt; float lit=smoothstep(edge-.14,edge+.20,k+bt*.10);
         lit*=mix(.55,1.,smoothstep(.2,.75,gAO));
+        ${kind === 'char' ? 'float nl=dot(normalize(normal),directionalLights[0].direction), hs=pow(clamp(nl*.5+.5,0.,1.),1.25), shd=clamp(k0/max(nl,.06),0.,1.); lit=mix(lit,smoothstep(.20,.98,hs)*mix(.50,1.,shd)*mix(.80,1.,kc),sk);' : ''}   // 皮膚：光繞過去（half-Lambert），影子的邊柔、淡
         float up=.5+.5*wn.y;
         vec3 shade=uShade*(.62+.55*up)+vec3(.05,.045,.03)*(1.-up);
-        vec3 light=mix(shade,uSun*1.32,lit);
+        ${kind === 'char' ? 'float sl=dot(shade,vec3(.3,.5,.2)); shade=mix(mix(shade,vec3(sl)*vec3(1.14,1.,.92),.50),uSun*1.12*mix(.70,.50,uNight)*vec3(1.04,.88,.80),sk*.85);' : ''}   // 皮膚的暗面最暗約亮面的七成、偏暖；衣服的暗面少一點藍（黃雨衣才不會變綠）
+        vec3 light=mix(shade,uSun*mix(1.32,1.14,sk),lit); light+=sk*uSun*vec3(.20,.05,.02)*smoothstep(.02,.20,k)*(1.-smoothstep(.20,.55,k));
         light+=uSun*.10*smoothstep(.0,.18,k)*(1.-smoothstep(.18,.5,k))*vec3(1.3,.8,.6);   // 明暗交界透一點暖色
-        light*=mix(vec3(.42,.40,.52),vec3(1.),smoothstep(.15,.95,gAO));
+        light*=mix(mix(vec3(.42,.40,.52),vec3(.88,.72,.66),sk),vec3(1.),smoothstep(.15,.95,gAO));
         ${flex ? 'vec3 vd=normalize(cameraPosition-vWP); light+=uSun*vec3(.42,.62,.20)*pow(max(0.,1.-abs(dot(vd,wn))),2.)*.22*lit;' : ''}
-        ${kind === 'char' ? 'float ht=dot(gl_FragCoord.xy,vec2(.62,.78))*.42+br.b*5.; float hatch=smoothstep(.55,.95,sin(ht)*.5+.5)*(1.-lit)*smoothstep(-.25,.2,bt); alb*=1.-hatch*.16; alb=mix(alb,alb*alb*1.25,smoothstep(.05,.5,-bt)*.30); alb=mix(alb,vec3(dot(alb,vec3(.33)))*1.1+.04,smoothstep(.1,.6,bt)*.13);' : ''}
-        ${kind === 'char' ? 'vec3 vd=normalize(cameraPosition-vWP); float rim=pow(1.-max(0.,dot(vd,wn)),3.); light+=mix(uShade,uSun,.7)*rim*.55*(.4+.6*up); light+=(1.-lit)*mix(uShade,uSun,.55)*.42*smoothstep(.2,.8,gAO);' : ''}
+        ${kind === 'char' ? 'float ht=dot(gl_FragCoord.xy,vec2(.62,.78))*.42+br.b*5.; float hatch=smoothstep(.55,.95,sin(ht)*.5+.5)*(1.-lit)*smoothstep(-.25,.2,bt)*(1.-sk*.85); alb*=1.-hatch*.07; alb=mix(alb,alb*alb*1.25,smoothstep(.05,.5,-bt)*.18); alb=mix(alb,vec3(dot(alb,vec3(.33)))*1.1+.04,smoothstep(.1,.6,bt)*.13);' : ''}
+        ${kind === 'char' ? 'vec3 vd=normalize(cameraPosition-vWP); float rim=pow(1.-max(0.,dot(vd,wn)),3.); light+=mix(uShade,uSun,.7)*rim*.55*(.4+.6*up); light+=(1.-lit)*mix(uShade,uSun,.55)*.42*(1.-sk*.9)*smoothstep(.2,.8,gAO);' : ''}
         for(int i=0;i<4;i++){ vec4 L=uLamps[i]; vec3 d=L.xyz-vWP; float l=length(d); light+=vec3(1.,.66,.30)*L.w*pow(max(0.,1.-l/7.),2.)*(.35+.65*max(0.,dot(d/max(l,.01),wn)))*1.5; }
         vec3 outc=alb*light+gGlow+alb*${(o.glow ?? 0).toFixed(2)}*uNight;
         float dist=length(vViewPosition); float hz=(1.-exp(-max(0.,dist-15.)*.0135*uHazeAmt)); hz*=1.-smoothstep(4.,26.,vWP.y)*.25;

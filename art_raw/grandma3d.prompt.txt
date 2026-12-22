@@ -1,0 +1,6 @@
+Use your image generation tool. Generate ONE landscape image and save it as grandma3d.png in the current directory. The attached image shows our own original 2D game character; redesign as a stylised 3D game character model sheet that sits in the same hand-painted storybook 3D world as hero3d.png in this directory (look at it for style only).
+
+Subject: a small warm-hearted Taiwanese country grandmother, about 70. Keep the identity of the attached drawing: her hair, flower-print blouse, trousers, slippers and glasses if she has them. Appeal: round kind face, soft wrinkles by the eyes, rosy cheeks, smiling eyes, slightly stooped posture, gentle hands; blouse with a clear hand-painted flower pattern, collar and buttons, loose folded trousers. Child-storybook proportions, about 4 heads tall.
+Layout: left two thirds, four full-body turnaround views at the same scale (front, three-quarter, side, back), feet on one line, arms slightly away from the body. Right third, two large head close-ups: warm smile, worried.
+
+Hand-painted storybook 3D look: chunky readable shapes, painted strands and brush strokes, warm light, no plastic shine, no photorealism. Plain warm cream background. Must be an original design that does not resemble any character from an existing game, film, comic or toy line. No text, no labels, no logo, no brand-like stripes, no watermark.

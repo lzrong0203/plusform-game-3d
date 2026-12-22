@@ -1,0 +1,5 @@
+// 換天氣、開始遊戲時會不會卡一下：每一步之後記錄最慢的一張畫面。node tools/hitch.mjs <chromium|webkit>
+import { chromium, webkit, devices } from 'playwright'; import { launchQuiet } from '../../tools/play/quiet.mjs'; const eng = process.argv[2] ?? 'webkit';
+const b = await launchQuiet(eng === 'webkit' ? webkit : chromium, eng === 'chromium' ? { args: ['--use-angle=metal'] } : {}), p = await (await b.newContext({ ...devices['iPhone 14 Pro landscape'] })).newPage(); await p.goto(`${process.env.URL ?? 'http://127.0.0.1:5292/'}?mute`); await p.waitForFunction('window.__p');
+const worst = (js, s = 2.2) => p.evaluate(([js, s]) => new Promise((ok) => { let l = performance.now(), t0 = l, w = 0, n = 0; eval(js); const f = (t) => { const d = performance.now() - l; l = performance.now(); if (d > w) w = d; n++; l - t0 < s * 1000 ? requestAnimationFrame(f) : ok(`最慢 ${w.toFixed(0)} ms（${n} 張）`); }; requestAnimationFrame(f); }), [js, s]);
+for (const [n, js] of [['標題', ''], ['按開始', "document.getElementById('go').click()"], ['變天', "__p.setMood('gather')"], ['風雨', "__p.setMood('storm')"], ['夜裡', "__p.setMood('night')"], ['陣風', '__p.gust(2,1,0)']]) console.log(eng, n, await worst(js)); await b.close();
