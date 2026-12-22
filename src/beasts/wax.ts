@@ -24,7 +24,7 @@ export function joinWax(x: number, z: number) { Object.assign(wax, { follow: tru
 /** 阿伯講完：先叫土豆仔把溝挖好 */
 export function startWater() { go('water'); S.gustNext = 4; hint(dig < 1 ? '蓮霧仔走不過來。叫土豆仔挖一條小溝過去' : SPOUTHINT, 9); }
 const SPOUTHINT = '走到右邊滴水的屋簷下，傘會自己翻過來接水';
-function ditch() { hint('土豆仔挖過去了……', 0); wax.digging = true; job([[cast.pn.p.x, cast.pn.p.z], ...DITCH], 2.6, (k) => { dig = Math.max(dig, ss(0.25, 1, k)); if (k >= 1) { wax.digging = false; hint(SPOUTHINT, 9); } }); }
+function ditch() { hint('土豆仔挖過去了……', 0); wax.digging = true; job([[cast.pn.p.x, cast.pn.p.z], ...DITCH], 1.8, (k) => { dig = Math.max(dig, ss(0.25, 1, k)); if (k >= 1) { wax.digging = false; hint(SPOUTHINT, 9); } }); }
 
 export function waxTick(dt: number) {
   const { hero: h, wax: w, water, umb } = cast, rig = w.rig, play = S.step === 'water' && !S.busy && dig >= 1, atSpout = Math.hypot(h.p.x - SPOUT.x, h.p.z - SPOUT.z) < 0.8, atHead = Math.hypot(h.p.x - HEAD[0], h.p.z - HEAD[1]) < 1.0; let ws = 0;

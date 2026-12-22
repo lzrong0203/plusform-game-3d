@@ -55,7 +55,7 @@ function glide(dt: number, i: { x: number; y: number }) {
   const { hero: h, fx, water } = cast, open = S.open > 0.5; glideT += dt; S.flyT = Math.min(0.92, glideT / GLIDE); path.now = glideT;
   h.v.x += (WIND.x * (open ? 2.75 : 1.2) + i.x * 1.3 - h.v.x) * Math.min(1, dt * 4); h.v.z += (WIND.y * 0.3 + i.y * 1.5 - h.v.z) * Math.min(1, dt * 4);
   const up = open && kite.knots === 2 && Math.abs(h.p.x - L.UPDRAFT.x) < L.UPDRAFT.w && h.p.y - L.height(h.p.x, h.p.z) < L.UPDRAFT.top; if (up) { h.v.x *= 1 - 2.2 * dt; if (once('upd')) sfx.lift(); }          // 往上吹的風
-  S.vy = up ? S.vy + (3.8 - S.vy) * Math.min(1, dt * 6) : open ? Math.max(-1.6, S.vy - 4.6 * dt) : Math.max(-8, S.vy - 17 * dt); h.p.x = Math.max(kite.knots < 2 ? L.GULLY.x + 2.3 : -61, h.p.x + h.v.x * dt);   // 前兩個結沒解開之前飛不過溝，不然會回不來
+  S.vy = up ? S.vy + (3.8 - S.vy) * Math.min(1, dt * 6) : open ? Math.max(-1.6, S.vy - 4.6 * dt) : Math.max(-8, S.vy - 17 * dt); h.p.x = Math.max(kite.knots < 2 ? L.GULLY.x + 2.3 : kite.knots === 2 ? KNOTS[MUD].x + 2.1 : KNOTS[MUD].x - 2.4, h.p.x + h.v.x * dt);   // 前兩個結沒解開之前飛不過溝，不然會回不來
   h.p.z += h.v.z * dt; h.p.y += S.vy * dt; const c = L.groveZ(h.p.x); h.p.z = Math.min(c + 2.9, Math.max(c - 1.9, h.p.z));
   turn(h, Math.atan2(h.v.x, h.v.z) * 0.6, dt * 5); path.t.push(glideT); path.p.push(h.p.clone()); const gy = L.height(h.p.x, h.p.z); if (h.p.y > gy || S.vy > 0) return;
   S.air = 0; S.glide = false; S.gustNext = Math.max(S.gustNext, 1.0); sfx.step();

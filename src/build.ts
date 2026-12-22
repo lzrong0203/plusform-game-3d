@@ -11,7 +11,9 @@ import { blocks, uncleBlock } from './actors';
 import { HOME } from './beasts/wanglai';
 import { HOLES } from './beasts/peanut';
 import { NEST, waxU } from './beasts/wax';
-import { THICKET, buildKite } from './beasts/kite';
+import { THICKET, buildKite, mudBlock } from './beasts/kite';
+import { buildRings } from './rings';
+import { buildTaro } from './taro';
 import { Water } from './water';
 import { fetchRetry } from './load';
 import { paint } from './paint';
@@ -28,7 +30,7 @@ export async function build() {
   const cz = 11.2, bx = L.canalX(cz); bridge.root.position.set(bx, 0.02, cz); scene.add(bridge.root);
   const st = stones.root; st.updateMatrixWorld(true); const S = [0, 1, 2, 3, 4].map((i) => stones.n[`stone${i}`] ?? st); st.removeFromParent(); for (let i = 0; i < 46; i++) { const z = 2.6 + i * 0.44, sd = i % 2 ? 1 : -1, x = L.canalX(z) + sd * (L.CANAL_W + 0.34 + 0.12 * W.rnd()), s = S[i % 5].clone(); s.position.set(x, L.height(x, z) - 0.06, z); s.rotation.y = i * 2.1; s.scale.multiplyScalar(0.55 + 0.4 * W.rnd()); scene.add(s); }
   cast.hero = actor(h, 7.6, -0.9, 0.5); cast.cat = actor(c, 6.7, -0.7, 0.8); cast.granny = actor(g, 8.7, -2.0, -0.6); cast.uncle = actor(u, -9.9, 2.75, 0.2); cast.wl = actor(w, HOME.x, HOME.z, 0.5); cast.pn = actor(p, HOLES[0][0], HOLES[0][1], 1.0); cast.mound = moundMesh(pm); scene.add(cast.mound); cast.umb = um; h.root.add(um.root); cast.kite = k; scene.add(k.root); cast.sheet = W.sheet(); scene.add(cast.sheet); cast.paper = put(pap.root, L.SHRINE.x + 0.3, L.SHRINE.z + 1.15, 0.06, 0.4, 1.15);
-  scene.add(buildKite()); blocks.push(THICKET); cast.wax = actor(wx, NEST.x, NEST.z, 0.35); cast.water = new Water(W.waterMat(T, false)); scene.add(cast.water.group);
+  scene.add(buildKite(), buildRings(), buildTaro()); blocks.push(THICKET, mudBlock); cast.wax = actor(wx, NEST.x, NEST.z, 0.35); cast.water = new Water(W.waterMat(T, false)); scene.add(cast.water.group);
   blocks.push([8.7, -2.0, 0.4], uncleBlock); cast.fx = new Fx(T.leaves); scene.add(cast.fx.group);
   const tail = (cast.tail = new Tail()); scene.add(tail.mesh); for (let j = 0; j < 5; j++) { const b = k.n[`bow${j}`]; if (b) { b.removeFromParent(); tail.bows.push(b); scene.add(b); } }
 }

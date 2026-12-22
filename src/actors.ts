@@ -40,7 +40,7 @@ export const flyFrom = new THREE.Vector3(), flyTo = new THREE.Vector3(); const t
 export const path = { on: false, now: 0, t: [] as number[], p: [] as THREE.Vector3[] };
 export const GLIDE = 2.9;                                                  // 傘一直撐著大約飛幾秒
 export function flyPos(k: number, o: THREE.Vector3) {
-  if (path.on) { const T = Math.max(0, path.now - (S.flyT - k) * GLIDE), n = path.t.length; let i = 0; while (i < n - 1 && path.t[i + 1] < T) i++; const a = path.p[i], b = path.p[Math.min(n - 1, i + 1)], d = (path.t[Math.min(n - 1, i + 1)] - path.t[i]) || 1; return o.lerpVectors(a, b, Math.min(1, Math.max(0, (T - path.t[i]) / d))); }
+  if (path.on) { const T = Math.max(0, path.now - (S.flyT - k) * GLIDE * (S.soar > 0 ? 0.4 : 1)), n = path.t.length; let i = 0; while (i < n - 1 && path.t[i + 1] < T) i++; const a = path.p[i], b = path.p[Math.min(n - 1, i + 1)], d = (path.t[Math.min(n - 1, i + 1)] - path.t[i]) || 1; return o.lerpVectors(a, b, Math.min(1, Math.max(0, (T - path.t[i]) / d))); }
   const e = ss(0, 1, k), g0 = L.height(flyFrom.x, flyFrom.z), g1 = L.height(flyTo.x, flyTo.z);
   return o.set(flyFrom.x + (flyTo.x - flyFrom.x) * e, g0 + (g1 - g0) * e + 2.1 * Math.sin(Math.PI * k ** 0.8) * (1 - k * 0.12), flyFrom.z + (flyTo.z - flyFrom.z) * e);
 }
@@ -48,6 +48,6 @@ export function flyPos(k: number, o: THREE.Vector3) {
 export function trail(a: Actor, lag: number, ox: number, oy: number, oz: number, lx: number, lz: number, dt: number) {
   const k = Math.min(1, Math.max(0, S.flyT - lag)), b = Math.sin(Math.PI * k), e = ss(0.6, 1, k); flyPos(k, tmp);
   tmp.x += ox + (lx - ox) * e; tmp.z += (lz - oz) * e; tmp.y += (oy + 0.07 * Math.sin(S.t * 6 + lag * 20)) * b; tmp.z += oz;
-  if (S.soar > 0) { const u = Math.min(1, S.soar / 3) * (lag > 0.2 ? -1.9 : lag > 0.18 ? 2.9 : lag > 0.1 ? 1.7 : 0); tmp.x += Math.abs(u) * 0.75; tmp.z += u; if (lag > 0.1) tmp.y += 0.5 * Math.min(1, S.soar / 3); }      // 被拉上天：鏡頭在後面，左右散開才看得到每一隻
+  if (S.soar > 0) { const u = Math.min(1, S.soar / 3) * (lag > 0.2 ? -1.9 : lag > 0.18 ? 2.9 : lag > 0.1 ? 1.7 : 0); const f = S.step === 'finale' ? ss(0.3, 2.4, S.stepT) : 0; tmp.x += Math.abs(u) * 0.25 * (1 - f) + (u + 0.5 * Math.sign(u)) * f; tmp.z += u * (1 - f); if (lag > 0.1) tmp.y += 0.5 * Math.min(1, S.soar / 3); }      // 被拉上天：鏡頭在後面，左右散開才看得到每一隻
   a.p.lerp(tmp, 1 - Math.exp(-dt * 13)); turn(a, cast.hero.yaw, dt * 6);
 }

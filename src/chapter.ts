@@ -18,6 +18,7 @@ import { resetWax, startWater, wax, waxTick } from './beasts/wax';
 import { cuddleTick, resetCuddle } from './cuddle';
 import { called, callTick } from './call';
 import { chaseSheet } from './soar';
+import { taroTick } from './taro';
 import { groveStory, inGrove, kiteTick, resetKite } from './beasts/kite';
 
 let ring = 0, umbWas = false; const ahead = new THREE.Vector3();
@@ -29,7 +30,7 @@ export function reset() {
 export function begin() { startSound(); document.body.classList.add('play'); el('title').classList.add('hide'); el('top').classList.remove('hide'); (document.activeElement as HTMLElement)?.blur(); go('intro'); }
 export function talk0() {
   go('talk0');
-  say([['阿嬤', '你的作業被風吹走了喔！飛過水圳，往土地公那邊去了。'], ['阿嬤', '傘帶著。草叢裡好像有什麼在發抖，你順路去看看。']], () => { go('seek'); hint(input.touch ? '拖左邊走路・按住「傘」撐傘' : '方向鍵走路・按住空白鍵撐傘', 7); S.gustNext = 3; });
+  say([['阿嬤', '你有兩張作業被風吹走了喔！一張飛過水圳，往土地公那邊去了。'], ['阿嬤', '傘帶著。草叢裡好像有什麼在發抖，你順路去看看。']], () => { go('seek'); hint(input.touch ? '拖左邊走路・按住「傘」撐傘' : '方向鍵走路・按住空白鍵撐傘', 7); S.gustNext = 3; });
 }
 
 export function logic(dt: number) {
@@ -39,7 +40,7 @@ export function logic(dt: number) {
   S.open += ((want || (S.air > 0 && !S.glide) ? 1 : 0) - S.open) * Math.min(1, dt * 11); S.bowl += ((S.carry ? 1 : 0) - S.bowl) * Math.min(1, dt * 9); S.guard += ((S.carry && grip && !wax.near ? 1 : 0) - S.guard) * Math.min(1, dt * 13);
   if (S.step === 'intro' && S.stepT > (calm ? 0.2 : INTRO)) talk0();
   ring += ((S.open > 0.7 && S.step === 'calm' ? 1 : 0) - ring) * Math.min(1, dt * 8); windU.uShow.value = ring;
-  weather(dt); cuddleTick(dt); hero(dt, i); cat(dt); wanglai(dt); peanut(dt); waxTick(dt); folks(dt, i.a); paper(i.a); road(dt); groveStory(); chaseSheet(dt); kiteTick(dt); callTick(); finale(dt); push();
+  weather(dt); cuddleTick(dt); hero(dt, i); cat(dt); wanglai(dt); peanut(dt); waxTick(dt); folks(dt, i.a); paper(i.a); road(dt); groveStory(); chaseSheet(dt); kiteTick(dt); callTick(); taroTick(dt); finale(dt); push();
 }
 
 /** 陣風什麼時候來、多長多強，看現在演到哪 */
@@ -71,7 +72,7 @@ function paper(press: boolean) {
   const { hero: h, paper: p } = cast; if (!p.visible) return;
   p.rotation.z = 0.16 * Math.sin(S.t * 9) * (0.3 + gustAt(p.position.x, p.position.z, S.t));
   if (!S.busy && dist(h.p, p.position) < 1.0 && (S.step === 'paper' || (S.step === 'free' && press))) {
-    sfx.paper(); hint('撿到作業紙了！', 2.2); if (S.step === 'free') p.visible = false; else { S.paper = true; S.rain = 0.5; setMood('rain', 7); go('drain'); }
+    sfx.paper(); hint('撿到一張了！另一張不知道飛到哪去了', 3); if (S.step === 'free') p.visible = false; else { S.paper = true; S.rain = 0.5; setMood('rain', 7); go('drain'); }
   }
   if (S.step === 'drain') {
     const k = S.stepT / 1.6; p.position.set(h.p.x + 0.35, h.p.y + 1.1 + 1.0 * ss(0, 0.35, k), h.p.z + 0.25); p.rotation.set(1.2, S.stepT * 2.2, 0);

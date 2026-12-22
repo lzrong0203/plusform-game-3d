@@ -21,6 +21,8 @@ const at = (x: number, dz: number, up: number) => new THREE.Vector3(x, L.height(
 /** 四個結：高的、矮的（放開傘掉下去）、很高的（靠往上吹的風）、埋在泥巴裡的 */
 export const KNOTS = [at(-31.2, -0.35, 3.6), at(L.THICKET_X, -0.75, 1.65), at(-50.0, -0.3, 6.3), at(-56.4, -0.1, 0.32)];
 export const MUD = 3, ALL = 4;
+/** 泥巴堆：沖掉之前走不進去 */
+export const mudBlock: [number, number, number] = [KNOTS[3].x, KNOTS[3].z, -0.24];
 /** 第二個結在一叢矮竹中間，走不進去，只能從上面掉下去碰 */
 export const THICKET: [number, number, number] = [KNOTS[1].x, KNOTS[1].z, 1.25];
 const STUCK = at(-59.0, -1.3, 2.9);
@@ -82,8 +84,8 @@ export function kiteTick(dt: number) {
 }
 function knots(dt: number) {
   balls.forEach((b, i) => { const show = kite.mode === 'stuck' || gone[i] > 0; if (gone[i] > 0) gone[i] = Math.min(1, gone[i] + dt * 2.2); b.visible = show && gone[i] < 1; b.scale.setScalar(1 + gone[i] * 1.4); b.rotation.set(0.25 * Math.sin(S.t * 1.3 + i) + gone[i] * 9, 0.4 * Math.sin(S.t * 0.9 + i), 0.2 * Math.sin(S.t * 1.7)); if (i === MUD && kite.wash < 0.6) b.visible = false; b.position.y = KNOTS[i].y + (i < MUD ? 0.05 * Math.sin(S.t * 2 + i) : 0.45 * ss(0.6, 1, kite.wash));
-    const r = rings[i], on = b.visible && kite.knots === i; r.visible = on; if (on) { const k = (S.t * 0.8) % 1; r.position.copy(b.position); r.quaternion.copy(cam.quaternion); r.scale.setScalar(0.75 + 0.55 * k); (r.material as THREE.MeshBasicMaterial).opacity = 0.95 * (1 - k); } });
-  mud.visible = (kite.mode === 'stuck' || kite.mode === 'free') && kite.wash < 1; mud.scale.set(1 - 0.25 * kite.wash, Math.max(0.02, 1 - kite.wash), 1 - 0.25 * kite.wash);
+    const r = rings[i], on = (b.visible || (i === MUD && kite.mode === 'stuck')) && kite.knots === i; r.visible = on; if (on) { const k = (S.t * 0.8) % 1; r.position.copy(b.position); r.quaternion.copy(cam.quaternion); r.scale.setScalar(0.75 + 0.55 * k); (r.material as THREE.MeshBasicMaterial).opacity = 0.95 * (1 - k); } });
+  mudBlock[2] = kite.mode === 'stuck' && kite.wash < 1 ? 0.62 : -0.24; mud.visible = (kite.mode === 'stuck' || kite.mode === 'free') && kite.wash < 1; mud.scale.set(1 - 0.25 * kite.wash, Math.max(0.02, 1 - kite.wash), 1 - 0.25 * kite.wash);
 }
 /** 線：從還沒解開的結一路拉到風箏，中間往下垂；全解開就拿在手上 */
 function string(t: number) {
@@ -97,7 +99,7 @@ function string(t: number) {
 export function groveStory() {
   const h = cast.hero, busy = S.busy;
   if (S.step === 'waxed' && S.stepT > 1.8 && !busy && once('blow')) { hint(''); blowAway(); gust(3.2, 1.35, h.p, 0.2, 4); sfx.roll(); }
-  if (S.step === 'waxed' && S.told.blow && kite.mode === 'stuck' && !busy) say([['', '（天上那隻風箏被吹走了，掉進左邊的竹林裡！）'], ['阿伯', '那是風吹仔啦！線若是打結，牠就飛不起來了。']], () => { S.grove = true; go('grove'); hint('沿著路往左走，去竹林看看', 7); });
+  if (S.step === 'waxed' && S.told.blow && kite.mode === 'stuck' && !busy) say([['', '（天上那隻風箏被吹走了，掉進左邊的竹林裡！）'], ['阿伯', '那是風吹仔啦！幫牠把線解開，牠會帶你飛上去找另一張作業。']], () => { S.grove = true; go('grove'); hint('沿著路往左走，去竹林看看', 7); });
   if (S.step === 'grove' && !busy) {
     if (h.p.x < -23 && once('dusk')) { setMood('dusk', 9); S.rain = 0; }
     if (h.p.x < -26.4 && kite.knots === 0 && once('string')) say([['', '（風吹仔的線打了四個結，纏在竹子上。）']], () => { hint('風來的時候撐傘，會飛起來。去碰那個結', 9); S.gustNext = 1.2; });
