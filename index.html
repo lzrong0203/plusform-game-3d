@@ -19,8 +19,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfe3ee;color:#4a3226;
 #talk i{position:absolute;right:18px;bottom:8px;font-style:normal;font-size:15px;color:#9a6b4a}
 #hint{position:absolute;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);padding:8px 20px;font-size:clamp(16px,2.1vw,20px);opacity:0;transition:.25s;white-space:nowrap;max-width:calc(100% - 24px)}
 #hint.on{opacity:1}
-#ear,#leaf{position:absolute;left:0;top:0;padding:3px 13px;font-size:clamp(17px,2.2vw,22px);color:#5a3a26;opacity:0;transition:opacity .12s;white-space:nowrap}
-#ear.on,#leaf.on{opacity:1}
+#ear,#leaf,#sip,#tip{position:absolute;left:0;top:0;padding:3px 13px;font-size:clamp(17px,2.2vw,22px);color:#5a3a26;opacity:0;transition:opacity .12s;white-space:nowrap}
+#ear.on,#leaf.on,#sip.on,#tip.on{opacity:1}
+#tip{padding:5px 9px;line-height:0}
+#tip .p,#tip.pour .c{display:none}
+#tip.pour .p{display:inline}
 #leaf,#ear.hot{background:#d8482f;border-color:#7a2114;color:#fff;box-shadow:0 4px 0 #7a211455}
 #leaf.ready{background:#fff8e8;border-color:#6b4630;color:#5a3a26;box-shadow:0 4px 0 #6b463055}
 #leaf.run{background:#2f8f4e;border-color:#145a2b;box-shadow:0 4px 0 #145a2b55}
@@ -71,6 +74,8 @@ button:focus-visible{outline:4px solid #2f7fd0;outline-offset:3px}
   <div id="stick" class="pad" aria-hidden="true"><div id="knob"></div></div>
   <div id="ear" class="paper" aria-hidden="true"></div>
   <div id="leaf" class="paper" aria-hidden="true">風！</div>
+  <div id="sip" class="paper" aria-hidden="true"></div>
+  <div id="tip" class="paper" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#5a3a26" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path class="c" d="M5 22h34c-2 10-9 15-17 15S7 32 5 22z" fill="#d8482f"/><path class="c" d="M22 22v-9c0-5 7-5 7 0"/><path class="c" d="M12 5c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z" fill="#6cc3ea" stroke-width="2"/><path class="p" d="M22 4c8 10 11 15 11 21a11 11 0 0 1-22 0c0-6 3-11 11-21z" fill="#6cc3ea"/><path class="p" d="M8 40h28"/></svg></div>
   <div id="hint" class="paper" role="status"></div>
   <div id="talk" class="paper" role="dialog" aria-live="polite"><b></b><div id="txt"></div><i>▼</i></div>
   <button id="bA" class="pad" aria-label="說話、撿東西">A</button>

@@ -5,9 +5,12 @@
 | 檔案 | 內容 | 怎麼做的 | 提示詞或程式 | 誰挑的 |
 |---|---|---|---|---|
 | public/models/hero、cat、grandma、uncle、wanglai、peanut、kite、umbrella.glb | 主角、橘貓、阿嬤、阿伯、旺來仔、土豆仔、風吹仔、紙傘 | Claude 寫程式在 Blender 5.2.3 背景建模（照下面的立體設定圖和目標圖） | tools/common.py、kit.py、girl.py、critters.py、elders.py、chars.py | Claude（Steve 12/22 看過幾版、要求改可愛） |
+| public/models/wax.glb | 蓮霧仔（新鮮的和乾掉的葉子在同一個模型裡） | Claude 寫程式在 Blender 建模，照 wax_cute_turn 量尺寸 | tools/wax.py | Claude |
+| 鐵皮棚、水柱、小溝、傘裡的水、水花 | 場景和特效 | Claude 寫程式畫的（three.js） | src/world.ts、src/water.ts | Claude |
 | （不進遊戲）art_raw/hero3d、cat3d、grandma3d、uncle3d、beasts3d.png | 各角色的立體設定圖 | Codex 生圖，用我們自己的 2D 圖當參考 | art_raw/*3d.prompt.txt（圖在 plusform-game-media/art/proto3d/） | Claude（每張只生一次） |
 | （不進遊戲）hero_cuteA／hero_cuteB、hero_cute_turn、cat_cute_turn、elders_cute_turn.png | 「可愛的 3D 版」設計圖：主角兩種方向、主角四面、貓、阿嬤和阿伯。遊戲現在的模型照 A 和這三張四面圖量尺寸做的 | Codex 生圖，用我們自己的 2D 圖和遊戲截圖當參考 | art_raw/*cute*.prompt.txt（圖在 plusform-game-media/art/proto3d/） | Claude 選 A，Steve 看過說「可愛多了」 |
 | （不進遊戲）wanglai_cute_turn、peanut_cute_turn、kite_cute_turn.png | 旺來仔、土豆仔、風吹仔的「可愛 3D 版」四面設計圖，現在的模型照它量尺寸做 | Codex 生圖，用我們自己的 2D 圖和 hero_cuteA 當參考 | art_raw/*cute*.prompt.txt | Claude（Steve：「每個角色都可以這樣處理」） |
+| （不進遊戲）wax_cute_turn.png | 蓮霧仔的四面設計圖，加一張乾掉的樣子 | Codex 生圖（12/22），用同一套角色的圖當參考 | art_raw/wax_cute_turn.prompt.txt | Claude |
 | （不進遊戲）repaint_talk_1222.png | 在遊戲截圖上重畫「更可愛的樣子」，拿來對照打光、材質、眼睛 | Codex 生圖，用我們的遊戲截圖當參考 | art_raw/repaint_talk.prompt.txt | Claude |
 | （不進遊戲）hero_cute_gemini.jpg | 同一份提示詞，Gemini 畫的版本（沒採用） | Gemini（經 Antigravity） | 同 hero_cuteA／hero_cuteB 的提示詞 | Claude |
 | （不進遊戲）hero_target_1222、cat_target_1222.png | 主角和貓「修好後該長怎樣」的目標圖 | Codex 拿遊戲截圖改畫，用來量比例，不拿來當貼圖 | 2026-12-22 的對話紀錄（plusform-game-media/transcripts/） | Claude |

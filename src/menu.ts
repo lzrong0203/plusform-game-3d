@@ -10,27 +10,28 @@ import { clearSave, loadSave, loadSettings, writeSave, writeSettings, type Save 
 import { setMuted } from './sound';
 import { joinWanglai, wang } from './beasts/wanglai';
 import { joinPeanut, nut } from './beasts/peanut';
+import { joinWax, wax } from './beasts/wax';
 
 const menu = el('menu') as HTMLDialogElement, btn = (i: string) => el(i) as HTMLButtonElement, set = loadSettings(); let sure = 0;
 export const paused = () => menu.open;
 
 /** 現在的進度。開場、對話、玩到一半都不記，只記「已經做到」的事 */
-const snapshot = (): Save => ({ v: 1, follow: wang.follow, pal: nut.pal, crossed: S.crossed, done: S.done, x: cast.hero.p.x, z: cast.hero.p.z, mood: getMood() });
-let lastKey = '';
+const snapshot = (): Save => ({ v: 1, follow: wang.follow, pal: nut.pal, crossed: S.crossed, paper: S.paper, drained: S.drained, wax: wax.follow, done: S.done, x: cast.hero.p.x, z: cast.hero.p.z, mood: getMood() });
+let lastKey = ''; const keyOf = (s: Save) => [s.follow, s.pal, s.crossed, s.paper, s.drained, s.wax, s.done].join();
 /** 每收服一隻、每到新地方就存；keep=true 是切出去的時候，位置也要存 */
 export function autosave(keep = false) {
   if (['title', 'intro', 'talk0', 'finale'].includes(S.step) || S.air > 0) return;
-  const s = snapshot(), key = [s.follow, s.pal, s.crossed, s.done].join(); if (key === lastKey && !keep) return;
+  const s = snapshot(), key = keyOf(s); if (key === lastKey && !keep) return;
   if (writeSave(s) && key !== lastKey && lastKey) flashSaved(); lastKey = key;
 }
 let timer = 0; function flashSaved() { const e = el('saved'); e.classList.add('on'); clearTimeout(timer); timer = window.setTimeout(() => e.classList.remove('on'), 1600); }
 
 /** 從存檔接著玩 */
 export function resume(s: Save) {
-  begin(); const { hero, cat } = cast; let { x, z } = s; if (!walk(x, z)) [x, z] = s.crossed ? [-5.0, 13.2] : [7.6, -0.9];
-  hero.p.set(x, L.height(x, z), z); cat.p.set(x - 0.8, 0, z); look.set(x, 1, z); S.crossed = s.crossed; S.done = s.done; if (s.follow) joinWanglai(x + 0.9, z); if (s.pal) joinPeanut(x + 0.3, z - 1);
-  setMood(s.mood); go(s.done ? 'free' : s.crossed ? 'paper' : s.follow ? 'cross' : 'seek'); S.gustNext = 3; lastKey = [s.follow, s.pal, s.crossed, s.done].join();
-  hint(s.done ? '第一章玩完了，可以到處走走' : s.crossed ? '作業紙在土地公廟前面' : s.follow ? '水圳上的橋斷了：到圳邊撐傘，等風來' : '草叢裡好像有什麼在發抖，去看看', 6);
+  begin(); const { hero, cat } = cast; let { x, z } = s; S.drained = s.drained; if (!walk(x, z)) [x, z] = s.drained ? [-9, 0.5] : s.crossed ? [-5.0, 13.2] : [7.6, -0.9];
+  hero.p.set(x, L.height(x, z), z); cat.p.set(x - 0.8, 0, z); look.set(x, 1, z); S.crossed = s.crossed; S.paper = s.paper; S.drained = s.drained; S.flood = s.drained ? 0 : 1; S.rain = s.paper ? 0.5 : 0; S.done = s.done; cast.paper.visible = !s.paper; if (s.wax) joinWax(x - 0.6, z + 0.9); if (s.follow) joinWanglai(x + 0.9, z); if (s.pal) joinPeanut(x + 0.3, z - 1);
+  setMood(s.mood); go(s.done ? 'free' : s.wax ? 'waxed' : s.drained ? 'shop' : s.paper ? 'drain' : s.crossed ? 'paper' : s.follow ? 'cross' : 'seek'); S.gustNext = 3; lastKey = keyOf(s);
+  hint(s.done ? '可以到處走走，選單裡能換時段' : s.wax ? '' : s.drained ? '去柑仔店找阿伯' : s.paper ? '去左邊的田埂看看' : s.crossed ? '作業紙在土地公廟前面' : s.pal ? '水圳上的橋斷了：到圳邊撐傘，等風來' : s.follow ? '草地上的土在動，去看看' : '草叢裡好像有什麼在發抖，去看看', 6);
 }
 function restart() { clearSave(); lastKey = ''; reset(); talk0(); }
 

@@ -18,7 +18,16 @@ export const nut = {
 };
 let hole = 0, gustI = 0, dig = 0; const earEl = el('ear');
 
-export function resetPeanut() { Object.assign(nut, { pal: false, hush: false, caught: 0, seen: 0, dive: 0, happy: 0 }); hole = 0; cast.pn.p.set(HOLES[0][0], 0, HOLES[0][1]); }
+/** 在土裡鑽一段路：沿著 pts 走，sec 秒；step 每一格回報走到哪（0–1） */
+let task: { pts: [number, number][]; sec: number; t: number; step: (k: number) => void } | null = null;
+export const job = (pts: [number, number][], sec: number, step: (k: number) => void) => { task = { pts, sec, t: 0, step }; };
+function tunnel(dt: number) {
+  const { pn, fx } = cast, a = task!; a.t += dt; const k = Math.min(1, a.t / a.sec), L_ = a.pts.slice(1).map((p, i) => Math.hypot(p[0] - a.pts[i][0], p[1] - a.pts[i][1])), sum = L_.reduce((p, q) => p + q, 0) || 1; let d = ss(0.08, 0.95, k) * sum, i = 0; while (i < L_.length - 1 && d > L_[i]) d -= L_[i++];
+  const q = Math.min(1, d / (L_[i] || 1)), [x0, z0] = a.pts[i], [x1, z1] = a.pts[i + 1]; pn.p.x = x0 + (x1 - x0) * q; pn.p.z = z0 + (z1 - z0) * q; nut.up += ((k > 0.93 ? 1 : -0.2) - nut.up) * Math.min(1, dt * 11); if ((dig += dt * 3) > 0.3) { dig = 0; fx.puff(pn.p, 4, 0.13, 1); sfx.step(); }
+  a.step(k); if (k >= 1) { task = null; nut.happy = 1.4; }
+}
+
+export function resetPeanut() { task = null; Object.assign(nut, { pal: false, hush: false, caught: 0, seen: 0, dive: 0, happy: 0 }); hole = 0; cast.pn.p.set(HOLES[0][0], 0, HOLES[0][1]); }
 export function joinPeanut(x: number, z: number) { nut.pal = true; nut.hush = false; S.told.hush = true; cast.pn.p.set(x, 0, z); }
 /** 木頭人的風：一陣長一陣短，抓不準 */
 export const nutGust = () => GUSTS[gustI++ % 4];
@@ -29,14 +38,15 @@ export function peanut(dt: number) {
   const { hero: h, pn, fx, mound } = cast, g = windU.uGust.value; nut.go = S.t > g.x - 0.05 && S.t < g.x + g.y - 0.55;
   const pd = dist(pn.p, h.p), gn = gustAt(pn.p.x, pn.p.z, S.t, false); let ps = 0; nut.happy = Math.max(0, nut.happy - dt * 0.6);
   if (!nut.pal) play(dt, pd);
+  else if (task) tunnel(dt);
   else {
     nut.up += (1 - nut.up) * Math.min(1, dt * 9);
-    if (S.flyT < 1.19) { trail(pn, 0.19, 0.14, -0.92, 0.12, 0.35, 0.95, dt); nut.happy = 1; } else if (!S.busy || S.step === 'finale') ps = heel(pn, -0.2, 1.25, 0.45, [0.5, 0.9], dt);
+    if (S.flyT < 1.19) { trail(pn, 0.19, 0.14, -0.92, 0.12, 0.35, 0.95, dt); nut.happy = 1; } else if (!S.busy || S.step === 'finale') ps = heel(pn, -0.2, S.carry ? 2.5 : 1.25, 0.45, [0.5, 0.9], dt);
   }
-  const g0 = L.height(pn.p.x, pn.p.z); if (!(nut.pal && S.flyT < 1.19)) pn.p.y = nut.pal ? pn.p.y + (g0 - pn.p.y) * Math.min(1, dt * 12) : g0 - 0.80 * (1 - nut.up) - 0.10;
+  const g0 = L.height(pn.p.x, pn.p.z); const deep = !nut.pal || !!task || nut.up < 0.98; if (!(nut.pal && S.flyT < 1.19)) pn.p.y = !deep ? pn.p.y + (g0 - pn.p.y) * Math.min(1, dt * 12) : g0 - 0.80 * (1 - nut.up) - 0.10;
   if (!nut.pal && pd < 9) turn(pn, Math.atan2(h.p.x - pn.p.x, h.p.z - pn.p.z + 3.2), dt * 5);
   pn.rig.root.position.copy(pn.p); pn.rig.root.rotation.y = pn.yaw; A.beast(pn.rig, dt, S.t, { fear: nut.pal ? 0 : nut.dive > 0 ? 0.5 : 0.15, happy: Math.min(1, nut.happy), walk: ps / 3, wind: gn });
-  pn.rig.root.visible = nut.pal || !!S.told.hush; mound.visible = !nut.pal && !!S.told.hush; if (!nut.pal) mound.position.set(pn.p.x, g0, pn.p.z);
+  pn.rig.root.visible = nut.pal || !!S.told.hush; mound.visible = (!nut.pal && !!S.told.hush) || !!task; if (mound.visible) mound.position.set(pn.p.x, g0, pn.p.z);
   ears(pd);
 }
 

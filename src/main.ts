@@ -16,6 +16,7 @@ import { initInput, input } from './input';
 import { windSound } from './sound';
 import { joinWanglai, wang } from './beasts/wanglai';
 import { joinPeanut, nut } from './beasts/peanut';
+import { joinWax, startWater, wax } from './beasts/wax';
 
 const tmp = new THREE.Vector3();
 function frame(dt: number) {
@@ -45,10 +46,11 @@ void (async () => {
   if (Q.has('step')) {
     begin(); go(Q.get('step') as Step); const { hero, cat } = cast;
     if (Q.has('at')) { const [x, z] = Q.get('at')!.split(',').map(Number); hero.p.set(x, L.height(x, z), z); cat.p.set(x - 0.8, 0, z + 0.3); look.set(x, 1, z); }
-    if (Q.has('friend')) joinWanglai(hero.p.x + 0.8, hero.p.z); if (Q.has('friend2')) joinPeanut(hero.p.x + 0.4, hero.p.z - 1);
+    if (Q.has('friend')) joinWanglai(hero.p.x + 0.8, hero.p.z); if (Q.has('friend2')) joinPeanut(hero.p.x + 0.4, hero.p.z - 1); if (Q.has('friend3')) joinWax(hero.p.x - 0.6, hero.p.z + 0.9);
+    if (['drain', 'shop', 'water', 'waxed'].includes(S.step)) { S.crossed = S.paper = true; S.rain = 0.5; cast.paper.visible = false; } if (['shop', 'water', 'waxed'].includes(S.step)) { S.drained = true; S.flood = 0; } if (S.step === 'water') startWater();
   }
   (window as any).__p = {
-    S, wang, nut, cast, R, scene, cam, input, windU, walk, frame, setMood, setCam, hero: cast.hero, wl: cast.wl, cat: cast.cat, pn: cast.pn, fx: cast.fx, gust: (l: number, p: number, ld = 0) => gust(l, p, cast.hero.p, ld),
+    S, wang, nut, wax, cast, R, scene, cam, input, windU, walk, frame, setMood, setCam, hero: cast.hero, wl: cast.wl, cat: cast.cat, pn: cast.pn, fx: cast.fx, gust: (l: number, p: number, ld = 0) => gust(l, p, cast.hero.p, ld),
     sim: (dt: number) => { S.t += dt; windU.uTime.value = S.t; logic(dt); follow(dt); },                                     // 只算不畫，測試跑得快
     get step() { return S.step; }, get open() { return S.open; }, get air() { return S.air; }, get talking() { return talking(); }, get busy() { return talking(); }, get q() { return getQuality(); },
     get tell() { return wang.tell; }, get roll() { return wang.roll; }, get follow() { return wang.follow; }, get trust() { return wang.trust; }, get hush() { return nut.hush; }, get pal() { return nut.pal; }, get pnUp() { return nut.up; }, get caught() { return nut.caught; },

@@ -6,13 +6,15 @@ import { S, cast, type Actor } from './state';
 
 /** 擋路的東西：x、z、半徑 */
 export const blocks: [number, number, number][] = [[L.TREE.x, L.TREE.z, 1.15], [L.SHRINE.x, L.SHRINE.z - 0.1, 0.85]];
+/** 阿伯站的地方：他會走開 */
+export const uncleBlock: [number, number, number] = [-9.9, 2.75, 0.45];
 /** 走得到嗎 */
 export function walk(x: number, z: number) {
   if (x < -21 || x > 20 || z < -3.4 || z > 17) return false;
   if (z < -2.35 && !(x > 2 && x < 5.6) && L.HOUSES.some((h) => Math.abs(x - h.x) < h.w / 2 + 0.3)) return false;
   if (z > 2.3 && Math.abs(x - L.canalX(z)) < L.CANAL_W + 0.32) return false;
   if (L.paddyAt(x, z, 0.12)) return false;
-  if (z > 3.0 && x < -9.3) return false;
+  if (z > 3.0 && x < -9.3 && !S.drained) return false;                                    // 田埂淹水
   return !blocks.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < (r + 0.24) ** 2);
 }
 export const dist = (a: THREE.Vector3, b: THREE.Vector3) => Math.hypot(a.x - b.x, a.z - b.z);

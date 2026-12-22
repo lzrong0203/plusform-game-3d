@@ -28,7 +28,7 @@ export function watchSpeed(raw: number) {
 }
 
 // ---- 天氣和時段 ----
-export const MOOD_NAMES: Record<string, string> = { morning: '早上', gather: '變天', dusk: '傍晚', storm: '風雨', night: '夜裡' };
+export const MOOD_NAMES: Record<string, string> = { morning: '早上', gather: '變天', rain: '下雨', dusk: '傍晚', storm: '風雨', night: '夜裡' };
 export const mood = { ...MOODS.morning, d: new THREE.Vector3(...MOODS.morning.dir) };
 let from: Mood = MOODS.morning, to: Mood = MOODS.morning, mk = 1, msec = 1, cur = 'morning'; export const getMood = () => cur;
 const mixC = (a: string, b: string, k: number) => new THREE.Color(a).lerp(new THREE.Color(b), k);

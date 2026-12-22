@@ -35,9 +35,9 @@ export function uiTick(dt: number, i: { a: boolean; umb: boolean }, umbWas: bool
 
 const q = new THREE.Vector3();
 /** 泡泡貼在世界裡的某一點上面 */
-export function bubble(e: HTMLElement, text: string, x: number, y: number, z: number) {
+export function bubble(e: HTMLElement, text: string, x: number, y: number, z: number, icon = false) {
   e.classList.toggle('on', !!text); if (!text) return;
-  e.textContent = text; q.set(x, y, z).project(cam);
+  if (!icon) e.textContent = text; q.set(x, y, z).project(cam);
   const px = ((q.x + 1) / 2) * innerWidth, half = e.offsetWidth / 2 + 6;                 // 不讓泡泡跑出畫面左右
-  e.style.transform = `translate(${Math.min(innerWidth - half, Math.max(half, px))}px,${((1 - q.y) / 2) * innerHeight}px) translate(-50%,-100%)`;
+  e.style.transform = `translate(${Math.min(innerWidth - half, Math.max(half, px))}px,${Math.max(icon ? 122 : 40, ((1 - q.y) / 2) * innerHeight)}px) translate(-50%,-100%)`;
 }

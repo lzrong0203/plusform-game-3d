@@ -26,6 +26,7 @@ from girl2 import hero
 
 from elders2 import grandma, uncle
 from critters2 import wanglai, peanut, kite
+from wax import wax
 from cat2 import cat
 def umbrella():
     reset(); root = empty('root'); R0, Hh, N = .86, .30, 20; can = empty('canopy', (0, 0, 0), root)
@@ -55,9 +56,9 @@ def umbrella():
     for z in (-.18, -.36, -.54): g.add(lathe([(.017, z - .008), (.022, z), (.017, z + .008)], 10), '#a87434')
     g.add(lathe([(.02, -.085), (.036, -.075), (.036, -.05), (.02, -.04)], 12), '#a8743a'); obj('pole', g, (0, 0, 0), root, 60)
 
-ALL = dict(hero=hero, cat=cat, grandma=grandma, uncle=uncle, wanglai=wanglai, peanut=peanut, kite=kite, umbrella=umbrella)
+ALL = dict(hero=hero, cat=cat, grandma=grandma, uncle=uncle, wanglai=wanglai, peanut=peanut, wax=wax, kite=kite, umbrella=umbrella)
 V4 = lambda n, z, d, face, fd: [((0, -d, z + .25), (0, 0, z), 60, f'{PV}/pv_{n}_a.png'), ((d * .62, -d * .78, z + .35), (0, 0, z), 60, f'{PV}/pv_{n}_b.png'), ((d * .55, d * .8, z + .45), (0, 0, z), 60, f'{PV}/pv_{n}_c.png'), ((fd * .28, -fd, face + .04), (0, 0, face), 75, f'{PV}/pv_{n}_d.png')]
-CAM = dict(hero=(V4('hero', .66, 3.5, .97, 2.0), None), grandma=(V4('grandma', .66, 3.5, 1.08, 1.6), None), uncle=(V4('uncle', .77, 4.0, 1.28, 1.7), None), cat=(V4('cat', .30, 1.75, .43, 1.15), None), wanglai=(V4('wanglai', .42, 2.5, .38, 1.5), None), peanut=(V4('peanut', .40, 2.3, .52, 1.2), None), kite=(V4('kite', 0, 2.8, .02, 1.9), None), umbrella=((.6, -3.0, 1.2), (0, 0, -.1)))
+CAM = dict(hero=(V4('hero', .66, 3.5, .97, 2.0), None), grandma=(V4('grandma', .66, 3.5, 1.08, 1.6), None), uncle=(V4('uncle', .77, 4.0, 1.28, 1.7), None), cat=(V4('cat', .30, 1.75, .43, 1.15), None), wanglai=(V4('wanglai', .42, 2.5, .38, 1.5), None), peanut=(V4('peanut', .40, 2.3, .52, 1.2), None), wax=(V4('wax', .36, 2.2, .36, 1.25), None), kite=(V4('kite', 0, 2.8, .02, 1.9), None), umbrella=((.6, -3.0, 1.2), (0, 0, -.1)))
 for n, fn in ALL.items():
     if only and n not in only: continue
     fn(); finish(os.path.join(OUT, n + '.glb'), .30, 24, n not in ('kite', 'umbrella')); preview(f'{PV}/pv_{n}.png', *CAM[n], size=(620, 760))

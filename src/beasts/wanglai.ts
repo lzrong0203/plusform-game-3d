@@ -59,7 +59,7 @@ export function wanglai(dt: number) {
     const c = Math.cos(h.yaw), n = Math.sin(h.yaw); turn(h, 0.25, dt * 8); tmp.set(h.p.x + n * 0.34 - c * 0.42, h.p.y + 0.34 + 0.05 * Math.abs(Math.sin(S.t * 9)), h.p.z + c * 0.34 + n * 0.42);
     wl.p.lerp(tmp, 1 - Math.exp(-dt * 12)); turn(wl, h.yaw - 0.1, dt * 10); wang.happy = Math.max(wang.happy, 0.7);
   } else if (fly) { trail(wl, 0.17, 0.16, -0.16, 0.06, 0.95, 0.15, dt); wang.happy = 1; }
-  else if (wang.follow) ws = heel(wl, 1.0, 0.4, 0.35, [0.9, 0], dt);
+  else if (wang.follow) ws = heel(wl, S.carry ? 0.2 : 1.0, S.carry ? 1.5 : 0.4, 0.35, [0.9, 0], dt);
   if (!fly && S.step !== 'joined') wl.p.y += (L.height(wl.p.x, wl.p.z) - wl.p.y) * Math.min(1, dt * 14);
   wang.happy = Math.max(0, wang.happy - dt * 0.6);
 

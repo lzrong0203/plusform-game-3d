@@ -1,5 +1,5 @@
 // 自動玩的人：play.mjs（試玩檢查）和 rec.mjs（錄影）共用。用鍵盤事件玩，走真的遊戲邏輯；反應時間照人的 0.25–0.35 秒
-// 模式：good 照規則玩｜stay 站著不撐傘等｜noumb 從頭到尾不撐傘｜late 風到了 1.5 秒才撐傘｜walk 追旺來仔不撐傘｜greedy 木頭人一直衝｜skip 不理土豆仔
+// 模式：good 照規則玩｜stay 站著不撐傘等｜noumb 從頭到尾不撐傘｜late 風到了 1.5 秒才撐傘｜walk 追旺來仔不撐傘｜greedy 木頭人一直衝｜skip 不理土豆仔｜spill 端水時不護住｜hold 端水時一直按著傘
 export function installBot({ mode, wait }) {
   const P = window.__p, held = new Set(), key = (c, on) => { if (on === held.has(c)) return; on ? held.add(c) : held.delete(c); dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: c })); }, tap = (c) => { dispatchEvent(new KeyboardEvent('keydown', { code: c })); dispatchEvent(new KeyboardEvent('keyup', { code: c })); };
   const to = (x, z, r = 0.25) => { const dx = x - P.hero.p.x, dz = z - P.hero.p.z; key('ArrowRight', dx > r); key('ArrowLeft', dx < -r); key('ArrowDown', dz > r); key('ArrowUp', dz < -r); return Math.abs(dx) <= r && Math.abs(dz) <= r; }, stop = () => ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].forEach((k) => key(k, false)), umb = (on) => key('Space', on && mode !== 'noumb');
@@ -11,6 +11,12 @@ export function installBot({ mode, wait }) {
     else if (st === 'chase') { if (P.roll < 2 || T() - rollAt < 0.3) { stop(); umb(false); } else { umb(P.roll === 2 && mode !== 'walk'); to(P.wl.p.x, P.wl.p.z, 0.2); } }
     else if (st === 'cross' && P.hush && mode !== 'skip' && !(mode === 'greedy' && P.caught > 5)) { umb(false); const safe = P.pnUp < 0.5; if (safe !== safeWas) { safeWas = safe; safeAt = T(); } if (T() - safeAt > 0.27) go = safe; if (go || mode === 'greedy') to(P.pn.p.x, P.pn.p.z, 0.15); else stop(); }
     else if (st === 'cross') { if (P.air > 0) stop(); else if (!P.pal && mode !== 'skip') stop(); else if (P.hero.p.z < 9.4 && P.hero.p.x > 3) to(2.4, 10.4); else if (to(0.1, 11.9)) umb(true); }
-    else if (st === 'paper') { umb(false); to(-6.2, 12.55); } else { stop(); umb(false); }
+    else if (st === 'paper') { umb(false); to(-6.2, 12.55); }
+    else if (st === 'drain') { umb(false); if (P.S.told.dig) stop(); else if (P.S.told.rain) to(-8.9, 13.1); else stop(); }
+    else if (st === 'shop') { umb(false); if (P.hero.p.x > -9.7 && P.hero.p.z > 4) to(-10.1, P.hero.p.z); else to(-10.2, 4.4); }
+    else if (st === 'water') { const S = P.S, h = P.hero.p, windy = S.gh > 0.2 || (P.tell && T() - tellAt > 0.3);
+      umb(mode === 'hold' ? S.carry : mode === 'spill' ? false : S.carry && S.water > 0.9 && windy && h.x > -12.4);
+      if (!S.carry || S.water < 0.1 || (S.water < 0.99 && Math.hypot(h.x + 6.05, h.z + 2.78) < 0.8)) { if (h.z > 1.6) to(h.x < -10 || h.z > 2 ? -9.0 : h.x, 1.0); else if (P.wax.flowing) stop(); else to(-6.05, h.x > -7 ? -2.5 : -1.4); } else if (h.x > -7 && h.z < -1.9) to(h.x, -1.4); else to(-13.1, -1.15); }
+    else { stop(); umb(false); }
     i++; draw ? P.frame(1 / 30) : P.sim(1 / 30); return st; };
 }

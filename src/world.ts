@@ -77,7 +77,7 @@ export function terrain(t: Tex) {
 }
 
 /** 水：映著手繪的天空，風吹過會起一片皺紋；水圳會流 */
-function waterMat(t: Tex, canal: boolean) {
+export function waterMat(t: Tex, canal: boolean) {
   return new THREE.ShaderMaterial({ uniforms: { ...windU, ...lightU, tS: { value: t.sky }, uSky: skyU.uSky, uStorm: skyU.uStorm }, vertexShader: `varying vec3 vP; varying vec2 vU; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: /* glsl */`${windGLSL} varying vec3 vP; varying vec2 vU; uniform sampler2D tS,uBrush; uniform vec3 uSun,uShade,uHaze,uSky; uniform float uHazeAmt,uStorm,uNight; uniform vec4 uLamps[4];
     void main(){ vec2 p=vP.xz; vec2 w=windAt(p); float g=length(w); vec2 fl=${canal ? 'vec2(sin(p.y*.8)*.03,uTime*-.32)' : 'uTime*vec2(-.018,.006)'};
@@ -189,10 +189,21 @@ export function plants(t: Tex) {
   for (const [x, z, h] of [[5.7, -3.6, 1.25], [14.5, -2.7, 1.2], [-5.5, -3.5, 1.2], [-15, -2.4, 1.3], [1.1, 3.5, 0.9], [17.4, 2.9, 1.1], [-3.6, -3.0, 1.0]]) P(x, z, 3, h, 1.08, 0.16);
   for (const [x, z, h] of [[4.4, -8.6, 1.3], [-4.2, -9, 1.4], [18.5, 7.5, 1.3], [18.2, 9.4, 1.1], [8.2, 15.6, 1.3], [1.4, 16.2, 1.2], [18.6, 14.8, 1.4], [-3.9, 13.4, 0.9], [-21.8, 9.6, 1.2], [12.6, 17.4, 1.3], [5.6, 17.8, 1.3], [-9.6, -8.4, 1.4], [8, -8.6, 1.4], [16.2, 17, 1.2]]) P(x, z, 4, h, 1.32, 0.14);
   for (const [x, z, h] of [[0.0, 4.6, 0.75], [-3.65, 8.6, 0.7], [0.3, 9.8, 0.8], [-0.2, 14.5, 0.85], [-8.8, 12.6, 0.8], [-4.4, 11.0, 0.62]]) P(x, z, 5, h, 1.2, 0.3);
-  g.add(cards(tall, t.blades, 6, 2, { ao: 0.18, seg: 4, fade: true }), cards(low, t.blades, 6, 2, { ao: 0.5, seg: 2, shadow: false, up: 1.2 }), cards(rice, t.blades, 6, 2, { ao: 0.32, seg: 3, shadow: false, up: 1.0, fade: true }), cards(pl, t.plants, 3, 2, { cross: true, ao: 0.4, seg: 4, fade: true }));
+  g.add(cards(tall, t.blades, 6, 2, { ao: 0.18, seg: 4, fade: true }), cards(low.filter((c) => !L.bare(c.x, c.z)), t.blades, 6, 2, { ao: 0.5, seg: 2, shadow: false, up: 1.2 }), cards(rice, t.blades, 6, 2, { ao: 0.32, seg: 3, shadow: false, up: 1.0, fade: true }), cards(pl, t.plants, 3, 2, { cross: true, ao: 0.4, seg: 4, fade: true }));
   const b: Card[] = [], B = (x: number, z: number, cell: number, h: number, a: number) => b.push({ x, y: Math.max(y(x, z), 0.06), z, w: h * a, h, cell, yaw: rr(-0.15, 0.15), flex: 0.02 });   // 0 繡球 1 白花 2 鳳梨箱 3 橘子箱 4 紅凳 5 藍凳 6 紅葉盆 7 綠葉盆
   B(-8.15, -2.85, 2, 0.66, 1.0); B(-7.35, -2.75, 3, 0.62, 1.06); B(-11.95, -2.72, 4, 0.52, 0.78); B(-12.55, -2.45, 5, 0.52, 0.82); B(-13.2, -2.95, 0, 0.75, 0.84); B(-6.85, -3.0, 7, 0.66, 0.80); B(6.95, -3.1, 0, 0.8, 0.84); B(13.35, -3.05, 6, 0.75, 0.72); B(12.75, -2.95, 1, 0.62, 0.70); B(7.6, -2.85, 1, 0.6, 0.70);
+  B(L.SHED.x - 1.25, L.SHED.z + 0.75, 7, 0.60, 0.80); B(L.SHED.x + 0.95, L.SHED.z - 0.35, 4, 0.52, 0.78);
   g.add(cards(b, t.bits, 8, 1, { ao: 0.6, seg: 1, cross: false })); return g;
+}
+
+/** 蓮霧仔躲的鐵皮棚：四根柱子、波浪鐵皮、舊輪胎和木箱。屋頂前高後低，看得到裡面 */
+export function shed() {
+  const b = new Batch(), W = 2.9, D = 2.1, rust = ['#8fa3ad', '#9db0b8', '#a9785a', '#86989f', '#b58a68', '#93a7b0'], hF = 1.92, hB = 1.52, tilt = Math.atan2(hF - hB, D);
+  for (const sx of [-1, 1]) for (const [z, h] of [[D / 2 - 0.12, hF], [-D / 2 + 0.12, hB]] as const) b.box(sx * (W / 2 - 0.14), h / 2 - 0.05, z, 0.10, h + 0.1, 0.10, '#7a5638', [0, 0, sx * 0.015], 0.8);
+  for (let i = 0; i < 24; i++) { const x = -W / 2 - 0.12 + (i + 0.5) * (W + 0.24) / 24; b.add(new THREE.CylinderGeometry(0.075, 0.075, D + 0.55, 7), rust[(i >> 2) % 6], new THREE.Matrix4().compose(new THREE.Vector3(x, (hF + hB) / 2 + 0.05 + (i % 2) * 0.03, 0.06), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 - tilt, 0, 0)), new THREE.Vector3(1, 1, 0.55))); }
+  b.box(0, hF - 0.06, D / 2 - 0.12, W, 0.08, 0.07, '#6b4a32').box(0, hB - 0.06, -D / 2 + 0.12, W, 0.08, 0.07, '#6b4a32'); for (let i = 0; i < 9; i++) b.box(-W / 2 + 0.2 + i * (W - 0.4) / 8, 0.62, -D / 2 + 0.06, 0.29, 1.24 + 0.08 * Math.sin(i * 2.3), 0.04, ['#8a6242', '#7c5638', '#946c49'][i % 3], [0, 0, 0.02 * Math.sin(i * 3)], 0.6);
+  b.add(new THREE.TorusGeometry(0.24, 0.10, 10, 20), '#3d3a3d', new THREE.Matrix4().compose(new THREE.Vector3(W / 2 - 0.62, 0.30, -0.62), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.28, 0.2, 0)), new THREE.Vector3(1, 1, 1)), 0.8).box(-W / 2 + 0.55, 0.22, -0.55, 0.62, 0.42, 0.46, '#a07a50', [0, 0.2, 0], 0.8).box(-W / 2 + 0.50, 0.55, -0.58, 0.46, 0.26, 0.38, '#b48a5c', [0, -0.25, 0], 0.9);
+  const m = b.mesh(paint({ vertexColors: true, ao: true, brush: 0.22, brushScale: 0.6 })); m.position.set(L.SHED.x, L.height(L.SHED.x, L.SHED.z) - 0.02, L.SHED.z); m.rotation.y = 0.06; return m;
 }
 
 /** 電線、曬衣繩：風大就晃 */

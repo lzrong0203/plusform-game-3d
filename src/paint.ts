@@ -9,6 +9,7 @@ export const MOODS: Record<string, Mood> = {
   morning: { sun: '#fff0d2', shade: '#7488c4', haze: '#c9e0ee', sky: '#ffffff', dir: [-0.55, 0.80, 0.52], storm: 0, night: 0, sat: 1.06, exp: 1.06, hazeAmt: 0.85, cloud: 0.62 },
   gather:  { sun: '#ffdcae', shade: '#66789f', haze: '#b9c6d6', sky: '#c3c9d8', dir: [-0.62, 0.66, 0.46], storm: 0.55, night: 0, sat: 0.98, exp: 1.0, hazeAmt: 1.05, cloud: 0.92 },
   dusk:    { sun: '#ffb06a', shade: '#7a6fb0', haze: '#f2b48c', sky: '#ffc9a0', dir: [-0.88, 0.36, 0.36], storm: 0.32, night: 0, sat: 1.12, exp: 1.0, hazeAmt: 1.0, cloud: 0.7 },
+  rain:    { sun: '#dfdcc8', shade: '#6d82a6', haze: '#aebdca', sky: '#a9b5c6', dir: [-0.52, 0.78, 0.44], storm: 0.72, night: 0, sat: 0.97, exp: 1.02, hazeAmt: 1.15, cloud: 0.80 },
   storm:   { sun: '#b9c6cf', shade: '#5b6f92', haze: '#8c9db0', sky: '#8796ad', dir: [-0.40, 0.86, 0.40], storm: 0.95, night: 0, sat: 0.86, exp: 0.92, hazeAmt: 1.25, cloud: 0.5 },
   night:   { sun: '#6480c4', shade: '#232f5e', haze: '#263459', sky: '#33436f', dir: [0.45, 0.78, 0.35], storm: 0.8, night: 1, sat: 0.80, exp: 0.86, hazeAmt: 1.2, cloud: 0 },
 };

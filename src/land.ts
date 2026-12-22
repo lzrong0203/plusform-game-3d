@@ -13,6 +13,9 @@ export const PADDIES: Paddy[] = [
 export const SHRINE = { x: -6.5, z: 11.4 };
 export const HOUSES = [{ x: -10.2, z: -5.0, w: 7.2, d: 3.4 }, { x: 10.2, z: -5.2, w: 7.0, d: 3.4 }];
 export const TREE = { x: 0.2, z: -6.2 };
+export const SHED = { x: -17.5, z: -3.2 };                 // 鐵皮棚
+/** 不長草的地方：棚子底下 */
+export const bare = (x: number, z: number) => Math.abs(x - SHED.x) < 1.7 && z > SHED.z - 1.3 && z < SHED.z + 1.5;
 /** 會躲島獸的高草叢（橢圓） */
 export const TALL = [{ x: 10.6, z: 7.4, a: 3.1, b: 2.3 }, { x: 5.2, z: 5.9, a: 2.2, b: 1.7 }, { x: 5.4, z: 15.0, a: 2.7, b: 1.2 }, { x: 16.6, z: 12.4, a: 3.0, b: 2.2 }];
 export const inTall = (x: number, z: number, grow = 1) => TALL.some((t) => ((x - t.x) / (t.a * grow)) ** 2 + ((z - t.z) / (t.b * grow)) ** 2 < 1);
@@ -27,6 +30,7 @@ export function height(x: number, z: number) {
   h += 0.30 * ss(0.5, 4, x) * ss(5, 16, z) * (0.7 + 0.3 * Math.sin(x * 0.4));                                         // 右邊草地高一點
   h += 0.34 * (1 - ss(1.4, 3.4, Math.hypot(x - SHRINE.x, (z - SHRINE.z) * 1.1)));
   if (x < canalX(z) - CANAL_W && z > 2.6) { h *= 0.35; h += 0.09; h += 0.24 * (1 - ss(1.4, 3.2, Math.hypot(x - SHRINE.x, (z - SHRINE.z) * 1.1))); }
+  h -= 0.17 * (1 - ss(0.50, 0.98, Math.abs(x - pathX(z)))) * ss(3.3, 4.4, z) * (1 - ss(13.6, 14.8, z));                 // 田埂中間凹下去，會積水
   for (const p of PADDIES) { const e = Math.min(x - p.x0, p.x1 - x, z - p.z0, p.z1 - z); h = h + (-0.17 - h) * ss(-0.10, 0.22, e); }
   h += 0.10 * ss(CANAL_W + 0.5, CANAL_W + 0.2, Math.abs(x - canalX(z))) * ss(2.4, 3, z);                               // 水圳的石邊
   h = h + (-1.0 - h) * canalDepth(x, z);

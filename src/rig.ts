@@ -69,9 +69,13 @@ export function beast(r: Rig, dt: number, t: number, o: { fear?: number; walk?: 
 }
 /** 傘：open 0 收著（傘尖朝下提在手邊）→ 1 撐在頭上 */
 const hand = new THREE.Vector3(), tip = new THREE.Vector3(), eul = new THREE.Euler();
-export function umbrella(r: Rig, holder: Rig, open: number, t: number, wind: number, face: { x: number; y: number }) {   // face：風從哪裡來（人的座標），傘往那邊斜
-  const n = r.n, o = ss(0.25, 1, open), pop = open < 1 ? 1 + 0.10 * Math.sin(Math.min(1, open) * Math.PI) : 1, k = L(2.7, 1, o), c = n.canopy; if (n.furled) n.furled.visible = o < 0.04; if (c) { c.visible = !n.furled || o >= 0.04; c.scale.set(L(0.12, 1, o) * pop, k, L(0.12, 1, o) * pop); c.position.y = 0.30 - 0.30 * k; }
+export function umbrella(r: Rig, holder: Rig, open: number, t: number, wind: number, face: { x: number; y: number }, bowl = 0, guard = 0) {   // face：風從哪裡來（人的座標），傘往那邊斜；bowl 倒過來頂在頭上接水；guard 傘口收起來護住水
+  const n = r.n, o = Math.max(ss(0.25, 1, open), ss(0.15, 0.9, bowl)), pop = open < 1 ? 1 + 0.10 * Math.sin(Math.min(1, open) * Math.PI) : 1, k = L(2.7, 1, o), c = n.canopy; if (n.furled) n.furled.visible = o < 0.04; if (c) { c.visible = !n.furled || o >= 0.04; c.scale.set(L(0.12, 1, o) * pop, k, L(0.12, 1, o) * pop); c.position.y = 0.30 - 0.30 * k; }
   // 傘柄真的握在右手裡：先算手在哪，再把傘柄接上去
   const u = ss(0, 0.45, open), h = holder.n, fore = h.foreR; hand.set(-0.018, -0.177, 0.022); if (fore) { holder.root.updateMatrixWorld(true); fore.localToWorld(hand); holder.root.worldToLocal(hand); }
   const th = 0.16 + 0.46 * Math.min(1, wind) + 0.03 * Math.sin(t * 9) * wind, rx = face.y * th, rz = -face.x * th, up = 0.60; tip.set(0, up, 0).applyEuler(eul.set(rx, 0, rz)); r.root.position.set(L(hand.x, hand.x + tip.x, u), L(hand.y - 0.343, hand.y + tip.y, u), L(hand.z - 0.055, hand.z + tip.z, u)); r.root.rotation.set(L(Math.PI + 0.16, rx, u), 0, L(0.05, rz, u)); r.root.scale.setScalar(L(0.58, 1, u));
+  if (bowl > 0.01) {                                                                     // 傘頂朝下，像一個碗頂在頭上
+    const b = ss(0, 1, bowl), s = 0.72, bob = (h.body?.position.y ?? 0) - (h.body?.userData.y ?? 0); if (c) { const w = 1 - 0.42 * guard, d = 1 + 0.35 * guard; c.scale.x = c.scale.z = L(c.scale.x, w, b); c.scale.y = L(c.scale.y, d, b); c.position.y = 0.30 - 0.30 * c.scale.y; }
+    r.root.position.lerp(hand.set(0, 1.27 - 0.07 * guard + bob + 0.30 * s, 0.03), b); r.root.rotation.set(L(r.root.rotation.x, Math.PI, b), 0, L(r.root.rotation.z, 0, b)); r.root.scale.setScalar(L(r.root.scale.x, s, b));
+  }
 }

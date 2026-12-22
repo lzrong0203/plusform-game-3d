@@ -6,6 +6,7 @@ import { S, cast } from './state';
 import { apart, dist, move, trail, turn } from './actors';
 import { wang } from './beasts/wanglai';
 import { nut } from './beasts/peanut';
+import { wax } from './beasts/wax';
 
 let idle = 0;
 export function cat(dt: number) {
@@ -13,6 +14,7 @@ export function cat(dt: number) {
   const far = dist(c.p, h.p) > 9, fly = S.flyT < 1.07, gh = S.gh; let v = 0;
   if (S.flyT > 1.2 && !wang.roll && S.step !== 'joined') {
     apart(c, wl, 0.95, dt); apart(c, h, 0.7, dt); if (wang.follow) apart(wl, h, 0.95, dt);
+    if (wax.follow) { const x = cast.wax; apart(x, h, 0.9, dt); apart(x, c, 0.85, dt); apart(x, wl, 0.9, dt); apart(x, pn, 0.9, dt); }
     if (nut.pal) { apart(pn, h, 0.85, dt); apart(c, pn, 0.85, dt); apart(pn, wl, 0.9, dt); }
   }
   if (fly) trail(c, 0.02, 0.27, 0.36, -0.20, -0.75, 0.45, dt);

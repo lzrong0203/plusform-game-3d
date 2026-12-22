@@ -6,6 +6,7 @@ import { S, calm, cast } from './state';
 import { cam, post } from './stage';
 import { dist } from './actors';
 import { nut } from './beasts/peanut';
+import { wax } from './beasts/wax';
 
 export const INTRO = 2.4;   // 開場鏡頭幾秒
 export const look = new THREE.Vector3(7, 0.8, -0.5); const eye = new THREE.Vector3(); let pitch = 0.40, cdist = 10.5, fixed: number[] | null = null;
@@ -24,6 +25,8 @@ export function follow(dt: number) {
   if (S.step === 'chase') { tx = f.x * 0.5 + wl.p.x * 0.5 - 0.5; tz = f.z * 0.5 + wl.p.z * 0.5 - 0.3; d = Math.max((7.6 + 0.3 * Math.min(7, dist(f, wl.p))) * wide, fit(wl.p)); }
   if (S.step === 'joined') { d = 5.4 * wide; p = 0.22; ty = f.y + 0.75; tz = f.z; }
   if (nut.hush) { tx = f.x * 0.5 + pn.p.x * 0.5; tz = f.z * 0.5 + pn.p.z * 0.5 - 0.2; d = Math.max((6.2 + 0.32 * Math.min(8, dist(f, pn.p))) * wide, fit(pn.p)); p = 0.38; }
+  if (S.step === 'water') { const w = cast.wax.p, k = ss(-10.5, -13.5, f.x); tx = f.x - 1.6 * (1 - k) + (w.x * 0.5 + f.x * 0.5 - f.x) * k; tz = f.z - 0.5 + 0.2 * k; ty += 0.25 * S.bowl; d = (9.6 - 2.2 * k) * wide; p = 0.34; if (wax.follow) { tx = w.x * 0.72 + f.x * 0.28; ty = w.y + 0.75; tz = w.z + 0.3; d = Math.max(4.6 * wide, fit(w) * 0.62); p = 0.22; } else if (wax.pop > 0.12 && f.x < -9) { tx = w.x * 0.65 + f.x * 0.35; d = 6.0 * wide; p = 0.28; } }
+  if (S.step === 'waxed') { d = 6.4 * wide; p = 0.24; ty = f.y + 0.8; }
   if (S.air > 0) { p = 0.27; d = 11; ty += 0.2; }
   if (S.step === 'finale' || (S.step === 'free' && S.swirl > 0.5)) { const k = S.step === 'finale' ? ss(0.4, 3.2, S.stepT) : 0; p = 0.36 - 0.37 * k; ty += 1.30 * k; d = 10.2 + 3.2 * k; }
   if (S.step === 'talk0') { tx = 8.0; tz = -1.7; d = 7.4 * wide; p = 0.23; }

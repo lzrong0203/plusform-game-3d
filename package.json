@@ -11,6 +11,7 @@
     "preview": "vite preview --port 5292 --strictPort --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "fonts": "../plusform-game/.venv/bin/python tools/fonts.py",
     "play": "node tools/play.mjs"
   },
   "dependencies": {
