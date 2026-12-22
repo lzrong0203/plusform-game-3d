@@ -1,0 +1,1 @@
+Background: one perfectly flat, uniform pure magenta #FF00FF everywhere outside the objects, including every gap between leaves and stems. No ground, no cast shadow, no gradient, no glow, no frame. Do not use magenta or pink-purple in the objects themselves. Keep a clear magenta margin around every object; objects must not touch each other or the image edge.

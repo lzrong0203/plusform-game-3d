@@ -1,0 +1,6 @@
+Use your image generation tool. Generate exactly one image (square) and save it in the current directory as road.png. Do not write or run any code to draw it, do not crop or edit the image afterwards; just generate it and save it. The attached image is a style reference only.
+
+Subject: a seamless ground texture seen from directly above (perfect top-down view, no perspective): an old pale country road of worn concrete and packed sandy earth, warm light grey-beige with soft violet-grey mottling, hairline cracks, a few small pebbles and bits of dry leaf, painted loosely and calmly with low contrast. Even lighting, no shadows from objects, no vignette, uniform density edge to edge so it can be tiled.
+
+
+Art style: exactly the same hand-painted children's picture-book look as the attached image (match its sunlight, palette, brushwork and paper grain): gouache and watercolor on textured paper, warm late-morning sun from the upper left, cool blue-violet shadows, fresh yellow-greens, fine dark-warm-brown pencil linework. Rural Taiwan. Original design. No text, no letters, no numbers, no logos, no watermark, no people, no animals. Use the attached image only as the style reference; do not copy its composition.

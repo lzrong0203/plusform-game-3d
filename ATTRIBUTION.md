@@ -1,0 +1,14 @@
+# 立體試作的素材來源（2026-12-22）
+
+跟遊戲本體同一套原則：全部自己發想、自己做，不用素材包，不用同人或拆出來的素材。這份只記試作用到的；正式採用時搬進根目錄的 ATTRIBUTION.md。
+
+| 檔案 | 內容 | 怎麼做的 | 提示詞或程式 | 誰挑的 |
+|---|---|---|---|---|
+| public/models/hero、cat、grandma、uncle、wanglai、peanut、kite、umbrella.glb | 主角、橘貓、阿嬤、阿伯、旺來仔、土豆仔、風吹仔、紙傘 | Claude 寫程式在 Blender 5.2.3 背景建模（照遊戲原本的設定圖） | tools/common.py、tools/chars.py | Claude |
+| public/models/banyan、shrine、pole、bench、bridge、stones、farmhouse、paper.glb | 老榕樹、土地公廟、電線桿、長椅、斷橋、石頭、農舍、作業紙 | 同上 | tools/common.py、tools/props.py | Claude |
+| public/tex/*.webp | 草、稻子、樹葉、盆栽、柑仔店與阿嬤家的牆和屋頂、地面、路、天空、遠山 | Codex 生圖，用遊戲標題畫面當畫風參考，再用 tools/process_art.py 去背、切圖、做成無縫 | prompts/*.txt、art_raw/*.prompt.txt（原始圖在 plusform-game-media/art/proto3d/） | Claude（每張只生一次，沒有淘汰的） |
+| public/audio/bgm_village.mp3 | 村子配樂 | 遊戲原本的 bgm_village（Lyria）轉檔 | 見根目錄 ATTRIBUTION.md | — |
+| （沒有檔案） | 風聲、撐傘聲、音效 | 程式合成 | src/sound.ts | — |
+| public/fonts/huninn.woff2 | 介面字型 | jf open 粉圓 2.1 的子集 | 授權見 art/fonts/jf-openhuninn-LICENSE.txt | — |
+
+程式庫：three.js 0.188（MIT）。

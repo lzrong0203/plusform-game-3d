@@ -1,0 +1,6 @@
+Use your image generation tool. Generate exactly one image (landscape 16:9) and save it in the current directory as sky.png. Do not write or run any code to draw it, do not crop or edit the image afterwards; just generate it and save it. The attached image is a style reference only.
+
+Subject: only sky, nothing else: a wide summer sky before a typhoon. Left side: deep clear blue with a few thin wisps. Right side: a huge towering bank of cumulus clouds, brilliant sunlit white tops and heavy blue-grey violet undersides rolling in. Near the bottom edge the sky becomes pale warm haze. No land, no birds, no plants.
+
+
+Art style: exactly the same hand-painted children's picture-book look as the attached image (match its sunlight, palette, brushwork and paper grain): gouache and watercolor on textured paper, warm late-morning sun from the upper left, cool blue-violet shadows, fresh yellow-greens, fine dark-warm-brown pencil linework. Rural Taiwan. Original design. No text, no letters, no numbers, no logos, no watermark, no people, no animals. Use the attached image only as the style reference; do not copy its composition.
