@@ -47,7 +47,7 @@ export interface PaintOpt {
 let uid = 0;
 const flexVert = /* glsl */`
   { vec2 wv=windAt(wpos.xz); float f=aFlex; float m=length(wv);
-    vec2 pv=vec2(0.); for(int i=0;i<4;i++){ vec4 p=uPush[i]; vec2 dd=wpos.xz-p.xy; float l=length(dd); pv+=dd/max(l,.05)*(1.-smoothstep(p.z*.35,p.z,l))*p.w; }
+    vec2 pv=vec2(0.); for(int i=0;i<5;i++){ vec4 p=uPush[i]; vec2 dd=wpos.xz-p.xy; float l=length(dd); pv+=dd/max(l,.05)*(1.-smoothstep(p.z*.35,p.z,l))*p.w; }
     vec2 off=wv*f*1.05+pv*f*.85; float ol=length(off); off*=1./(1.+ol*.55);
     wpos.xz+=off; wpos.y-=min(ol*.52,.75)*f*.62; vGust=m+frontAt(wpos.xz)*1.7; }`;
 
