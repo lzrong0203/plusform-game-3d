@@ -3,18 +3,6 @@ import * as THREE from 'three';
 import { windU, WIND, gustAt } from './wind';
 import { lightU, paint } from './paint';
 const R = Math.random;
-/** 粉筆記號：幫島獸擋風要站的位置。白圈沿著圓周補滿＝風到的時間；站對而且傘撐開就變黃；外面的箭頭是風吹來的方向 */
-export class Spot {
-  u = { uP: { value: 0 }, uOk: { value: 0 }, uA: { value: 0 }, uD: { value: new THREE.Vector2(1, 0) } };
-  mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.u,
-    vertexShader: 'varying vec2 vP; void main(){ vP=position.xz; vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; m.xyz*=1.-1.7/length(m.xyz); vec4 b=projectionMatrix*m; gl_Position.z=b.z/b.w*gl_Position.w; }',   // 深度往鏡頭挪 1.7 公尺：不被前面的長草蓋住
-    fragmentShader: `varying vec2 vP; uniform float uP,uOk,uA; uniform vec2 uD; float h(vec2 p){ return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5); }
-      void main(){ float r=length(vP), al=dot(vP,uD), ac=dot(vP,vec2(-uD.y,uD.x)), th=acos(clamp(-al/max(r,.001),-1.,1.))/3.14159, d=abs(r-.56);
-        float base=smoothstep(.050,.022,d)*step(.42,fract(atan(vP.y,vP.x)*2.2282))*.60, arc=smoothstep(.085,.055,d)*step(th,uP), disc=smoothstep(.56,.50,r)*(.08+.16*uOk);
-        float s=al+.86+.42*(1.-uP)+abs(ac)*.75, arr=smoothstep(.070,.040,abs(s))*step(abs(ac),.24)*step(.62,r);
-        float a=max(max(base,arc),max(disc,arr))*uA*(.74+.26*h(floor(vP*52.))); if(a<.01) discard; gl_FragColor=vec4(mix(vec3(1.,.97,.88),vec3(1.,.80,.22),uOk),a); }` }));
-  constructor() { this.mesh.renderOrder = 3; this.mesh.visible = false; }
-}
 export class Fx {
   eye = new THREE.Vector3(0, 90, 0); tgt = new THREE.Vector3(); group = new THREE.Group(); streak: THREE.Mesh; rain: THREE.Mesh; leaves: THREE.InstancedMesh; lp: { p: THREE.Vector3; v: THREE.Vector3; r: THREE.Euler; s: number; w: number }[] = []; puffs: THREE.InstancedMesh; pp: { p: THREE.Vector3; v: THREE.Vector3; a: number; s: number }[] = []; pi = 0;
   u = { uC: { value: new THREE.Vector3() }, uRain: { value: 0 }, uG: { value: 0 } };

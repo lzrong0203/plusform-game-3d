@@ -19,14 +19,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfe3ee;color:#4a3226;
 #talk i{position:absolute;right:18px;bottom:8px;font-style:normal;font-size:15px;color:#9a6b4a}
 #hint{position:absolute;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);padding:8px 20px;font-size:clamp(16px,2.1vw,20px);opacity:0;transition:.25s;white-space:nowrap;max-width:calc(100% - 24px)}
 #hint.on{opacity:1}
-#ear{position:absolute;left:0;top:0;padding:3px 13px;font-size:clamp(17px,2.2vw,22px);color:#5a3a26;opacity:0;transition:opacity .12s;white-space:nowrap}
-#ear.on{opacity:1}
-#ear.hot{background:#d8482f;border-color:#7a2114;color:#fff;box-shadow:0 4px 0 #7a211455}
-#meter{position:absolute;left:0;top:0;display:flex;gap:6px;opacity:0;transition:opacity .2s;padding:6px 12px;margin:0 0 0 -80px;align-items:center}
-#meter b{font-size:15px;color:#5a3a26;background:#fff8e8e6;border-radius:9px;padding:2px 7px}
-#meter.on{opacity:1}
-#meter span{width:26px;height:26px;border-radius:50% 50% 50% 6px;transform:rotate(-45deg);border:2px solid #6b4630cc;background:#fff8e8e6;overflow:hidden;position:relative}
-#meter span::after{content:"";position:absolute;inset:0;background:#e8765a;transform:scale(var(--v,0));border-radius:50%}
+#ear,#leaf{position:absolute;left:0;top:0;padding:3px 13px;font-size:clamp(17px,2.2vw,22px);color:#5a3a26;opacity:0;transition:opacity .12s;white-space:nowrap}
+#ear.on,#leaf.on{opacity:1}
+#leaf,#ear.hot{background:#d8482f;border-color:#7a2114;color:#fff;box-shadow:0 4px 0 #7a211455}
 #title,#end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:opacity .7s}
 #title h1{font-weight:400;font-size:clamp(58px,13vw,132px);margin:0;letter-spacing:.06em;color:#fffaf0;text-shadow:0 0 1px #6b4630,3px 0 #6b4630,-3px 0 #6b4630,0 3px #6b4630,0 -3px #6b4630,2px 2px #6b4630,-2px -2px #6b4630,2px -2px #6b4630,-2px 2px #6b4630,0 9px 18px #3a4a6a66}
 #title p{margin:10px 0 24px;font-size:clamp(17px,2.4vw,24px);color:#fffaf0;text-shadow:0 1px 6px #2c3a5a,0 0 3px #2c3a5a}
@@ -59,8 +54,8 @@ button:focus-visible{outline:4px solid #2f7fd0;outline-offset:3px}
 <canvas id="c" aria-label="颱風假立體試作的遊戲畫面"></canvas>
 <div id="ui">
   <div id="stick" class="pad" aria-hidden="true"><div id="knob"></div></div>
-  <div id="meter" aria-hidden="true"><b>放心</b><span></span><span></span><span></span></div>
   <div id="ear" class="paper" aria-hidden="true"></div>
+  <div id="leaf" class="paper" aria-hidden="true">風！</div>
   <div id="hint" class="paper" role="status"></div>
   <div id="talk" class="paper" role="dialog" aria-live="polite"><b></b><div id="txt"></div><i>▼</i></div>
   <button id="bA" class="pad" aria-label="說話、撿東西">A</button>

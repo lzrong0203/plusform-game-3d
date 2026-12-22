@@ -82,7 +82,7 @@ def kite():
         for dx, dz, r in ((0, 0, .50), (.55, -.10, .40), (-.52, -.12, .38), (.98, -.22, .26), (-.92, -.24, .24)): k = np.maximum(k, sstep(1.08, .94, np.hypot(x - x0 - dx * R, z - z0 - dz * R) / (r * R)))
         k = k * sstep(-.34 * R, -.28 * R, z - z0); c = mix(c, lin('#fdf8ea'), k); d = np.hypot(x - x0 - .06 * R, z - z0 - .02 * R) / R; th = np.arctan2(z - z0, x - x0); return mix(c, lin('#8fbfe0'), sstep(.055, .030, np.abs(((d - th * .045) % .22) - .11)) * (d < .40) * k * .8)
     for q, (tr, kind) in enumerate((((T, L, O), 'c'), ((T, O, R_), 'b'), ((L, B, O), 'b'), ((O, B, R_), 'c'))):
-        n = 96; V, F, ids = [], [], {}
+        n = 74; V, F, ids = [], [], {}
         for i in range(n + 1):
             for j in range(n + 1 - i): ids[i, j] = len(V); A3 = [q for q in tr if q is not O]; w = [k_ / n for k_, q in zip((i, j, n - i - j), tr) if q is not O]; V.append((tr[0] * i + tr[1] * j + tr[2] * (n - i - j)) / n + puff(w[0], w[1], A3[0] - O, A3[1] - O))
         for i in range(n):

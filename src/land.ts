@@ -14,7 +14,7 @@ export const SHRINE = { x: -6.5, z: 11.4 };
 export const HOUSES = [{ x: -10.2, z: -5.0, w: 7.2, d: 3.4 }, { x: 10.2, z: -5.2, w: 7.0, d: 3.4 }];
 export const TREE = { x: 0.2, z: -6.2 };
 /** 會躲島獸的高草叢（橢圓） */
-export const TALL = [{ x: 10.6, z: 7.4, a: 3.1, b: 2.3 }, { x: 5.2, z: 5.9, a: 2.2, b: 1.7 }, { x: 4.7, z: 11.6, a: 2.5, b: 1.9 }, { x: 14.6, z: 12.2, a: 3.0, b: 2.2 }];
+export const TALL = [{ x: 10.6, z: 7.4, a: 3.1, b: 2.3 }, { x: 5.2, z: 5.9, a: 2.2, b: 1.7 }, { x: 5.4, z: 15.0, a: 2.7, b: 1.2 }, { x: 16.6, z: 12.4, a: 3.0, b: 2.2 }];
 export const inTall = (x: number, z: number, grow = 1) => TALL.some((t) => ((x - t.x) / (t.a * grow)) ** 2 + ((z - t.z) / (t.b * grow)) ** 2 < 1);
 export const paddyAt = (x: number, z: number, m = 0) => PADDIES.find((p) => x > p.x0 - m && x < p.x1 + m && z > p.z0 - m && z < p.z1 + m);
 export const canalDepth = (x: number, z: number) => ss(2.2, 2.9, z) * (1 - ss(CANAL_W + 0.02, CANAL_W + 0.30, Math.abs(x - canalX(z))));
