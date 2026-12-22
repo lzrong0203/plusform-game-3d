@@ -48,7 +48,7 @@ export function human(r: Rig, dt: number, t: number, speed: number, umb = 0, air
   const n = r.n, run = Math.min(1, speed / 3.4); r.phase += dt * (4.2 + speed * 2.5) * (speed > 0.05 ? 1 : 0); const k = 1 - Math.exp(-dt * 14), s = Math.sin(r.phase), c = Math.cos(r.phase), A = (0.28 + 0.50 * run) * Math.min(1, speed * 1.5) * (1 - air), br = Math.sin(t * 2.2) * 0.02;
   set(n.legL, k, -s * A + air * -0.35 + brace * 0.30, 0, 0.02); set(n.legR, k, s * A + air * 0.40 - brace * 0.34, 0, -0.02); set(n.shinL, k, Math.max(0, c) * A * 1.5 + air * 0.75); set(n.shinR, k, Math.max(0, -c) * A * 1.5 + air * 0.55);
   set(n.armL, k, s * A * 1.05 + br, 0, 0.10 + 0.10 * run + air * 0.9); set(n.foreL, k, -0.22 - 0.5 * run - air * 0.2);
-  const cl = { a: -s * A * 0.35 - 0.05, f: -0.25 }; set(n.armR, k, L(cl.a, -1.05, umb), 0, L(-0.12, -0.16, umb)); set(n.foreR, k, L(cl.f, -1.05, umb), 0, 0);
+  const cl = { a: -s * A * 0.35 - 0.05, f: -0.25 }; set(n.armR, k, L(cl.a, -1.15, umb), 0, L(-0.12, -0.28, umb)); set(n.foreR, k, L(cl.f, -1.05, umb), 0, 0);
   if (n.body) { n.body.position.y = (n.body.userData.y ??= n.body.position.y) + Math.abs(c) * 0.035 * A * 1.6 - brace * 0.05 + br * 0.3; set(n.body, k, 0.05 * run + brace * 0.10, s * A * 0.14, 0); }
   if (n.head) set(n.head, k, -0.03 * run - air * 0.18 + br, -s * A * 0.10, Math.sin(t * 1.1) * 0.03); blink(r, dt);
 }
@@ -72,6 +72,6 @@ const hand = new THREE.Vector3(), tip = new THREE.Vector3(), eul = new THREE.Eul
 export function umbrella(r: Rig, holder: Rig, open: number, t: number, wind: number, face: { x: number; y: number }) {   // face：風從哪裡來（人的座標），傘往那邊斜
   const n = r.n, o = ss(0.25, 1, open), pop = open < 1 ? 1 + 0.10 * Math.sin(Math.min(1, open) * Math.PI) : 1, k = L(2.7, 1, o), c = n.canopy; if (c) { c.scale.set(L(0.12, 1, o) * pop, k, L(0.12, 1, o) * pop); c.position.y = 0.30 - 0.30 * k; }
   // 傘柄真的握在右手裡：先算手在哪，再把傘柄接上去
-  const u = ss(0, 0.45, open), h = holder.n, fore = h.foreR; hand.set(0, -0.17, 0.02); if (fore) { holder.root.updateMatrixWorld(true); fore.localToWorld(hand); holder.root.worldToLocal(hand); }
-  const th = 0.16 + 0.46 * Math.min(1, wind) + 0.03 * Math.sin(t * 9) * wind, rx = face.y * th, rz = -face.x * th, up = 0.63; tip.set(0, up, 0).applyEuler(eul.set(rx, 0, rz)); r.root.position.set(L(hand.x - 0.02, hand.x + 0.03 + tip.x, u), L(hand.y - 0.02, hand.y + tip.y, u), L(hand.z, hand.z + 0.015 + tip.z, u)); r.root.rotation.set(L(Math.PI + 0.16, rx, u), 0, L(0.05, rz, u)); r.root.scale.setScalar(L(0.78, 1, u));
+  const u = ss(0, 0.45, open), h = holder.n, fore = h.foreR; hand.set(-0.018, -0.177, 0.022); if (fore) { holder.root.updateMatrixWorld(true); fore.localToWorld(hand); holder.root.worldToLocal(hand); }
+  const th = 0.16 + 0.46 * Math.min(1, wind) + 0.03 * Math.sin(t * 9) * wind, rx = face.y * th, rz = -face.x * th, up = 0.60; tip.set(0, up, 0).applyEuler(eul.set(rx, 0, rz)); r.root.position.set(L(hand.x, hand.x + tip.x, u), L(hand.y - 0.343, hand.y + tip.y, u), L(hand.z - 0.055, hand.z + tip.z, u)); r.root.rotation.set(L(Math.PI + 0.16, rx, u), 0, L(0.05, rz, u)); r.root.scale.setScalar(L(0.58, 1, u));
 }
