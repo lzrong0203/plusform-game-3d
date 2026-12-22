@@ -35,8 +35,8 @@ export function cards(list: Card[], tex: THREE.Texture, cols: number, rows: numb
   base.setAttribute('aCell', new THREE.InstancedBufferAttribute(cell, 3));
   const vp = 'attribute vec3 aCell; varying vec2 vCard; varying float vH;', at = o.alphaTest ?? 0.42;
   const cellV = `#ifdef USE_MAP\n vMapUv=(uv*vec2(.985,.99)+vec2(.0075,.004)+aCell.xy)/vec2(${cols}.,${rows}.);\n#endif\n`;
-  const mat = paint({ map: tex, kind: 'foliage', side: THREE.DoubleSide, alphaTest: at, line: 0.0, brush: o.brush ?? 0.10, extraVertPars: vp, extraFragPars: 'varying vec2 vCard; varying float vH; uniform float uShow;',
-    extraFrag: `gAO=mix(${(o.ao ?? 0.3).toFixed(2)},1.,smoothstep(0.,.75,vH)); diffuseColor.rgb*=1.+min(vGust,2.)*.20*vH; if(uShow>.01){ vec2 mk=markAt(vWP.xz); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.45,1.34,.95)+vec3(.08,.07,.0),smoothstep(.10,.4,mk.y)*uShow*.8); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.95,.72),mk.x*uShow*.88); } ${o.fade ? 'float nd=length(vViewPosition); if(nd<5.6&&fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5)>smoothstep(3.6,5.6,nd)*1.14-.12) discard;' : ''}` });
+  const mat = paint({ map: tex, kind: 'foliage', side: THREE.DoubleSide, alphaTest: at, line: 0.0, brush: o.brush ?? 0.10, extraVertPars: vp, extraFragPars: 'varying vec2 vCard; varying float vH;',
+    extraFrag: `gAO=mix(${(o.ao ?? 0.3).toFixed(2)},1.,smoothstep(0.,.75,vH)); diffuseColor.rgb*=1.+min(vGust,2.)*.20*vH; if(uShow>.01){ vec2 mk=markAt(vWP.xz); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.45,1.34,.95)+vec3(.08,.07,.0),smoothstep(.10,.4,mk.y)*.8); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.95,.72),mk.x*.88); } ${o.fade ? 'float nd=length(vViewPosition); if(nd<5.6&&fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5)>smoothstep(3.6,5.6,nd)*1.14-.12) discard;' : ''}` });
   const patch = (mm: THREE.Material, color: boolean) => { const prev = mm.onBeforeCompile.bind(mm); mm.onBeforeCompile = (s, r) => { prev(s, r); s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>\n${cellV}${color ? 'vH=uv.y;' : ''}`).replace(/float f=aFlex;/, 'float f=aFlex*aCell.z;'); }; };
   patch(mat, true); m.material = mat; m.receiveShadow = true; m.castShadow = o.shadow ?? true;
   if (m.castShadow) { const d = shadowMat({ map: tex, alphaTest: at, flex: true, extraVertPars: 'attribute vec3 aCell;' }); patch(d, false); m.customDepthMaterial = d; }
@@ -55,7 +55,7 @@ export function terrain(t: Tex) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aM', new THREE.BufferAttribute(C, 4)); g.setIndex(idx); g.computeVertexNormals();
   const m = new THREE.Mesh(g, paint({ kind: 'ground', line: 0.25, brush: 0.16, brushScale: 0.21, uniforms: { tG: { value: t.ground }, tR: { value: t.road }, tS: { value: t.sky }, uSky: skyU.uSky, uStorm: skyU.uStorm }, extraVertPars: 'attribute vec4 aM; varying vec4 vM;', extraVert: 'vM=aM;',
-    extraFragPars: 'varying vec4 vM; uniform float uShow; uniform sampler2D tG,tR,tS; uniform vec3 uSky; uniform float uStorm;', extraFrag: /* glsl */`
+    extraFragPars: 'varying vec4 vM; uniform sampler2D tG,tR,tS; uniform vec3 uSky; uniform float uStorm;', extraFrag: /* glsl */`
       vec2 p=vWP.xz; vec3 bn=texture2D(uBrush,p*.13).rgb-.5, bf=texture2D(uBrush,p*.55).rgb-.5; float n=bn.r*1.6+bf.r*.7;
       vec3 gr=texture2D(tG,p*.17).rgb; gr=mix(gr,texture2D(tG,p*.043+.3).rgb,.35); gr*=mix(vec3(.80,.92,.80),vec3(1.12,1.06,.90),smoothstep(-.45,.45,bn.r*1.5+sin(p.x*.21)*sin(p.y*.17)*.3));
       gr=mix(vec3(dot(gr,vec3(.3,.59,.11))),gr,.90)*vec3(.80,.92,.94); vec3 rd=texture2D(tR,p*.16).rgb*vec3(1.03,.98,.93);
@@ -71,7 +71,7 @@ export function terrain(t: Tex) {
       if(pud>.01){ vec3 V=normalize(vWP-cameraPosition); vec2 w=windAt(p); vec3 q=texture2D(uBrush,p*vec2(.5,1.2)-uTime*vec2(-.117,.026)).rgb-.5; vec2 rn=vec2(0.); if(uStorm>.4){ vec2 cl=floor(p*3.2), fr=fract(p*3.2)-.5; float h=fract(sin(dot(cl,vec2(12.9,78.2)))*43758.5), a=fract(uTime*1.4+h), l=length(fr); rn=fr/max(l,.02)*smoothstep(.06,.0,abs(l-a*.5))*(1.-a)*.35; }
         vec3 rr=reflect(V,normalize(vec3(q.r*(.04+.5*length(w))+rn.x,1.,q.b*(.05+.5*length(w))+rn.y))); vec3 sk=texture2D(tS,vec2(.5+atan(rr.x,-rr.z)*.36,clamp(.10+rr.y*1.05,.02,.98))).rgb*uSky; sk=mix(sk,vec3(dot(sk,vec3(.33)))*vec3(.62,.70,.82),uStorm*.7); float f=mix(.34,1.,pow(1.-max(0.,-V.y),2.2))*pud; c=mix(c,c*.32,pud); sk=mix(sk,uHaze*1.5,uNight*.8); for(int i=0;i<4;i++){ vec4 L=uLamps[i]; vec2 m=vWP.xz+(cameraPosition.xz-vWP.xz)*-.18; sk+=vec3(1.,.60,.26)*L.w*pow(max(0.,1.-length(L.xz-m)/5.5),2.)*1.6; } gGlow=sk*f*.86; }
       c*=1.+frontAt(p)*.30;
-      if(uShow>.01){ vec2 mk=markAt(p); c=mix(c,vec3(1.,.95,.72),min(.92,(mk.x*.95+mk.y*.22)*uShow*(.75+bf.r))); }   // 粉筆畫的範圍
+      if(uShow>.01){ vec2 mk=markAt(p); c=mix(c,vec3(1.,.95,.72),min(.92,(mk.x*.95+mk.y*.22)*(.75+bf.r))); }   // 粉筆畫的範圍
       diffuseColor.rgb=c; gAO=vM.w;` }));
   m.receiveShadow = true; return m;
 }

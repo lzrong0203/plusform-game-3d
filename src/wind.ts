@@ -33,10 +33,10 @@ export function shelterAt(x: number, z: number) {
 }
 
 export const windGLSL = /* glsl */`
-uniform float uTime, uBreeze; uniform vec2 uWind; uniform vec4 uGust, uShelter; uniform vec4 uPush[5]; uniform vec4 uFeet[2];
+uniform float uTime, uBreeze, uShow; uniform vec2 uWind; uniform vec4 uGust, uShelter; uniform vec4 uPush[5]; uniform vec4 uFeet[2];
 float shelterAt(vec2 p){ vec2 v=p-uShelter.xy; float al=dot(v,uWind), ac=abs(v.x*uWind.y-v.y*uWind.x);
   return uShelter.z*smoothstep(-.35,.25,al)*(1.-smoothstep(3.2,5.2,al))*(1.-smoothstep(.75,1.35+.12*max(al,0.),ac)); }
-vec2 markAt(vec2 p){ float sh=shelterAt(p)/max(uShelter.z,.01)*(1.-smoothstep(2.2,2.9,dot(p-uShelter.xy,uWind))); return vec2(smoothstep(.05,.18,sh)*(1.-smoothstep(.42,.70,sh)),sh); }   // 傘擋得到的範圍：邊線、裡面
+vec2 markAt(vec2 p){ float sh=shelterAt(p)/max(uShelter.z,.01)*(1.-smoothstep(2.2,2.9,dot(p-uShelter.xy,uWind))); return vec2(smoothstep(.05,.18,sh)*(1.-smoothstep(.42,.70,sh)),sh)*uShow; }   // 傘擋得到的範圍：邊線、裡面
 float gustAt(vec2 p){ float d=dot(p,uWind)-uGust.w, q=uTime-uGust.x-d/${FRONT.toFixed(1)};
   float wob=.35*sin(p.x*.9+p.y*1.7)+.25*sin(p.y*.7-p.x*.4); q+=wob*.35;
   return uGust.z*smoothstep(0.,.55,q)*(1.-smoothstep(uGust.y-.9,uGust.y,q)); }
