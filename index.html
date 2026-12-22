@@ -22,6 +22,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfe3ee;color:#4a3226;
 #ear,#leaf{position:absolute;left:0;top:0;padding:3px 13px;font-size:clamp(17px,2.2vw,22px);color:#5a3a26;opacity:0;transition:opacity .12s;white-space:nowrap}
 #ear.on,#leaf.on{opacity:1}
 #leaf,#ear.hot{background:#d8482f;border-color:#7a2114;color:#fff;box-shadow:0 4px 0 #7a211455}
+#leaf.ready{background:#fff8e8;border-color:#6b4630;color:#5a3a26;box-shadow:0 4px 0 #6b463055}
+#leaf.run{background:#2f8f4e;border-color:#145a2b;box-shadow:0 4px 0 #145a2b55}
 #title,#end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:opacity .7s}
 #title h1{font-weight:400;font-size:clamp(58px,13vw,132px);margin:0;letter-spacing:.06em;color:#fffaf0;text-shadow:0 0 1px #6b4630,3px 0 #6b4630,-3px 0 #6b4630,0 3px #6b4630,0 -3px #6b4630,2px 2px #6b4630,-2px -2px #6b4630,2px -2px #6b4630,-2px 2px #6b4630,0 9px 18px #3a4a6a66}
 #title p{margin:10px 0 24px;font-size:clamp(17px,2.4vw,24px);color:#fffaf0;text-shadow:0 1px 6px #2c3a5a,0 0 3px #2c3a5a}
@@ -47,7 +49,7 @@ button:focus-visible{outline:4px solid #2f7fd0;outline-offset:3px}
 #top button{min-width:48px;height:44px;font-size:16px;padding:0 12px;border-width:2px;border-radius:14px}
 #top button[aria-pressed=true]{background:#f3c98a}
 .touch.talking .pad{opacity:.25}
-@media (orientation:portrait){#hint{top:calc(66px + env(safe-area-inset-top));width:max-content;white-space:normal;text-align:center}}
+@media (orientation:portrait){#hint{top:calc(66px + env(safe-area-inset-top));width:max-content;white-space:normal;text-align:center;text-wrap:balance}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>

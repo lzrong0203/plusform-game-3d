@@ -1,6 +1,6 @@
 // 看得見的風：風線、飛葉、雨、揚塵。
 import * as THREE from 'three';
-import { windU, WIND, gustAt } from './wind';
+import { windU, windGLSL, WIND, gustAt } from './wind';
 import { lightU, paint } from './paint';
 const R = Math.random;
 /** 塵土：邊緣透明的軟團，不是一顆一顆的球 */
@@ -14,9 +14,9 @@ export class Fx {
     // 風線：很長的筆觸，順著風繞一個小圈
     const N = 26, S = 26, pos: number[] = [], a: number[] = [], idx: number[] = []; for (let i = 0; i < N; i++) { const q = [R(), R(), R(), R()]; for (let k = 0; k <= S; k++) for (const s of [-1, 1]) { pos.push(k / S, s, i); a.push(...q); } for (let k = 0; k < S; k++) { const b = i * (S + 1) * 2 + k * 2; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(a, 4)); g.setIndex(idx);
-    this.streak = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...windU, ...lightU, ...this.u }, vertexShader: /* glsl */`attribute vec4 aR; uniform float uTime,uG; uniform vec2 uWind; uniform vec3 uC; varying float vA; varying vec2 vQ;
+    this.streak = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...windU, ...lightU, ...this.u }, vertexShader: /* glsl */`${windGLSL} attribute vec4 aR; uniform float uG; uniform vec3 uC; varying float vA; varying vec2 vQ;
       vec3 at(float k){ float sp=9.+5.*aR.y, L=26.; float d=mod(aR.x*L+uTime*sp,L)-L*.5+k*4.2; float c=(aR.z-.5)*15.; float y=.35+aR.w*2.9+.18*sin(d*.9+aR.x*20.); float loop=smoothstep(.72,.9,aR.y)*smoothstep(.45,.6,k)*(1.-smoothstep(.92,1.,k)); float an=(k-.45)*12.; d-=loop*(k-.45)*2.6; d+=loop*sin(an)*.42; y+=loop*(1.-cos(an))*.42; vec2 w=uWind, n=vec2(-w.y,w.x); return vec3(uC.x+w.x*d+n.x*c,uC.y+y,uC.z+w.y*d+n.y*c); }
-      void main(){ float k=position.x; vec3 p=at(k),q=at(k+.02); vec3 t=normalize(q-p),v=normalize(cameraPosition-p),s=normalize(cross(t,v)); float w=.017*(.5+.9*aR.x)*sin(3.1416*k); vA=uG*sin(3.1416*k)*(.35+.65*aR.w); vQ=vec2(k,position.y); gl_Position=projectionMatrix*viewMatrix*vec4(p+s*w*position.y,1.); }`,
+      void main(){ float k=position.x; vec3 p=at(k),q=at(k+.02); vec3 t=normalize(q-p),v=normalize(cameraPosition-p),s=normalize(cross(t,v)); float w=.017*(.5+.9*aR.x)*sin(3.1416*k); vA=uG*sin(3.1416*k)*(.35+.65*aR.w)*(1.-smoothstep(.05,.35,shelterAt(p.xz))*(1.-smoothstep(1.9,2.6,p.y-uC.y))); vQ=vec2(k,position.y); gl_Position=projectionMatrix*viewMatrix*vec4(p+s*w*position.y,1.); }`,
       fragmentShader: 'varying float vA; varying vec2 vQ; uniform vec3 uSun; void main(){ gl_FragColor=vec4(mix(vec3(1.),uSun,.3)*1.15,vA*.50*(1.-vQ.y*vQ.y)*(.55+.45*sin(vQ.x*23.+vQ.y*2.))); }' })); this.streak.frustumCulled = false; this.group.add(this.streak);
     const M = 1500, rp: number[] = [], ra: number[] = [], ri: number[] = []; for (let i = 0; i < M; i++) { const q = [R(), R(), R()]; for (const s of [0, 1, 2, 3]) { rp.push(s & 1, s >> 1, 0); ra.push(...q); } const b = i * 4; ri.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('aR', new THREE.Float32BufferAttribute(ra, 3)); rg.setIndex(ri);
