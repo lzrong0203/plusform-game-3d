@@ -107,23 +107,23 @@ export function canalWall() {
 }
 
 // ---- 天空與遠山 ----
-export const skyU = { uSky: { value: new THREE.Color(1, 1, 1) }, uStorm: { value: 0 }, uSwirl: { value: 0 }, uEyes: { value: 0 }, uFlash: { value: 0 } };
+export const skyU = { uSky: { value: new THREE.Color(1, 1, 1) }, uStorm: { value: 0 }, uSwirl: { value: 0 }, uEyes: { value: 0 }, uFlash: { value: 0 }, uTurn: { value: 0 } };          // uTurn 鏡頭轉了幾圈：圖跟著反方向捲，看起來就固定在世界上（左右鏡射的圖，轉一圈剛好接得起來）
 export function sky(t: Tex) {
   t.sky.wrapS = t.sky.wrapT = THREE.MirroredRepeatWrapping; t.hills.wrapS = THREE.MirroredRepeatWrapping; const g = new THREE.Group(), arc = Math.PI * 1.2;
   const cyl = (r: number, h: number, y: number) => new THREE.CylinderGeometry(r, r, h, 48, 1, true, Math.PI - arc / 2, arc).translate(0, y, 0);
   const s = new THREE.Mesh(cyl(150, 130, 47), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...lightU, ...skyU, uTime: windU.uTime, tS: { value: t.sky } }, vertexShader: 'varying vec2 vU; void main(){ vU=vec2(1.-uv.x,uv.y); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: /* glsl */`varying vec2 vU; uniform sampler2D tS,uBrush; uniform vec3 uSky,uHaze,uSun,uShade; uniform float uStorm,uSwirl,uEyes,uTime,uNight,uFlash;
+    fragmentShader: /* glsl */`varying vec2 vU; uniform sampler2D tS,uBrush; uniform vec3 uSky,uHaze,uSun,uShade; uniform float uStorm,uSwirl,uEyes,uTime,uNight,uFlash,uTurn;
     void main(){ vec2 u=vec2((vU.x-.5)*2.15+.52,vU.y*1.28-.16); vec2 c=vec2(.66,.50), d=(u-c)*vec2(1.75,1.); float r=length(d);
       float a=uSwirl*(1.9/(r*3.2+.35)+uTime*.05/(r+.3)); float cs=cos(a),sn=sin(a); vec2 sw=c+mat2(cs,-sn,sn,cs)*d/vec2(1.75,1.); u=mix(u,sw,uSwirl);
       vec3 br=texture2D(uBrush,vU*vec2(5.,2.4)+uTime*.004).rgb-.5; u+=br.r*.010+vec2(uTime*.0016,0.);
-      vec3 k=texture2D(tS,u).rgb; float y=dot(k,vec3(.3,.55,.15)); vec3 st=mix(vec3(.16,.20,.29),vec3(.70,.76,.84),y*y*1.15); k=mix(k*uSky,st*mix(vec3(1.),uSky,.55),uStorm*.88);
+      vec3 k=texture2D(tS,u-vec2(uTurn*4.,0.)).rgb; float y=dot(k,vec3(.3,.55,.15)); vec3 st=mix(vec3(.16,.20,.29),vec3(.70,.76,.84),y*y*1.15); k=mix(k*uSky,st*mix(vec3(1.),uSky,.55),uStorm*.88);
       if(uSwirl>.01){ float arm=.5+.5*sin(atan(d.y,d.x)*3.+log(r+.02)*7.5-uTime*.35); k=mix(k,k*mix(vec3(.62,.66,.78),vec3(1.18,1.14,1.08),arm),uSwirl*.75*smoothstep(.95,.25,r)); float ey=smoothstep(.115,.07,r); k=mix(k,vec3(.86,.90,.92)*mix(vec3(1.),uSky,.4),ey*uSwirl*.9);
         for(int i=0;i<2;i++){ vec2 q=d-vec2(float(i)*.062-.031,.006); q.y/=mix(.08,1.,uEyes); float e=smoothstep(.0145,.0105,length(q*vec2(1.,.78))); k=mix(k,vec3(.10,.09,.13),e*step(.02,uEyes)); float h=smoothstep(.005,.003,length(q-vec2(-.003,.005))); k=mix(k,vec3(1.),h*uEyes);} }
       k=mix(k,k*vec3(.30,.38,.70),uNight*.75); k+=uFlash*vec3(.5,.55,.7);
       k=mix(uHaze,k,smoothstep(.13,.36,vU.y+br.r*.03)); gl_FragColor=vec4(k,0.); }` }));
   s.renderOrder = -10; s.frustumCulled = false; g.add(s);
-  const h = new THREE.Mesh(cyl(82, 21, 7.6), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: false, uniforms: { ...lightU, tH: { value: t.hills }, uStorm: skyU.uStorm }, vertexShader: 'varying vec2 vU; void main(){ vU=vec2(1.-uv.x,uv.y); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: 'varying vec2 vU; uniform sampler2D tH; uniform vec3 uHaze,uSun,uShade; uniform float uStorm,uNight,uHazeAmt; void main(){ vec4 k=texture2D(tH,vec2((vU.x-.5)*2.5+.5,vU.y)); if(k.a<.5) discard; vec3 c=k.rgb*mix(uShade,uSun,.72); c=mix(c,uHaze,.16+.20*uStorm*uHazeAmt); gl_FragColor=vec4(c,0.); }' }));
+  const h = new THREE.Mesh(cyl(82, 21, 7.6), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: false, uniforms: { ...lightU, tH: { value: t.hills }, uStorm: skyU.uStorm, uTurn: skyU.uTurn }, vertexShader: 'varying vec2 vU; void main(){ vU=vec2(1.-uv.x,uv.y); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: 'varying vec2 vU; uniform sampler2D tH; uniform vec3 uHaze,uSun,uShade; uniform float uStorm,uNight,uHazeAmt,uTurn; void main(){ vec4 k=texture2D(tH,vec2((vU.x-.5)*2.5+.5-uTurn*4.,vU.y)); if(k.a<.5) discard; vec3 c=k.rgb*mix(uShade,uSun,.72); c=mix(c,uHaze,.16+.20*uStorm*uHazeAmt); gl_FragColor=vec4(c,0.); }' }));
   h.frustumCulled = false; g.add(h); return g;
 }
 
@@ -190,6 +190,11 @@ export function plants(t: Tex) {
   for (const [x, z, h] of [[5.7, -3.6, 1.25], [14.5, -2.7, 1.2], [-5.5, -3.5, 1.2], [-15, -2.4, 1.3], [1.1, 3.5, 0.9], [17.4, 2.9, 1.1], [-3.6, -3.0, 1.0]]) P(x, z, 3, h, 1.08, 0.16);
   for (const [x, z, h] of [[4.4, -8.6, 1.3], [-4.2, -9, 1.4], [18.5, 7.5, 1.3], [18.2, 9.4, 1.1], [8.2, 15.6, 1.3], [1.4, 16.2, 1.2], [18.6, 14.8, 1.4], [-3.9, 13.4, 0.9], [-21.8, 9.6, 1.2], [12.6, 17.4, 1.3], [5.6, 17.8, 1.3], [-9.6, -8.4, 1.4], [8, -8.6, 1.4], [16.2, 17, 1.2]]) P(x, z, 4, h, 1.32, 0.14);
   for (const [x, z, h] of [[0.0, 4.6, 0.75], [-3.65, 8.6, 0.7], [0.3, 9.8, 0.8], [-0.2, 14.5, 0.85], [-8.8, 12.6, 0.8], [-4.4, 11.0, 0.62]]) P(x, z, 5, h, 1.2, 0.3);
+  // 南邊：從空中才看得到的樹和稻田（自己算亂數，不動到前面的排法）
+  const hs = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+  for (const [x, z, h] of [[25, 25, 4.8], [16, 27, 4.4], [8, 29, 4.9], [-2, 26.5, 4.3], [-13, 28, 4.8], [-24, 25, 4.5], [30, 14, 4.7], [-31, 14, 4.6], [31, 33, 4.9], [-34, 31, 4.8]]) pl.push({ x, y: y(x, z) - 0.05, z, w: h * 0.95, h, cell: 2, yaw: 0.6 * (hs(x + z) - 0.5), flex: 0.16, tint: new THREE.Color(0.80, 0.96, 0.90) });
+  for (const [x, z, h] of [[20, 23, 6.2], [21.5, 24.6, 5.6], [-9, 25.5, 6.4], [-27, 21, 6.0]]) pl.push({ x, y: y(x, z) - 0.05, z, w: h * 0.52, h, cell: 0, yaw: 0, flex: 0.34, tint: new THREE.Color(0.80, 0.96, 0.90) });
+  for (let i = 0; i < 700; i++) { const x = -36 + 74 * hs(i + 0.3), z = 30 + 13 * hs(i * 1.7 + 9.1), h = 0.8 + 0.3 * hs(i * 2.3); rice.push({ x, y: y(x, z) - 0.05, z, w: h * 2.4, h, cell: 9 + Math.floor(3 * hs(i * 3.1)), yaw: 0.6 * (hs(i * 4.7) - 0.5), flex: 0.7 }); }
   g.add(cards(tall, t.blades, 6, 2, { ao: 0.18, seg: 4, fade: true }), cards(low.filter((c) => !L.bare(c.x, c.z)), t.blades, 6, 2, { ao: 0.5, seg: 2, shadow: false, up: 1.2 }), cards(rice, t.blades, 6, 2, { ao: 0.32, seg: 3, shadow: false, up: 1.0, fade: true }), cards(pl, t.plants, 3, 2, { cross: true, ao: 0.4, seg: 4, fade: true }));
   const b: Card[] = [], B = (x: number, z: number, cell: number, h: number, a: number) => b.push({ x, y: Math.max(y(x, z), 0.06), z, w: h * a, h, cell, yaw: rr(-0.15, 0.15), flex: 0.02 });   // 0 繡球 1 白花 2 鳳梨箱 3 橘子箱 4 紅凳 5 藍凳 6 紅葉盆 7 綠葉盆
   B(-8.15, -2.85, 2, 0.66, 1.0); B(-7.35, -2.75, 3, 0.62, 1.06); B(-11.95, -2.72, 4, 0.52, 0.78); B(-12.55, -2.45, 5, 0.52, 0.82); B(-13.2, -2.95, 0, 0.75, 0.84); B(-6.85, -3.0, 7, 0.66, 0.80); B(6.95, -3.1, 0, 0.8, 0.84); B(13.35, -3.05, 6, 0.75, 0.72); B(12.75, -2.95, 1, 0.62, 0.70); B(7.6, -2.85, 1, 0.6, 0.70);

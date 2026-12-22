@@ -10,9 +10,13 @@ import { wax } from './beasts/wax';
 import { KNOTS, MUD, kite, kitePos } from './beasts/kite';
 import { cuddle } from './cuddle';
 import { sheet } from './soar';
+import { fly } from './route';
+import { skyU } from './world';
 
 export const INTRO = 2.4;   // 開場鏡頭幾秒
-export const look = new THREE.Vector3(7, 0.8, -0.5); const eye = new THREE.Vector3(); let pitch = 0.40, cdist = 10.5, yaw = 0, yawT = 0, fixed: number[] | null = null;
+/** 鏡頭轉了多少；繞村子一圈會一路累加 */
+export let camYaw = 0;
+export const look = new THREE.Vector3(7, 0.8, -0.5); const eye = new THREE.Vector3(); let pitch = 0.40, cdist = 10.5, yawT = 0, fixed: number[] | null = null;
 /** 截圖用：鏡頭釘在一個地方 */
 export const setCam = (v: number[] | null) => { fixed = v; };
 
@@ -42,8 +46,12 @@ export function follow(dt: number) {
   if (S.step === 'title' || S.step === 'intro') {
     const k = S.step === 'title' ? 0 : ss(0, INTRO, S.stepT), s = Math.sin(S.t * 0.12) * 0.8 * (1 - k); tx = 1.4 + s + (8.0 - 1.4) * k; ty = 4.2 - 3.3 * k; tz = -4 + 2.3 * k; p = 0.03 + 0.20 * k; d = 15.5 - 8.1 * k; look.set(tx, ty, tz); pitch = p; cdist = d;
   }
-  yawT = S.step === 'lift' && S.soar > 0 ? -1.38 * ss(0.4, 3.6, S.soar) : 0; if (yawT) { tx = f.x + 3.6; ty = f.y + 1.45; tz = f.z * 0.7 + 0.5; d = (9.6 - 1.2 * sheet.dash) * wide; p = 0.24; if (sheet.got) { tx = f.x + 1.6; ty = f.y + 0.8; tz = f.z + 0.75; d = 7.0 * wide; p = 0.16; } } yaw += (yawT - yaw) * (1 - Math.exp(-dt * 1.8));
+  const lap = 2 * Math.PI * Math.round(camYaw / (2 * Math.PI)), air = S.step === 'lift' && S.soar > 0;                        // 繞村子一圈，鏡頭也轉了一圈：回到最近的正北，不倒轉回去
+  if (air) { tx = f.x + fly.fx * 3.6 + fly.fz * (0.3 * fly.lat + 0.2); ty = f.y + 1.45; tz = f.z + fly.fz * 3.6 - fly.fx * (0.3 * fly.lat + 0.2); d = (9.6 - 1.2 * sheet.dash) * wide; p = 0.24; if (sheet.got) { tx = f.x + 1.6; ty = f.y + 0.8; tz = f.z + 0.75; d = 7.0 * wide; p = 0.16; } }
+  else if (S.step !== 'finale' && lap) { camYaw -= lap; }
+  yawT = air ? (fly.yaw - Math.PI + 0.19) * ss(0.4, 3.6, S.soar) : S.step === 'finale' ? lap : 0; camYaw += (yawT - camYaw) * (1 - Math.exp(-dt * (air && S.soar > 4 ? 2.6 : 1.8))); skyU.uTurn.value = camYaw / (2 * Math.PI);
+  const fov = (cam.aspect < 1 ? 52 : 36) + (calm ? 0 : 9 * sheet.dash * (air ? 1 : 0)); if (Math.abs(cam.fov - fov) > 0.02) { cam.fov = fov; cam.updateProjectionMatrix(); }                    // 衝的時候視野變寬，看起來更快
   const k = 1 - Math.exp(-dt * 3.6), q = calm ? 0 : S.shake * 0.035; look.x += (tx - look.x) * k; look.y += (ty - look.y) * k; look.z += (tz - look.z) * k; pitch += (p - pitch) * k * 0.7; cdist += (d - cdist) * k * 0.7;
-  eye.set(look.x + Math.sin(yaw) * Math.cos(pitch) * cdist + Math.sin(S.t * 23) * q, look.y + Math.sin(pitch) * cdist + Math.sin(S.t * 31) * q, look.z + Math.cos(yaw) * Math.cos(pitch) * cdist); cast.sky.rotation.y = yaw; const gy = L.height(eye.x, eye.z) + 0.35; if (eye.y < gy) eye.y = gy;
+  eye.set(look.x + Math.sin(camYaw) * Math.cos(pitch) * cdist + Math.sin(S.t * 23) * q, look.y + Math.sin(pitch) * cdist + Math.sin(S.t * 31) * q, look.z + Math.cos(camYaw) * Math.cos(pitch) * cdist); cast.sky.rotation.y = camYaw; const gy = L.height(eye.x, eye.z) + 0.35; if (eye.y < gy) eye.y = gy;
   cam.position.copy(eye); cam.lookAt(look); post.comp.uniforms.focus.value = cdist;
 }

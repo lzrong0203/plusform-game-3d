@@ -1,5 +1,6 @@
 // 走路、轉身、讓開、飛過水圳：每個角色都會用到的動作
 import * as THREE from 'three';
+import { fly } from './route';
 import * as L from './land';
 import { smooth as ss } from './wind';
 import { S, cast, type Actor } from './state';
@@ -46,8 +47,8 @@ export function flyPos(k: number, o: THREE.Vector3) {
 }
 /** 跟班晚一點起飛，排成一串，像風箏的尾巴 */
 export function trail(a: Actor, lag: number, ox: number, oy: number, oz: number, lx: number, lz: number, dt: number) {
-  const k = Math.min(1, Math.max(0, S.flyT - lag)), b = Math.sin(Math.PI * k), e = ss(0.6, 1, k); flyPos(k, tmp);
-  tmp.x += ox + (lx - ox) * e; tmp.z += (lz - oz) * e; tmp.y += (oy + 0.07 * Math.sin(S.t * 6 + lag * 20)) * b; tmp.z += oz;
-  if (S.soar > 0) { const u = Math.min(1, S.soar / 3) * (lag > 0.2 ? -1.9 : lag > 0.18 ? 2.9 : lag > 0.1 ? 1.7 : 0); const f = S.step === 'finale' ? ss(0.3, 2.4, S.stepT) : 0; tmp.x += Math.abs(u) * 0.25 * (1 - f) + (u + 0.5 * Math.sign(u)) * f; tmp.z += u * (1 - f); if (lag > 0.1) tmp.y += 0.5 * Math.min(1, S.soar / 3); }      // 被拉上天：鏡頭在後面，左右散開才看得到每一隻
+  const k = Math.min(1, Math.max(0, S.flyT - lag)), b = Math.sin(Math.PI * k), e = ss(0.6, 1, k); flyPos(k, tmp); let dx = ox + (lx - ox) * e, dz = lz * e + oz * (1 - e); tmp.y += (oy + 0.07 * Math.sin(S.t * 6 + lag * 20)) * b;
+  if (S.soar > 0) { const u = Math.min(1, S.soar / 3) * (lag > 0.2 ? -1.9 : lag > 0.18 ? 2.9 : lag > 0.1 ? 1.7 : 0); const f = S.step === 'finale' ? ss(0.3, 2.4, S.stepT) : 0; dx += Math.abs(u) * 0.25 * (1 - f) + (u + 0.5 * Math.sign(u)) * f; dz += u * (1 - f); if (lag > 0.1) tmp.y += 0.5 * Math.min(1, S.soar / 3); }      // 被拉上天：鏡頭在後面，左右散開才看得到每一隻
+  if (S.soar > 0) { tmp.x += fly.fx * dx - fly.fz * dz; tmp.z += fly.fz * dx + fly.fx * dz; } else { tmp.x += dx; tmp.z += dz; }              // 繞村子的時候跟著路線轉
   a.p.lerp(tmp, 1 - Math.exp(-dt * 13)); turn(a, cast.hero.yaw, dt * 6);
 }

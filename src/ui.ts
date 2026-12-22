@@ -20,7 +20,7 @@ function advance() { if (gate > 0) return; if (typed < full.length) typed = full
 talkEl.addEventListener('pointerup', advance);
 
 /** 上面那一行提示；sec 幾秒後收掉，0 就一直留著 */
-export function hint(s: string, sec = 0) { hintEl.textContent = s; hintEl.classList.toggle('on', !!s); hintT = sec; }
+export function hint(s: string, sec = 0) { if (s) hintEl.textContent = s; hintEl.classList.toggle('on', !!s); hintT = sec; }
 
 /** 每一格：打字、翻頁、提示倒數。回傳按鍵有沒有被對話用掉 */
 export function uiTick(dt: number, i: { a: boolean; umb: boolean }, umbWas: boolean) {

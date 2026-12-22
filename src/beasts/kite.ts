@@ -8,7 +8,8 @@ import { gustAt, smooth as ss } from '../wind';
 import { S, cast, el, go, gust, once } from '../state';
 import { bubble, hint, say, talking } from '../ui';
 import { dist } from '../actors';
-import { look } from '../camera';
+import { camYaw, look } from '../camera';
+import { fly, resetFly } from '../route';
 import { cam, setMood } from '../stage';
 import { paint } from '../paint';
 import { sfx } from '../sound';
@@ -50,7 +51,7 @@ function blowUp(t: number) {
   lift.visible = kite.mode === 'stuck' && kite.knots === 2; if (!lift.visible) return; lift.children[0].rotation.y = lift.children[1].rotation.y = -t * 2.2;
   for (let i = 0; i < BITS; i++) { const u = (t * 0.42 + i * 0.618) % 1, a = t * 2.4 + i * 2.4, q = 0.45 + 0.55 * ((i * 0.37) % 1); bits.setMatrixAt(i, M4.compose(V4.set(Math.cos(a) * q, u * (L.UPDRAFT.top + 1.8), Math.sin(a) * q), Q4.setFromEuler(E4.set(t * 3 + i, t * 2 + i * 2, i)), ONE)); } bits.instanceMatrix.needsUpdate = true;
 }
-export function resetKite() { Object.assign(kite, { mode: 'sky', knots: 0, wash: 0, pop: 0, happy: 0, t: 0, miss: 0 }); KNOTS[1].y = LOW; KNOTS[2].y = HIGH; gone = [0, 0, 0, 0]; }
+export function resetKite() { resetFly(); Object.assign(kite, { mode: 'sky', knots: 0, wash: 0, pop: 0, happy: 0, t: 0, miss: 0 }); KNOTS[1].y = LOW; KNOTS[2].y = HIGH; gone = [0, 0, 0, 0]; }
 /** 接著玩：風箏已經卡在竹林裡，解了幾個結 */
 export function placeKite(knots: number, free = false) { S.grove = true; kite.mode = free ? 'free' : 'stuck'; kite.knots = free ? ALL : knots; gone = [0, 1, 2, 3].map((i) => (i < kite.knots ? 1 : 0)); p.copy(STUCK); kite.wash = free ? 1 : 0; }
 export function blowAway() { kite.mode = 'blown'; kite.t = 0; p.set(cast.hero.p.x + 4.6, cast.hero.p.y + 3.3, cast.hero.p.z + 0.4); }
@@ -67,9 +68,10 @@ export function kiteTick(dt: number) {
   if (kite.mode === 'sky') { p.set(look.x + 5.5 + 1.8 * Math.sin(t * 0.42), 0, look.z - 7 + Math.cos(t * 0.33)); const q = gustAt(p.x, p.z, t); p.y = 5.1 + 0.5 * Math.sin(t * 0.9) + q * 0.7; r.rotation.set(-0.25 + 0.1 * Math.sin(t * 1.3), 0.35 + 0.25 * Math.sin(t * 0.5), 0.22 * Math.sin(t * 1.1) + q * 0.2); }
   else if (kite.mode === 'blown') { const k = kite.t; p.x -= (0.8 + k * k * 3.4) * dt; p.y += Math.sin(k * 5) * dt * 1.6 + dt * 0.25; r.rotation.set(0.3 * Math.sin(k * 7), 0.4 * Math.sin(k * 3), k < 1 ? 0.5 * Math.sin(k * 14) : (k - 1) * 5.5); if (k > 3.2) { placeKite(0); S.grove = false; } }
   else if (kite.mode === 'stuck') { const pull = kite.knots * 0.12; to.copy(STUCK); to.y += pull + 0.12 * Math.sin(t * 1.7) + 0.25 * g; p.lerp(to, 1 - Math.exp(-dt * 4)); r.rotation.set(-0.15 + 0.06 * Math.sin(t * 2.1), 0.15, 0.55 - 0.16 * kite.knots + (0.10 + 0.2 * g) * Math.sin(t * (3 + 6 * g)) + kite.pop * 0.5 * Math.sin(t * 19)); }
-  else { const k = ss(0, 1.4, kite.t), sky = S.soar > 0 ? ss(0, 2.5, S.soar) : 0, up = 2.0 + 0.15 * sky; to.set(h.p.x - 0.15 - 0.45 * sky + 0.35 * Math.sin(t * 1.3), h.p.y + up + 0.14 * Math.sin(t * 2.2), h.p.z - 0.35 - 1.15 * sky); to.x += 2.0 * sheet.dash * sky;                    // 衝的時候風吹仔在最前面拉 if (cuddle.who === 'kite') { to.x += Math.cos(cuddle.t * 4.8) * 1.1; to.z += Math.sin(cuddle.t * 4.8) * 0.9 + 0.5; to.y -= 0.35 * Math.sin(cuddle.t * 1.2); kite.happy = 1; }
-    if (kite.t < 2.6 && S.soar <= 0) { to.x += Math.cos(kite.t * 4) * 1.6 * (1 - k * 0.5); to.z += Math.sin(kite.t * 4) * 1.2 * (1 - k * 0.5); } p.lerp(to, 1 - Math.exp(-dt * (S.soar > 0 ? 9 : 3.4))); r.rotation.set(-0.28 + 0.06 * Math.sin(t * 2), 0.12 * Math.sin(t * 1.1), 0.12 * Math.sin(t * 1.9)); }
-  r.position.copy(p); r.scale.setScalar((kite.mode === 'blown' ? 1.7 : 1.25) * (1 + kite.pop * 0.12)); A.blink(cast.kite, dt);
+  else { const k = ss(0, 1.4, kite.t), sky = S.soar > 0 ? ss(0, 2.5, S.soar) : 0, up = 2.0 + 0.15 * sky, dx = -0.15 - 0.45 * sky + 0.35 * Math.sin(t * 1.3) + 2.4 * sheet.dash * sky, dz = -0.35 - 1.15 * sky; to.set(h.p.x + fly.fx * dx - fly.fz * dz, h.p.y + up + 0.14 * Math.sin(t * 2.2), h.p.z + fly.fz * dx + fly.fx * dz);      // 衝的時候風吹仔在最前面拉
+    if (cuddle.who === 'kite') { to.x += Math.cos(cuddle.t * 4.8) * 1.1; to.z += Math.sin(cuddle.t * 4.8) * 0.9 + 0.5; to.y -= 0.35 * Math.sin(cuddle.t * 1.2); kite.happy = 1; }
+    if (kite.t < 2.6 && S.soar <= 0) { to.x += Math.cos(kite.t * 4) * 1.6 * (1 - k * 0.5); to.z += Math.sin(kite.t * 4) * 1.2 * (1 - k * 0.5); } p.lerp(to, 1 - Math.exp(-dt * (S.soar > 0 ? 9 : 3.4))); r.rotation.set(-0.28 + 0.06 * Math.sin(t * 2) + 0.35 * sheet.dash, camYaw + 0.45 * sky * (S.step === 'lift' ? 1 : 0) + 0.12 * Math.sin(t * 1.1), 0.12 * Math.sin(t * 1.9)); }
+  r.rotation.order = 'YXZ'; r.position.copy(p); r.scale.setScalar((kite.mode === 'blown' ? 1.7 : 1.25) * (1 + kite.pop * 0.12)); A.blink(cast.kite, dt);
   cast.tail.update(tmp.set(0, -0.52, 0).applyEuler(r.rotation).multiplyScalar(1.25).add(p), t, dt, g);
   blowUp(t); if (kite.knots === 2) KNOTS[2].y += (HIGH - (kite.miss > 2 ? 2.2 : 0) - KNOTS[2].y) * Math.min(1, dt * 1.6);
   if (kite.knots === 1) KNOTS[1].y += (LOW + (kite.miss > 2 ? 2.1 : 0) - KNOTS[1].y) * Math.min(1, dt * 1.6);          // 三次都沒碰到：風吹仔把線拉高，撐著傘直接飛也碰得到
@@ -80,11 +82,16 @@ export function kiteTick(dt: number) {
   if (inG && kite.knots === MUD) {                                                          // 泥巴：蓮霧仔自己跑過去吐水
     const k = KNOTS[MUD], d = dist(h.p, k as THREE.Vector3); if (kite.wash >= 1) { if (d < 1.15 && S.air <= 0) untie(MUD); } else if ((d < 3 || wax.job) && S.air <= 0) { if (once('mud')) hint('結埋在泥巴裡。叫蓮霧仔來吐水', 8); if (!wax.job && called(w, '叫蓮霧仔吐水')) { hint('蓮霧仔，吐水！', 2); const s = h.p.x > k.x ? -1 : 1; wax.job = { x: k.x + 0.75 * s, z: k.z + 1.0, face: Math.atan2(-0.75 * s, -1.0) }; }                                  // 站在女孩的另一邊，不會被擋住
       if (wax.job && Math.hypot(w.p.x - wax.job.x, w.p.z - wax.job.z) < 0.4) { kite.wash = Math.min(1, kite.wash + dt / 1.6); wax.happy = Math.max(wax.happy, 0.5); if (Math.random() < dt * 70) { const a = Math.atan2(k.z - w.p.z, k.x - w.p.x); water.splash(w.p.x, w.p.y + 0.55, w.p.z, 2, 0.25, 1.5, 0.045, Math.cos(a) * 2.6, Math.sin(a) * 2.6); } if (Math.random() < dt * 14) sfx.drip(Math.random()); if (kite.wash >= 1) { wax.job = null; sfx.heart(2); hint('結露出來了！走過去解開', 8); } } } }
-  const word = talking() || (kite.mode === 'stuck' && hintEl.classList.contains('on')) || Math.abs(h.p.x - p.x) > 11 ? '' : kite.mode === 'stuck' ? (kite.pop > 0.3 ? '呼！' : g > 0.3 ? '嗚～～' : '線……') : kite.mode === 'blown' && kite.t < 1.8 ? '呼～～！' : cuddleWord('kite'); bubble(criEl, word, p.x, p.y + 0.85, p.z);
+  const word = talking() || (kite.mode === 'stuck' && hintEl.classList.contains('on')) || Math.abs(h.p.x - p.x) > 11 ? '' : kite.mode === 'stuck' ? (kite.pop > 0.3 ? '呼！' : g > 0.3 ? '嗚～～' : '線……') : (kite.mode === 'blown' && kite.t < 1.8) || sheet.dash > 0.35 ? '呼～～！' : cuddleWord('kite'); bubble(criEl, offTop() ? '' : word, p.x, p.y + 0.85, p.z);
 }
+/** 風箏飛到畫面最上面：不要出泡泡，會擠在提示的位置，看起來像提示壞掉 */
+const offTop = () => tmp.copy(p).project(cam).y > 0.72;
 function knots(dt: number) {
-  balls.forEach((b, i) => { const show = kite.mode === 'stuck' || gone[i] > 0; if (gone[i] > 0) gone[i] = Math.min(1, gone[i] + dt * 2.2); b.visible = show && gone[i] < 1; b.scale.setScalar(1 + gone[i] * 1.4); b.rotation.set(0.25 * Math.sin(S.t * 1.3 + i) + gone[i] * 9, 0.4 * Math.sin(S.t * 0.9 + i), 0.2 * Math.sin(S.t * 1.7)); if (i === MUD && kite.wash < 0.6) b.visible = false; b.position.y = KNOTS[i].y + (i < MUD ? 0.05 * Math.sin(S.t * 2 + i) : 0.45 * ss(0.6, 1, kite.wash));
-    const r = rings[i], on = (b.visible || (i === MUD && kite.mode === 'stuck')) && kite.knots === i; r.visible = on; if (on) { const k = (S.t * 0.8) % 1; r.position.copy(b.position); r.quaternion.copy(cam.quaternion); r.scale.setScalar(0.75 + 0.55 * k); (r.material as THREE.MeshBasicMaterial).opacity = 0.95 * (1 - k); } });
+  balls.forEach((b, i) => { const show = kite.mode === 'stuck' || gone[i] > 0; if (gone[i] > 0) gone[i] = Math.min(1, gone[i] + dt * 1.5); const u = gone[i], z = 1 - 0.75 * u; b.visible = show && u < 1; b.scale.setScalar(z);
+    b.children.forEach((c, j) => { const o = (c.userData.o ??= c.position.clone()) as THREE.Vector3, a = j * 1.7 + i; c.position.set(o.x + Math.cos(a) * 1.5 * u / z, o.y + (1.6 * u - 2.4 * u * u) / z, o.z + Math.sin(a) * 0.8 * u / z); c.scale.setScalar(1 + 1.6 * u); });      // 線鬆開，一圈一圈飛散 b.rotation.set(0.25 * Math.sin(S.t * 1.3 + i) + u * 7, 0.4 * Math.sin(S.t * 0.9 + i), 0.2 * Math.sin(S.t * 1.7)); if (i === MUD && kite.wash < 0.6) b.visible = false; b.position.y = KNOTS[i].y + (i < MUD ? 0.05 * Math.sin(S.t * 2 + i) : 0.45 * ss(0.6, 1, kite.wash));
+    const r = rings[i], m = r.material as THREE.MeshBasicMaterial, on = (b.visible || (i === MUD && kite.mode === 'stuck')) && kite.knots === i, under = i === MUD && kite.wash < 0.6; r.visible = on || (u > 0 && u < 1); if (!r.visible) return; r.quaternion.copy(cam.quaternion); m.depthTest = !under;
+    if (u > 0) { r.position.copy(KNOTS[i]); r.scale.setScalar(1 + 3.2 * u); m.color.set('#ffcf3f'); m.opacity = 1 - u; return; }                    // 解開：一個金色的圈往外散
+    const k = (S.t * 0.8) % 1; r.position.copy(b.position); if (under) r.position.y += 0.15; r.scale.setScalar((0.75 + 0.55 * k) * (under ? 1.9 : 1)); m.color.set('#fff3c4'); m.opacity = 0.95 * (1 - k); });
   mudBlock[2] = kite.mode === 'stuck' && kite.wash < 1 ? 0.62 : -0.24; mud.visible = (kite.mode === 'stuck' || kite.mode === 'free') && kite.wash < 1; mud.scale.set(1 - 0.25 * kite.wash, Math.max(0.02, 1 - kite.wash), 1 - 0.25 * kite.wash);
 }
 /** 線：從還沒解開的結一路拉到風箏，中間往下垂；全解開就拿在手上 */

@@ -19,7 +19,7 @@ import { cuddleTick, resetCuddle } from './cuddle';
 import { called, callTick } from './call';
 import { chaseSheet } from './soar';
 import { taroTick } from './taro';
-import { groveStory, inGrove, kiteTick, resetKite } from './beasts/kite';
+import { MUD, groveStory, inGrove, kite, kiteTick, resetKite } from './beasts/kite';
 
 let ring = 0, umbWas = false; const ahead = new THREE.Vector3();
 
@@ -46,6 +46,7 @@ export function logic(dt: number) {
 /** 陣風什麼時候來、多長多強，看現在演到哪 */
 function weather(dt: number) {
   const { hero: h, wl, pn } = cast, st = S.step; if ((!S.busy || st === 'title') && st !== 'chase') S.gustNext -= dt; if (S.gustNext > 0) return;
+  if (st === 'grove' && kite.knots === MUD) { S.gustNext = 0.5; return; }                             // 叫蓮霧仔沖泥巴的時候不用管風
   if (nut.hush) gust(nutGust(), 1, pn.p, 0.9, 0.35);
   else if (inGrove() || st === 'lift') gust(2.0, 1.15, h.p, 1.1, 1.7);
   else if (S.carry) gust(1.2, 1.05, ahead.set(h.p.x - 2.6, 0, h.p.z), 0.9, 0);                       // 端著水走到一半，風剛好到

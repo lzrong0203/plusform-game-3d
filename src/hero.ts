@@ -10,7 +10,8 @@ import { cuddle } from './cuddle';
 import { sfx } from './sound';
 import { wang } from './beasts/wanglai';
 import { nut } from './beasts/peanut';
-import { soar } from './soar';
+import { sheet, soar } from './soar';
+import { fly as route } from './route';
 import { wax } from './beasts/wax';
 
 let stepD = 0;
@@ -42,7 +43,7 @@ export function hero(dt: number, i: { x: number; y: number; umb: boolean }) {
     if (k >= 1) { S.air = 0; S.crossed = true; fx.puff(h.p, 8, 0.10, 0.7); sfx.step(); if (S.step !== 'free') { go('paper'); hint('作業紙在土地公廟前面', 5); } }
   }
   if (S.step === 'water' && busy && wax.follow) turn(h, Math.atan2(cast.wax.p.x - h.p.x, cast.wax.p.z - h.p.z), dt * 7);
-  h.sp = sp; const fly = S.air > 0, r = h.rig.root; r.position.copy(h.p); r.rotation.y = h.yaw; r.rotation.z = fly ? (S.soar > 0 ? 0.06 * Math.sin(S.t * 1.3) : S.glide ? -0.10 * Math.sin(S.t * 3) : -0.12 * Math.sin(S.air * 9)) : 0;
+  h.sp = sp; const fly = S.air > 0, r = h.rig.root; r.position.copy(h.p); r.rotation.y = h.yaw; r.rotation.order = 'YXZ'; r.rotation.x = S.soar > 0 && fly ? 0.06 + 0.5 * sheet.dash : 0; r.rotation.z = fly ? (S.soar > 0 ? 0.06 * Math.sin(S.t * 1.3) + route.bank : S.glide ? -0.10 * Math.sin(S.t * 3) : -0.12 * Math.sin(S.air * 9)) : 0;
   const against = gh > 0.3 && !fly ? gh : 0; h.rig.look = face(against); A.human(h.rig, dt, S.t, sp, Math.max(S.open, 0), fly ? 1 : 0, Math.max(against * 0.8, S.guard * 0.9));
   if (S.bowl > 0.02) { const n = h.rig.n, b = S.bowl; for (const [a, f, sg] of [[n.armL, n.foreL, 1], [n.armR, n.foreR, -1]] as const) { a.rotation.x += (-2.72 - a.rotation.x) * b; a.rotation.z += (sg * 0.30 - a.rotation.z) * b; f.rotation.x += (-0.30 - f.rotation.x) * b; } }
   if (wang.hug > 0.02) { const a = h.rig.n.armL.rotation; a.x += (-1.15 - a.x) * wang.hug; a.z += (0.35 - a.z) * wang.hug; }
