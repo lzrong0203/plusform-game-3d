@@ -13,6 +13,7 @@ import { cam, setMood } from '../stage';
 import { paint } from '../paint';
 import { sfx } from '../sound';
 import { wax } from './wax';
+import { cuddle, cuddleWord } from '../cuddle';
 
 const at = (x: number, dz: number, up: number) => new THREE.Vector3(x, L.height(x, L.groveZ(x) + dz) + up, L.groveZ(x) + dz);
 /** 三個結的位置、往回走多遠起跳剛好 */
@@ -49,7 +50,8 @@ export function kiteTick(dt: number) {
   if (kite.mode === 'sky') { p.set(look.x + 5.5 + 1.8 * Math.sin(t * 0.42), 0, look.z - 7 + Math.cos(t * 0.33)); const q = gustAt(p.x, p.z, t); p.y = 5.1 + 0.5 * Math.sin(t * 0.9) + q * 0.7; r.rotation.set(-0.25 + 0.1 * Math.sin(t * 1.3), 0.35 + 0.25 * Math.sin(t * 0.5), 0.22 * Math.sin(t * 1.1) + q * 0.2); }
   else if (kite.mode === 'blown') { const k = kite.t; p.x -= (0.8 + k * k * 3.4) * dt; p.y += Math.sin(k * 5) * dt * 1.6 + dt * 0.25; r.rotation.set(0.3 * Math.sin(k * 7), 0.4 * Math.sin(k * 3), k < 1 ? 0.5 * Math.sin(k * 14) : (k - 1) * 5.5); if (k > 3.2) { placeKite(0); S.grove = false; } }
   else if (kite.mode === 'stuck') { const pull = kite.knots * 0.12; to.copy(STUCK); to.y += pull + 0.12 * Math.sin(t * 1.7) + 0.25 * g; p.lerp(to, 1 - Math.exp(-dt * 4)); r.rotation.set(-0.15 + 0.06 * Math.sin(t * 2.1), 0.15, 0.55 - 0.16 * kite.knots + (0.10 + 0.2 * g) * Math.sin(t * (3 + 6 * g)) + kite.pop * 0.5 * Math.sin(t * 19)); }
-  else { const k = ss(0, 1.4, kite.t), sky = S.soar > 0 ? ss(0, 2.5, S.soar) : 0, up = 2.0 + 0.15 * sky; to.set(h.p.x - 0.15 - 0.45 * sky + 0.35 * Math.sin(t * 1.3), h.p.y + up + 0.14 * Math.sin(t * 2.2), h.p.z - 0.35 - 1.15 * sky); if (kite.t < 2.6 && S.soar <= 0) { to.x += Math.cos(kite.t * 4) * 1.6 * (1 - k * 0.5); to.z += Math.sin(kite.t * 4) * 1.2 * (1 - k * 0.5); } p.lerp(to, 1 - Math.exp(-dt * (S.soar > 0 ? 9 : 3.4))); r.rotation.set(-0.28 + 0.06 * Math.sin(t * 2), 0.12 * Math.sin(t * 1.1), 0.12 * Math.sin(t * 1.9)); }
+  else { const k = ss(0, 1.4, kite.t), sky = S.soar > 0 ? ss(0, 2.5, S.soar) : 0, up = 2.0 + 0.15 * sky; to.set(h.p.x - 0.15 - 0.45 * sky + 0.35 * Math.sin(t * 1.3), h.p.y + up + 0.14 * Math.sin(t * 2.2), h.p.z - 0.35 - 1.15 * sky); if (cuddle.who === 'kite') { to.x += Math.cos(cuddle.t * 4.8) * 1.1; to.z += Math.sin(cuddle.t * 4.8) * 0.9 + 0.5; to.y -= 0.35 * Math.sin(cuddle.t * 1.2); kite.happy = 1; }
+    if (kite.t < 2.6 && S.soar <= 0) { to.x += Math.cos(kite.t * 4) * 1.6 * (1 - k * 0.5); to.z += Math.sin(kite.t * 4) * 1.2 * (1 - k * 0.5); } p.lerp(to, 1 - Math.exp(-dt * (S.soar > 0 ? 9 : 3.4))); r.rotation.set(-0.28 + 0.06 * Math.sin(t * 2), 0.12 * Math.sin(t * 1.1), 0.12 * Math.sin(t * 1.9)); }
   r.position.copy(p); r.scale.setScalar((kite.mode === 'blown' ? 1.7 : 1.25) * (1 + kite.pop * 0.12)); A.blink(cast.kite, dt);
   cast.tail.update(tmp.set(0, -0.52, 0).applyEuler(r.rotation).multiplyScalar(1.25).add(p), t, dt, g);
   if (kite.knots === 1) KNOTS[1].y += (LOW + (kite.miss > 2 ? 2.1 : 0) - KNOTS[1].y) * Math.min(1, dt * 1.6);          // 三次都沒碰到：風吹仔把線拉高，撐著傘直接飛也碰得到
@@ -60,7 +62,7 @@ export function kiteTick(dt: number) {
   if (inG && kite.knots === 2) {                                                          // 泥巴：蓮霧仔自己跑過去吐水
     const k = KNOTS[2], d = dist(h.p, k as THREE.Vector3); if ((d < 2.6 || wax.job) && S.air <= 0) { if (once('mud')) { hint('結埋在泥巴裡……蓮霧仔！', 4); const s = h.p.x > k.x ? -1 : 1; wax.job = { x: k.x + 0.75 * s, z: k.z + 1.0, face: Math.atan2(-0.75 * s, -1.0) }; }                                  // 站在女孩的另一邊，不會被擋住
       if (wax.job && Math.hypot(w.p.x - wax.job.x, w.p.z - wax.job.z) < 0.4) { kite.wash = Math.min(1, kite.wash + dt / 1.6); wax.happy = Math.max(wax.happy, 0.5); if (Math.random() < dt * 70) { const a = Math.atan2(k.z - w.p.z, k.x - w.p.x); water.splash(w.p.x, w.p.y + 0.55, w.p.z, 2, 0.25, 1.5, 0.045, Math.cos(a) * 2.6, Math.sin(a) * 2.6); } if (Math.random() < dt * 14) sfx.drip(Math.random()); if (kite.wash >= 1) { wax.job = null; untie(2); } } } }
-  const word = talking() || (kite.mode === 'stuck' && hintEl.classList.contains('on')) || Math.abs(h.p.x - p.x) > 11 ? '' : kite.mode === 'stuck' ? (kite.pop > 0.3 ? '呼！' : g > 0.3 ? '嗚～～' : '線……') : kite.mode === 'blown' && kite.t < 1.8 ? '呼～～！' : ''; bubble(criEl, word, p.x, p.y + 0.85, p.z);
+  const word = talking() || (kite.mode === 'stuck' && hintEl.classList.contains('on')) || Math.abs(h.p.x - p.x) > 11 ? '' : kite.mode === 'stuck' ? (kite.pop > 0.3 ? '呼！' : g > 0.3 ? '嗚～～' : '線……') : kite.mode === 'blown' && kite.t < 1.8 ? '呼～～！' : cuddleWord('kite'); bubble(criEl, word, p.x, p.y + 0.85, p.z);
 }
 function knots(dt: number) {
   balls.forEach((b, i) => { const show = kite.mode === 'stuck' || gone[i] > 0; if (gone[i] > 0) gone[i] = Math.min(1, gone[i] + dt * 2.2); b.visible = show && gone[i] < 1; b.scale.setScalar(1 + gone[i] * 1.4); b.rotation.set(S.t * 0.6 + gone[i] * 9, S.t * 0.9, 0); if (i === 2 && kite.wash < 0.6) b.visible = false; b.position.y = KNOTS[i].y + (i < 2 ? 0.05 * Math.sin(S.t * 2 + i) : 0.45 * ss(0.6, 1, kite.wash));

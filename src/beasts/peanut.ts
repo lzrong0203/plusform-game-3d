@@ -5,9 +5,10 @@ import * as A from '../rig';
 import { windU, gustAt, smooth as ss } from '../wind';
 import { S, cast, el, once } from '../state';
 import { bubble, hint, say, talking } from '../ui';
-import { dist, heel, trail, turn } from '../actors';
+import { dist, heel, trail, turn, walk } from '../actors';
 import { sfx } from '../sound';
 import { wang } from './wanglai';
+import { cuddle, cuddleWord, nuzzle } from '../cuddle';
 
 export const HOLES = [[1.9, 8.7], [5.2, 8.65], [8.4, 12.6], [4.7, 12.6], [9.7, 10.6]];
 const GUSTS = [2.1, 1.6, 2.4, 1.4];
@@ -40,7 +41,8 @@ export function peanut(dt: number) {
   if (!nut.pal) play(dt, pd);
   else if (task) tunnel(dt);
   else {
-    nut.up += (1 - nut.up) * Math.min(1, dt * 9);
+    const pop = cuddle.who === 'pn' && cuddle.t < 0.55; nut.up += ((pop ? -0.25 : 1) - nut.up) * Math.min(1, dt * (pop ? 14 : 9));
+    if (cuddle.who === 'pn') { if (pop && cuddle.t + dt >= 0.55) { const s = pn.p.x < h.p.x ? -1 : 1; if (walk(h.p.x + s * 0.8, h.p.z + 0.48)) pn.p.set(h.p.x + s * 0.8, pn.p.y, h.p.z + 0.48); fx.puff(pn.p, 7, 0.11, 1); sfx.step(); } if (!pop) { nuzzle(pn, dt); nut.happy = 1; } } else
     if (S.flyT < 1.19) { trail(pn, 0.19, 0.14, -0.92, 0.12, 0.35, 0.95, dt); nut.happy = 1; } else if (!S.busy || S.step === 'finale') ps = heel(pn, -0.2, S.carry ? 2.5 : 1.25, 0.45, [0.5, 0.9], dt);
   }
   const g0 = L.height(pn.p.x, pn.p.z); const deep = !nut.pal || !!task || nut.up < 0.98; if (!(nut.pal && S.flyT < 1.19)) pn.p.y = !deep ? pn.p.y + (g0 - pn.p.y) * Math.min(1, dt * 12) : g0 - 0.80 * (1 - nut.up) - 0.10;
@@ -78,7 +80,7 @@ function play(dt: number, pd: number) {
 /** 土豆仔「盯——」、旺來仔「呼～」：同一個泡泡，誰在演就貼誰 */
 function ears(pd: number) {
   const word = talking() ? '' : nut.hush ? (nut.dive > 0.45 ? '！' : nut.up > 0.6 && nut.dive <= 0 && !nut.go ? (pd < 2.6 ? '盯……？' : '盯——') : '')
-    : wang.roll === 2 ? '旺～～～' : wang.roll === 3 ? '暈……' : wang.roll === 1 && wang.rollT < 1.2 ? '旺來！' : S.step === 'calm' && wang.raw > 0.3 ? (wang.cover > 0.5 ? '呼～' : '嗚嗚……') : '';
-  const a = nut.hush ? cast.pn : cast.wl; bubble(earEl, word, a.p.x, L.height(a.p.x, a.p.z) + (nut.hush ? 1.25 : 1.45), a.p.z);
+    : wang.roll === 2 ? '旺～～～' : wang.roll === 3 ? '暈……' : wang.roll === 1 && wang.rollT < 1.2 ? '旺來！' : S.step === 'calm' && wang.raw > 0.3 ? (wang.cover > 0.5 ? '呼～' : '嗚嗚……') : cuddleWord('pn');
+  const a = nut.hush || cuddle.who === 'pn' ? cast.pn : cast.wl; bubble(earEl, word, a.p.x, L.height(a.p.x, a.p.z) + (a === cast.pn ? 1.25 : 1.45), a.p.z);
   if (word) earEl.classList.toggle('hot', nut.hush && (nut.dive > 0 || nut.seen > 0.08));
 }

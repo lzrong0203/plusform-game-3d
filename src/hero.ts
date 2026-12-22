@@ -7,6 +7,7 @@ import { S, cast, go } from './state';
 import { hint, talking } from './ui';
 import { GLIDE, flyFrom, flyPos, flyTo, move, path, turn, walk } from './actors';
 import { KNOTS, inGrove, kite } from './beasts/kite';
+import { cuddle } from './cuddle';
 import { sfx } from './sound';
 import { wang } from './beasts/wanglai';
 import { nut } from './beasts/peanut';
@@ -71,7 +72,7 @@ function soar(dt: number) {
 function face(against: number): A.Look {
   if (S.air > 0 || (wang.happy > 0.15 && S.step !== 'free')) return 'happy';
   if (S.step === 'finale') return 'worry';
-  if (kite.happy > 0.2) return 'happy';
+  if (kite.happy > 0.2 || (cuddle.who && cuddle.t > 0.7)) return 'happy';
   if (talking() || S.step === 'title' || S.step === 'intro' || S.step === 'talk0') return 'smile';
   if (S.carry) return against > 0.3 ? (S.guard > 0.5 ? 'brave' : 'worry') : 'smile';
   if (against > 0.55) return S.open > 0.5 ? 'brave' : 'worry';

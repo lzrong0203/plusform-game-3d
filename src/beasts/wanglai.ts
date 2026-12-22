@@ -12,6 +12,7 @@ import { dist, heel, move, trail, turn } from '../actors';
 import { setMood } from '../stage';
 import { sfx } from '../sound';
 import { nut } from './peanut';
+import { cuddle, cuddleWord, nuzzle } from '../cuddle';
 
 export const HOME = { x: 12.3, z: 8.95 };      // 躲的地方：草叢前緣，臉看得到
 export const wang = {
@@ -59,6 +60,7 @@ export function wanglai(dt: number) {
     const c = Math.cos(h.yaw), n = Math.sin(h.yaw); turn(h, 0.25, dt * 8); tmp.set(h.p.x + n * 0.34 - c * 0.42, h.p.y + 0.34 + 0.05 * Math.abs(Math.sin(S.t * 9)), h.p.z + c * 0.34 + n * 0.42);
     wl.p.lerp(tmp, 1 - Math.exp(-dt * 12)); turn(wl, h.yaw - 0.1, dt * 10); wang.happy = Math.max(wang.happy, 0.7);
   } else if (fly) { trail(wl, 0.17, 0.16, -0.16, 0.06, 0.95, 0.15, dt); wang.happy = 1; }
+  else if (cuddle.who === 'wl') { ws = nuzzle(wl, dt); if (cuddle.t > 0.5) wang.happy = 1; }
   else if (wang.follow) ws = heel(wl, S.carry ? 0.2 : 1.0, S.carry ? 1.5 : 0.4, 0.35, [0.9, 0], dt);
   if (!fly && S.step !== 'joined') wl.p.y += (L.height(wl.p.x, wl.p.z) - wl.p.y) * Math.min(1, dt * 14);
   wang.happy = Math.max(0, wang.happy - dt * 0.6);
@@ -98,8 +100,8 @@ function pose(dt: number, fly: boolean) {
 /** 風快到，葉子先豎起來；玩木頭人的時候幫忙喊 */
 function leaves(dt: number, fly: boolean) {
   const { wl } = cast, G = windU.uGust.value, left = G.x - S.t, rest = left + G.y, cr = wl.rig.n.crown;
-  const word = talking() || S.flyT < 1 ? '' : nut.hush && !nut.pal ? (nut.dive > 0 ? '' : left > 0 && left < 1 ? '準備……' : nut.go ? '走！' : left < 0 && rest > -0.6 ? '停！' : '') : wang.tell ? '← 風！' : '';
-  bubble(leafEl, word, wl.p.x, wl.p.y + 1.35, wl.p.z); if (word) leafEl.className = `paper on ${word === '走！' ? 'run' : word === '準備……' ? 'ready' : ''}`;
+  const word = talking() || S.flyT < 1 ? '' : nut.hush && !nut.pal ? (nut.dive > 0 ? '' : left > 0 && left < 1 ? '準備……' : nut.go ? '走！' : left < 0 && rest > -0.6 ? '停！' : '') : wang.tell ? '← 風！' : cuddleWord('wl');
+  bubble(leafEl, word, wl.p.x, wl.p.y + 1.35, wl.p.z); if (word) leafEl.className = `paper on ${word === '走！' ? 'run' : word === '準備……' || cuddle.who ? 'ready' : ''}`;
   wang.tell = (wang.follow || S.step === 'calm') && left > 0 && left < 1.0 && S.step !== 'finale'; if (wang.tell && !telling && !S.busy) sfx.tell(); telling = wang.tell;
   if (!cr) return;
   const k = Math.min(1, dt * 14), w = fly ? 1.4 : wang.tell ? 1.18 : 1;

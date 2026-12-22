@@ -11,6 +11,7 @@ import { dist, heel, trail, turn } from '../actors';
 import { sfx } from '../sound';
 import { DITCH, SPOUT } from '../water';
 import { job } from './peanut';
+import { cuddle, nuzzle } from '../cuddle';
 
 export const NEST = { x: -17.35, z: -2.62 };                              // 鐵皮棚底下
 export const waxU = { uDry: { value: 1 } };                                // 1 乾掉（顏色灰灰的）→ 0 水噹噹
@@ -34,6 +35,7 @@ export function waxTick(dt: number) {
   else if (wax.follow && L.bare(w.p.x, w.p.z) && w.p.z < -1.75) { ws = 2.2; w.p.z += ws * dt; w.p.x += (-17.0 - w.p.x) * dt; turn(w, 0.2, dt * 8); w.p.y = L.height(w.p.x, w.p.z); }                    // 先從棚子前面走出來，不要卡在柱子
   else if (wax.job) { const dx = wax.job.x - w.p.x, dz = wax.job.z - w.p.z, d = Math.hypot(dx, dz); if (d > 0.12) { ws = Math.min(3.8, d * 5); w.p.x += dx / d * ws * dt; w.p.z += dz / d * ws * dt; turn(w, Math.atan2(dx, dz), dt * 9); } else turn(w, wax.job.face, dt * 8); w.p.y += (L.height(w.p.x, w.p.z) - w.p.y) * Math.min(1, dt * 12); }
   else if (wax.follow && S.flyT < 1.21) { trail(w, 0.21, -0.55, -0.55, 0.30, -0.35, 1.25, dt); wax.happy = Math.max(wax.happy, 0.4); }
+  else if (wax.follow && cuddle.who === 'wax') { ws = nuzzle(w, dt); if (cuddle.t > 0.5) wax.happy = 1; w.p.y += (L.height(w.p.x, w.p.z) - w.p.y) * Math.min(1, dt * 12); }
   else if (wax.follow) { ws = heel(w, 0.95, 1.35, 0.45, [0.9, 1.1], dt); w.p.y += (L.height(w.p.x, w.p.z) - w.p.y) * Math.min(1, dt * 12); }
   else { turn(w, dist(h.p, w.p) < 7 && q > 0.2 ? Math.atan2(h.p.x - w.p.x, h.p.z - w.p.z + 1.5) : 0.35, dt * 3); if (q < 0.2) rig.blink = 0.06; }
   rig.root.position.copy(w.p); rig.root.rotation.y = w.yaw; const dry = q < 0.5, n = rig.n; if (n.crown) n.crown.visible = !dry; if (n.crowndry) { n.crowndry.visible = dry; n.crowndry.rotation.z = 0.05 * Math.sin(S.t * 1.3); } if (n.drop) n.drop.visible = !dry;

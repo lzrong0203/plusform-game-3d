@@ -15,12 +15,13 @@ import { cat } from './cat';
 import { resetWanglai, wang, wanglai } from './beasts/wanglai';
 import { job, nut, nutGust, peanut, resetPeanut } from './beasts/peanut';
 import { resetWax, startWater, wax, waxTick } from './beasts/wax';
+import { cuddleTick, resetCuddle } from './cuddle';
 import { groveStory, inGrove, kiteTick, resetKite } from './beasts/kite';
 
 let ring = 0, umbWas = false; const ahead = new THREE.Vector3();
 
 export function reset() {
-  const { hero: h, cat: c, paper } = cast; S.told = {}; S.openAt = -9; S.flyT = 9; S.air = 0; S.crossed = S.done = false; S.swirl = S.eyes = 0; S.paper = S.drained = false; S.flood = 1; S.rain = 0; S.grove = S.glide = false; S.soar = 0; resetKite(); resetWanglai(); resetPeanut(); resetWax(); setMood('morning');
+  const { hero: h, cat: c, paper } = cast; S.told = {}; S.openAt = -9; S.flyT = 9; S.air = 0; S.crossed = S.done = false; S.swirl = S.eyes = 0; S.paper = S.drained = false; S.flood = 1; S.rain = 0; S.grove = S.glide = false; S.soar = 0; resetKite(); resetCuddle(); resetWanglai(); resetPeanut(); resetWax(); setMood('morning');
   h.p.set(7.6, L.height(7.6, -0.9), -0.9); h.yaw = 0.5; c.p.set(6.7, 0, -0.7); paper.visible = true; cast.uncle.p.set(-9.9, 0, 2.75); uncleBlock[0] = -9.9; uncleBlock[1] = 2.75; el('end').classList.remove('on'); hint('');
 }
 export function begin() { startSound(); document.body.classList.add('play'); el('title').classList.add('hide'); el('top').classList.remove('hide'); (document.activeElement as HTMLElement)?.blur(); go('intro'); }
@@ -36,7 +37,7 @@ export function logic(dt: number) {
   S.open += ((want || (S.air > 0 && !S.glide) ? 1 : 0) - S.open) * Math.min(1, dt * 11); S.bowl += ((S.carry ? 1 : 0) - S.bowl) * Math.min(1, dt * 9); S.guard += ((S.carry && grip && !wax.near ? 1 : 0) - S.guard) * Math.min(1, dt * 13);
   if (S.step === 'intro' && S.stepT > (calm ? 0.2 : INTRO)) talk0();
   ring += ((S.open > 0.7 && S.step === 'calm' ? 1 : 0) - ring) * Math.min(1, dt * 8); windU.uShow.value = ring;
-  weather(dt); hero(dt, i); cat(dt); wanglai(dt); peanut(dt); waxTick(dt); folks(dt, i.a); paper(i.a); road(dt); groveStory(); lift(); kiteTick(dt); finale(dt); push();
+  weather(dt); cuddleTick(dt); hero(dt, i); cat(dt); wanglai(dt); peanut(dt); waxTick(dt); folks(dt, i.a); paper(i.a); road(dt); groveStory(); lift(); kiteTick(dt); finale(dt); push();
 }
 
 /** 陣風什麼時候來、多長多強，看現在演到哪 */
@@ -97,12 +98,13 @@ function lift() {
 function finale(dt: number) {
   const { hero: h, fx } = cast, rain = fx.u.uRain;
   if (S.step === 'finale') {
-    S.swirl = ss(0.6, 3.4, S.stepT); S.eyes = ss(3.4, 4.1, S.stepT) * (S.stepT % 3.7 > 3.55 ? 0.1 : 1); rain.value = Math.max(S.rain, 0.75 * ss(1.0, 2.8, S.stepT));
+    S.swirl = Math.max(S.swirl, ss(0.6, 3.4, S.stepT)); S.eyes = ss(3.4, 4.1, S.stepT) * (S.stepT % 3.7 > 3.55 ? 0.1 : 1); rain.value = Math.max(S.rain, 0.75 * ss(1.0, 2.8, S.stepT));
     if (S.stepT > 4.7 && once('eye')) say([['', '（風突然變大了。天上的雲……在看這邊。）'], ['旺來仔', '旺、旺來……']], () => {
       el('endt').innerHTML = '旺來仔、土豆仔、蓮霧仔、風吹仔，都跟你作伴了。<br>可是，颱風也看到你了。';
       S.done = true; el('end').classList.add('on'); el('again').focus({ preventScroll: true });
     });
   } else rain.value += (S.step === 'free' ? (mood.storm > 0.6 ? 0.6 : 0) : S.rain - rain.value) * dt;
+  if (S.step !== 'finale' && S.step !== 'free') { const n = Number(wang.follow) + Number(nut.pal) + Number(wax.follow), want = S.step === 'lift' ? 0.26 : n * 0.05; S.swirl += (want - S.swirl) * Math.min(1, dt * 0.5); }          // 每多一個夥伴，天上的雲就多轉一點
   if (S.step === 'cross') {
     if (!nut.pal) { if (!nut.hush && !S.busy && h.p.x < 1.4 && h.p.z > 9 && h.p.z < 14 && once('wait')) say([['旺來仔', '旺來！旺來！'], ['', '（牠一直回頭看草地。那邊的土在動……）']], () => hint('草地上的土在動，回去看看', 6)); }
     else if (h.p.x < 1.4 && h.p.z > 9 && h.p.z < 14 && once('edge')) { hint('按住傘：旺來仔的葉子豎起來，風就到了', 6); S.gustNext = Math.min(S.gustNext, 1.2); }
