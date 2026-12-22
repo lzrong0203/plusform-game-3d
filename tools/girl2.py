@@ -19,7 +19,7 @@ def head(body):
     a = np.linspace(-1, 1, 19); g = Geo(); [line(g, onv(s * (33 + 11.5 * a), -2.5 + 9.0 * (1 - a * a), .0040), .0068, '#2a1510', 8, ta=.35) for s in (-1, 1)]; flat(obj('eyesHappy', g, (0, 0, ez), h, 180, paint=0))
     g = Geo(); [line(g, onv(s * (33 + 11.5 * a), 1.0 - 6.0 * (1 - a * a), .0040), .0064, '#2a1510', 8, ta=.35) for s in (-1, 1)]; flat(obj('eyesShut', g, (0, 0, ez), h, 180, paint=0))
     for s, n in ((-1, 'R'), (1, 'L')): g = Geo(); line(g, onv(s * (32 + 10.0 * a), 23.5 + 4.2 * (1 - (a + .1) ** 2), .0046), .0066, '#4d2f20', 8, ta=.30); flat(obj('brow' + n, g, on(s * 32, 25), h, 180, paint=0))
-    g = Geo(); K.mouth(g, 13.4, lambda u: 2.4 * u * u, lambda u: -18.5 * (1 - np.abs(u) ** 2.0) ** .54 + 2.4 * u * u, False, -17.0, tong=(.80, .66), deep='#a23a34', pink='#ff8f8a', line_col='#8a3a30'); flat(obj('mouthOpen', g, (0, 0, NECK), h, 180, paint=0))
+    g = Geo(); K.mouth(g, 14.6, lambda u: 2.8 * u * u, lambda u: -16.8 * (1 - np.abs(u) ** 2.0) ** .54 + 2.4 * u * u, False, -17.0, tong=(.80, .66), deep='#a23a34', pink='#ff8f8a', line_col='#8a3a30'); flat(obj('mouthOpen', g, (0, 0, NECK), h, 180, paint=0))
     g = Geo(); line(g, [on(u * 13.0, -25.0 + 5.0 * u * u, .0044) for u in np.linspace(-1, 1, 15)], .0056, '#9a4436', 8, ta=.35); flat(obj('mouthSoft', g, (0, 0, NECK), h, 180, paint=0))
     g = Geo(); K.mouth(g, 5.5, lambda u: 3.0 * (1 - u * u) ** .6, lambda u: -5.0 * (1 - np.abs(u) ** 2.2) ** .7, False, -23.5); flat(obj('mouthOh', g, (0, 0, NECK), h, 180, paint=0))
     hair(h); return h

@@ -15,7 +15,7 @@ def cat():
     obj('chest', surf(uni(.010, *ch), (-.15, -.27, .10), (.15, -.12, .32), .0095, lambda P: soft(np.broadcast_to(W, P.shape), P)), (0, 0, bz), body, 180, .8, 1, .02)
     # 頭
     hp = np.array([0, -.150, .285]); head = empty('head', hp, body); hc = np.array([0, -.225, .405])
-    F = uni(.06, ell(hc + [0, 0, .016], (.176, .162, .150)), ell(hc + [0, -.004, -.038], (.186, .158, .104))); base = F; F = uni(.055, F, *[ell(hc + [s * x, .024, z], (.052, .064, .046), rot(0, s * r, 0)) for s in (-1, 1) for x, z, r in ((.140, -.034, 10), (.132, -.064, 24))]); F = uni(.022, F, *[ell(hc + [s * .028, -.142, -.040], (.040, .036, .030)) for s in (-1, 1)], ell(hc + [0, -.128, -.082], (.040, .036, .026))); K = Face(F, hc, .08, .30, .165)
+    F = uni(.06, ell(hc + [0, 0, .016], (.176, .162, .150)), ell(hc + [0, -.004, -.038], (.186, .158, .104))); base = F; F = uni(.055, F, *[ell(hc + [s * x, .024, z], (.052, .064, .046), rot(0, s * r, 0)) for s in (-1, 1) for x, z, r in ((.142, -.044, 10), (.138, -.072, 24))]); F = uni(.022, F, *[ell(hc + [s * .028, -.142, -.040], (.040, .036, .030)) for s in (-1, 1)], ell(hc + [0, -.128, -.082], (.040, .036, .026))); K = Face(F, hc, .08, .30, .165)
     def fc(P):
         q = P - hc; c = mix(O, O2, sstep(.02, -.05, q[:, 2]) * .6); ax, up = np.abs(q[:, 0]), q[:, 2]
         for x0, z0, wd, L in ((0, .118, .0165, .044), (.050, .113, .0150, .036)): t = (up - z0) / L; c = stripe(c, sstep(1.12, .80, np.abs(ax - x0 - .010 * t) / (wd * np.sqrt(np.clip(1 - t * t, 1e-4, 1)))) * (np.abs(t) < 1) * (q[:, 1] < .06))
@@ -54,7 +54,7 @@ def cat():
         obj('leg' + n, surf(f, (x - .10, y - .13, -.004), (x + .10, y + .10, bz + .055), .0115, lc), t, body, 180, .75, 1, .02)
     par = body; p0 = np.array([0, .232, .275]); L = .062                                                          # 尾巴：粗粗一條，環紋、奶油色尾端
     for i in range(6):
-        p1 = p0 + [0, L, .006]; r0, r1 = .0600 + .0030 * i, .0630 + .0030 * i; r1 = .0740 if i == 5 else r1
+        p1 = p0 + [0, L, .006]; r0, r1 = .0680 + .0030 * i, .0710 + .0030 * i; r1 = .0820 if i == 5 else r1
         def tc(P, i=i, p0=p0): u = i + (P[:, 1] - p0[1]) / L; c = stripe(np.broadcast_to(O, P.shape), sstep(.10, .22, np.sin((u - .15) * math.pi / 1.0) * .5)); return soft(mix(c, W, sstep(4.75, 5.05, u + .10 * np.sin(np.arctan2(P[:, 0], P[:, 2] - p0[2]) * 5))), P)
         e = empty(f'tail{i}', p0, par); obj(f'tailm{i}', surf(cap(p0, p1, r0, r1), p0 - .105, p1 + .105, .0125, tc), p0, e, 180, .75, 0, .02); par = e; p0 = p1
     iy, iz = lambda y: np.interp(y, [-1, -.05, .23, 1.5], [-1, -.05, .192, 1.462]), lambda z: np.interp(z, [-1, .055, .140, 1.5], [-1, .055, .118, 1.478])     # 身體短一點、腿短一點，頭放大：幼貓的比例

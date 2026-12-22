@@ -106,7 +106,7 @@ export function paint(o: PaintOpt) {
         light*=mix(mix(${kind === 'char' ? 'vec3(.66,.52,.48)' : 'vec3(.42,.40,.52)'},vec3(.88,.72,.66),sk),vec3(1.),smoothstep(.15,.95,gAO));
         ${flex ? 'vec3 vd=normalize(cameraPosition-vWP); light+=uSun*vec3(.42,.62,.20)*pow(max(0.,1.-abs(dot(vd,wn))),2.)*.22*lit;' : ''}
         ${kind === 'char' ? 'float ht=dot(gl_FragCoord.xy,vec2(.62,.78))*.42+br.b*5.; float hatch=smoothstep(.55,.95,sin(ht)*.5+.5)*(1.-lit)*smoothstep(-.25,.2,bt)*(1.-sk*.85); alb*=1.-hatch*.02; alb=mix(alb,alb*alb*1.25,smoothstep(.05,.5,-bt)*.04);' : ''}
-        ${kind === 'char' ? 'vec3 vd=normalize(cameraPosition-vWP); float rim=pow(1.-max(0.,dot(vd,wn)),3.); light+=mix(uShade,uSun,.7)*rim*.55*(.4+.6*up); light+=(1.-lit)*mix(uShade,uSun,.55)*.42*(1.-sk*.9)*smoothstep(.2,.8,gAO);' : ''}
+        ${kind === 'char' ? 'vec3 vd=normalize(cameraPosition-vWP); float rim=pow(1.-max(0.,dot(vd,wn)),3.); light+=mix(uShade,uSun,.7)*rim*.36*(.4+.6*up); light+=(1.-lit)*mix(uShade,uSun,.55)*.42*(1.-sk*.9)*smoothstep(.2,.8,gAO);' : ''}
         for(int i=0;i<4;i++){ vec4 L=uLamps[i]; vec3 d=L.xyz-vWP; float l=length(d); light+=vec3(1.,.66,.30)*L.w*pow(max(0.,1.-l/7.),2.)*(.35+.65*max(0.,dot(d/max(l,.01),wn)))*1.5; }
         vec3 outc=alb*light+gGlow+alb*${(o.glow ?? 0).toFixed(2)}*uNight;
         float dist=length(vViewPosition); float hz=(1.-exp(-max(0.,dist-15.)*.0135*uHazeAmt)); hz*=1.-smoothstep(4.,26.,vWP.y)*.25;

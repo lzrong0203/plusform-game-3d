@@ -30,19 +30,19 @@ def wanglai():
             n_ = K.nrm(p); t = np.cross(n_, [0, 0, 1.]); t /= np.linalg.norm(t); g.add(ball(p + n_ * .001, (.0100, .0140, .0060), 10, np.stack([t, np.cross(n_, t), n_], 1)), '#a9601f')
     if g.n: obj('spikes', g, pv, body, 180, paint=.0)
     g = Geo(); G1, G2, G3 = lin('#5a9630'), lin('#7dba3a'), lin('#c8dc52'); top = np.array([0, 0, .592])            # 葉冠：十片胖葉子，兩層
-    for n, L, W, el, bend, a0, h in ((6, .200, .058, 30, .50, 0, .000), (5, .275, .064, 62, -.45, 30, .016)):
+    for n, L, W, el, bend, a0, h in ((7, .250, .070, 32, .35, 0, .000), (5, .330, .076, 60, -.75, 30, .016)):
         for i in range(n): a = math.radians(360 * i / n + a0 + rg.uniform(-6, 6)); e = math.radians(el); d = np.array([math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)]); clump(g, paths(top + d * .015 + [0, 0, h], d, [math.sin(a) * .2, -math.cos(a) * .2, bend], L * rg.uniform(.92, 1.08), 1.), W, .032, top + [0, 0, -.25] + d * .02, G1, G2, G3, root=.66, tip=.38, K=18, n=20, seed=i, sq=1., end=.38)
     obj('crown', g, (0, 0, .59), body, 180, paint=.0)
-    eyes_set(K, 23.5, 5.0, .0430, .0510, .0350, (.60, .80), pv, body)
+    eyes_set(K, 24.0, 4.0, .0485, .0575, .0400, (.60, .80), pv, body)
     a = np.linspace(-1, 1, 17)
-    for s, n in ((-1, 'R'), (1, 'L')): g = Geo(); line(g, K.onv(s * (23 + 8.5 * a), 21.5 + (3.4 * (1 - a * a) if s < 0 else 2.6 * (1 - a * a) + 1.3 * a), .0060), .0076, '#5a3018', 10, ta=.35); flat(obj('brow' + n, g, K.on(s * 23, 22), body, 180, paint=0))
+    for s, n in ((-1, 'R'), (1, 'L')): g = Geo(); line(g, K.onv(s * (23 + 8.5 * a), 21.5 + (3.4 * (1 - a * a) + 4.0 if s < 0 else 2.2 * (1 - a * a) + 1.8 * a + .8), .0060), .0076, '#5a3018', 10, ta=.35); flat(obj('brow' + n, g, K.on(s * 23, 22), body, 180, paint=0))
     M = dict(tong=(.80, .62), deep='#9c3a2c', pink='#ff8f80'); g = Geo(); K.mouth(g, 9.0, lambda u: 1.6 * u * u, lambda u: -14.5 * (1 - np.abs(u) ** 2.1) ** .56 + 1.6 * u * u, False, -7.5, **M); flat(obj('mouthOpen', g, pv, body, 180, paint=0))
     g = Geo(); K.arc(g, 7.5, lambda u: 3.4 * u * u, .0064, '#7a2a1c', -13.0); flat(obj('mouthSoft', g, pv, body, 180, paint=0)); g = Geo(); K.mouth(g, 5.4, lambda u: 3.0 * (1 - u * u) ** .6, lambda u: -4.6 * (1 - np.abs(u) ** 2.2) ** .7, False, -12.0, **M); flat(obj('mouthOh', g, pv, body, 180, paint=0))
     for s, n in ((-1, 'R'), (1, 'L')):
         p = K.on(s * 74, -12, -.020); g = Geo(); clump(g, paths(p, [s * .92, -.34, .16], [0, 0, .55], .180, 1.), .064, .030, p + [0, .3, 0], G1, G2, G3, root=.52, tip=.42, K=18, n=20, seed=9, sq=1., end=.25); obj('arm' + n, g, p, body, 180, paint=.0)
         x = s * .118; obj('foot' + n, surf(ell((x, -.075, .044), (.084, .104, .046)), (x - .11, -.20, -.012), (x + .11, .05, .105), .0105, lambda P: mix(lin('#ffc23a'), lin('#e2921f'), sstep(.055, .01, P[:, 2]))), (x, -.05, .07), body, 180, .7, 1, .012)
 def peanut():
-    reset(); PARTS.clear(); root = empty('root'); pv = (0, 0, .05); body = empty('body', pv, root); c2 = np.array([0, 0, .560]); r2 = np.array([.176, .166, .160]); base = uni(.075, ell((0, 0, .232), (.216, .204, .196)), ell(c2, r2)); fy = c2 + [0, -.170, -.012]; face = lambda P: np.exp(-((np.linalg.norm((P - fy) / [.158, .20, .128], axis=1)) ** 6)); S = []; ga = math.pi * (3 - math.sqrt(5)); rg = np.random.default_rng(2)
+    reset(); PARTS.clear(); root = empty('root'); pv = (0, 0, .05); body = empty('body', pv, root); c2 = np.array([0, 0, .560]); r2 = np.array([.190, .174, .164]); base = uni(.075, ell((0, 0, .232), (.218, .206, .196)), ell(c2, r2), cap((0, 0, .33), (0, 0, .46), .152)); fy = c2 + [0, -.170, -.012]; face = lambda P: np.exp(-((np.linalg.norm((P - fy) / [.158, .20, .128], axis=1)) ** 6)); S = []; ga = math.pi * (3 - math.sqrt(5)); rg = np.random.default_rng(2)
     for cc, rr, n in ((np.array([0, 0, .232]), np.array([.216, .204, .196]), 42), (c2, r2, 28)):
         for i in range(n): z = 1 - 2 * (i + .5) / n; q = math.sqrt(1 - z * z); S.append(cc + rr * [q * math.cos(ga * i), q * math.sin(ga * i), z] + rg.normal(0, .010, 3))
     S = np.array(S); S = S[np.abs(base(S)) < .035]; SC = np.array([1.10, 1.10, .80])
@@ -52,17 +52,17 @@ def peanut():
         return o
     F = disp(base, lambda P: .0135 * pits(P) * (1 - face(P)) - .005); K = Face(F, c2, .08, .28, .172); bl = [K.on(s * 40, -15) for s in (-1, 1)]
     def col(P):
-        k = pits(P) * (1 - face(P)); cc = mix(lin('#fbd698'), lin('#c07d38'), k * .92); cc = mix(cc, lin('#cf924c'), .35 * sstep(.22, .03, P[:, 2]))
+        k = pits(P) * (1 - face(P)); cc = mix(lin('#fbd698'), lin('#cb8a45'), k * .80); cc = mix(cc, lin('#cf924c'), .35 * sstep(.22, .03, P[:, 2]))
         for b in bl: cc = mix(cc, lin('#ff8a66'), .80 * np.exp(-(np.linalg.norm((P - b) * [1, .8, 1.2], axis=1) / .038) ** 2))
         return cc
     o = obj('torso', surf(F, (-.25, -.25, .01), (.25, .25, .75), .0092, col), pv, body, 180, .8, 1, .012); o['aomin'] = .74
-    eyes_set(K, 25, 3.0, .0245, .0320, .0232, (.66, .86), pv, body, (12.5, 7.5)); a = np.linspace(-1, 1, 15)
+    eyes_set(K, 25, 2.0, .0310, .0395, .0282, (.66, .86), pv, body, (12.5, 7.5)); a = np.linspace(-1, 1, 15)
     for s, n in ((-1, 'R'), (1, 'L')): g = Geo(); line(g, K.onv(s * (26 + 9 * a), 23 + 3.4 * (1 - a * a), .0044), .0058, '#7a4420', 8, ta=.35); flat(obj('brow' + n, g, K.on(s * 26, 24), body, 180, paint=0))
     M = dict(tong=(.80, .62), deep='#9c3a2c', pink='#ff8f80'); g = Geo(); K.mouth(g, 9.5, lambda u: 1.8 * u * u, lambda u: -13.5 * (1 - np.abs(u) ** 2.1) ** .56 + 1.8 * u * u, False, -13, **M); flat(obj('mouthOpen', g, pv, body, 180, paint=0)); g = Geo(); K.arc(g, 9.0, lambda u: 5 * u * u, .0050, '#8a3f28', -20); flat(obj('mouthSoft', g, pv, body, 180, paint=0)); g = Geo(); K.mouth(g, 5.5, lambda u: 3.0 * (1 - u * u) ** .6, lambda u: -4.6 * (1 - np.abs(u) ** 2.2) ** .7, False, -18, **M); flat(obj('mouthOh', g, pv, body, 180, paint=0))
     g = Geo(); an = np.linspace(0, 1, 40); t0 = np.array([0, 0, .700]); arc = [t0 + [.004, 0, .000], t0 + [.004, 0, .050], t0 + [.016, 0, .092]]; cn = t0 + [.066, 0, .088]; P_ = crv(arc + [cn + np.array([math.cos(q), 0, math.sin(q)]) * R for q, R in zip(np.linspace(2.75, -4.2, 16), np.linspace(.046, .012, 16))], 60); g.add(tube(P_, np.linspace(.0235, .0125, 60), 14), lambda P: mix(lin('#6c9c33'), lin('#b2d356'), sstep(.71, .82, P[:, 2]))); obj('crown', g, (0, 0, .69), body, 180, paint=.0)
     sk = lambda P: mix(lin('#f8cb88'), lin('#dda058'), sstep(.020, -.040, P[:, 2] - .345))
     for s, n in ((-1, 'R'), (1, 'L')):
-        p, q = np.array([s * .150, -.070, .385]), np.array([s * .128, -.196, .345]); obj('arm' + n, surf(uni(.03, cap(p, q, .036, .040), ell(q, (.045, .040, .038))), np.minimum(p, q) - .08, np.maximum(p, q) + .08, .0095, sk), p, body, 180, .7, 1, .012)
+        p, q = np.array([s * .176, -.075, .372]), np.array([s * .150, -.168, .338]); obj('arm' + n, surf(uni(.03, cap(p, q, .036, .040), ell(q, (.045, .040, .038))), np.minimum(p, q) - .08, np.maximum(p, q) + .08, .0095, sk), p, body, 180, .7, 1, .012)
         x = s * .096; obj('foot' + n, surf(ell((x, -.068, .040), (.072, .092, .042)), (x - .10, -.18, -.012), (x + .10, .05, .10), .0100, lambda P: mix(lin('#f8cb88'), lin('#d3954d'), sstep(.055, .01, P[:, 2]))), (x, -.03, .05), body, 180, .7, 1, .012)
 def bow(col, r=1.):
     """蝴蝶結：四顆胖球加一個結，風箏尾巴用"""
@@ -113,8 +113,8 @@ def kite():
     class KF(Face):                                                                                               # 紙面不是球：直接用平面座標（公尺 → 假角度）
         def onv(s, yaw, pitch, out=0.): y, p = np.broadcast_arrays(np.asarray(yaw, float), np.asarray(pitch, float)); return onk(y.ravel() / 200, p.ravel() / 200 + .045, np.broadcast_to(np.asarray(out), y.shape).ravel())
     K = KF(None, (0, 0, 0), 0, 1, .286); K.deg = 200
-    g = Geo(); [K.eye(g, s, 21, 11, .0520, .0590, .0400, '#a3643a', '#4a2415', False, 0, (.60, .80), False, .92, 1., .0, .95, 1.30, .08) for s in (-1, 1)]; flat(obj('eyes', g, (0, -.02, .10), root, 180, paint=0))
+    g = Geo(); [K.eye(g, s, 23.5, 9, .0610, .0640, .0460, '#a3643a', '#4a2415', False, 0, (.60, .80), False, .92, 1., .0, .95, 1.30, .08) for s in (-1, 1)]; flat(obj('eyes', g, (0, -.02, .10), root, 180, paint=0))
     g = Geo(); [line(g, onk(s * np.linspace(.070, .160, 9), .045 + .055 + .064 + .016 * np.linspace(0, 1, 9) + .008 * np.sin(np.linspace(0, 3.1, 9)), .006), .0084, '#4a2412', 8, .3) for s in (-1, 1)]; K.mouth(g, 15.5, lambda u: 2.6 * u * u, lambda u: -20 * (1 - np.abs(u) ** 2.1) ** .56 + 2.6 * u * u, False, -9, tong=(.80, .62), deep='#9c3a2c', pink='#ff8f80')
     for s in (-1, 1): a = np.linspace(0, 10.5, 34); line(g, onk(s * .165 + .0030 * a * np.cos(a), .012 + .0030 * a * np.sin(a), .002), .0074, '#f0604a', ta=.7)
     flat(obj('face', g, (0, 0, 0), root, 180, paint=0))
-    for i, c_ in enumerate(('#7fa03f', '#e0483a', '#3f86d0', '#f0b52e', '#9a78c4')): e_ = empty(f'bow{i}', (0, 0, 0), root); obj(f'bowm{i}', bow(c_), (0, 0, 0), e_, 180, paint=.0)
+    for i, c_ in enumerate(('#7fa03f', '#e0483a', '#3f86d0', '#f0b52e', '#9a78c4')): b_ = (.03 * math.sin(i * 1.7), .02, -.60 - .13 * i); e_ = empty(f'bow{i}', b_, root); obj(f'bowm{i}', bow(c_).xf(t=b_), b_, e_, 180, paint=.0)
