@@ -32,7 +32,7 @@ export const MOOD_NAMES: Record<string, string> = { morning: '早上', gather: '
 export const mood = { ...MOODS.morning, d: new THREE.Vector3(...MOODS.morning.dir) };
 let from: Mood = MOODS.morning, to: Mood = MOODS.morning, mk = 1, msec = 1, cur = 'morning'; export const getMood = () => cur;
 const mixC = (a: string, b: string, k: number) => new THREE.Color(a).lerp(new THREE.Color(b), k);
-export function setMood(n: string, sec = 0) { from = sec ? { ...to } : MOODS[n]; to = MOODS[n]; mk = sec ? 0 : 1; msec = sec || 1; cur = n; el('bM').textContent = `天氣：${MOOD_NAMES[n] ?? n}`; }
+export function setMood(n: string, sec = 0) { from = sec ? { ...to } : MOODS[n]; to = MOODS[n]; mk = sec ? 0 : 1; msec = sec || 1; cur = n; }
 export function applyMood(dt: number) {
   mk = Math.min(1, mk + dt / msec); const k = ss(0, 1, mk), n = (a: number, b: number) => a + (b - a) * k;
   lightU.uSun.value.copy(mixC(from.sun, to.sun, k)); lightU.uShade.value.copy(mixC(from.shade, to.shade, k)); lightU.uHaze.value.copy(mixC(from.haze, to.haze, k)); skyU.uSky.value.copy(mixC(from.sky, to.sky, k));

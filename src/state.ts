@@ -9,14 +9,14 @@ export interface Actor { rig: Rig; p: THREE.Vector3; yaw: number; v: THREE.Vecto
 
 export const Q = new URLSearchParams(location.search);
 export const el = (i: string) => document.getElementById(i)!;
-/** 系統開了「減少動態」 */
-export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** 減少動態：系統開了，或是在選單裡開了 */
+export const systemCalm = matchMedia('(prefers-reduced-motion: reduce)').matches; export let calm = systemCalm; export const setCalm = (v: boolean) => { calm = systemCalm || v; };
 
 export const S = {
   step: 'title' as Step, t: 0, stepT: 0, busy: false,
   open: 0, openAt: -9,          // 傘撐開多少、什麼時候撐開的
   air: 0, flyT: 9,              // 主角飛到哪（0–1）、跟班飛了多久
-  crossed: false,               // 過水圳了
+  crossed: false, done: false,  // 過水圳了、這一章玩完了
   gustNext: 4, gh: 0,           // 下一陣風還有幾秒、主角身上的風
   shake: 0, swirl: 0, eyes: 0, flash: 0,
   told: {} as Record<string, boolean>,

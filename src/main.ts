@@ -4,21 +4,22 @@ import * as L from './land';
 import * as A from './rig';
 import { lightU } from './paint';
 import { windU, gustAt } from './wind';
-import { Q, S, calm, cast, el, go, gust, type Step } from './state';
-import { R, applyMood, cam, getMood, getQuality, mood, post, render, resize, scene, setMood, watchSpeed } from './stage';
-import { hint, talking } from './ui';
+import { Q, S, calm, cast, go, gust, type Step } from './state';
+import { R, applyMood, cam, getQuality, mood, post, render, resize, scene, setMood, watchSpeed } from './stage';
+import { talking } from './ui';
 import { walk } from './actors';
 import { build } from './build';
 import { camera, follow, look, setCam } from './camera';
-import { begin, logic, reset, talk0 } from './chapter';
+import { begin, logic } from './chapter';
+import { autosave, initMenu, paused } from './menu';
 import { initInput, input } from './input';
-import { setMuted, windSound } from './sound';
+import { windSound } from './sound';
 import { joinWanglai, wang } from './beasts/wanglai';
 import { joinPeanut, nut } from './beasts/peanut';
 
 const tmp = new THREE.Vector3();
 function frame(dt: number) {
-  S.t += dt; windU.uTime.value = S.t; windU.uBreeze.value = 0.17 + mood.storm * 0.16; if (!(window as any).__freeze) logic(dt); camera(dt); applyMood(dt); scenery(dt); render(look, dt);
+  S.t += dt; windU.uTime.value = S.t; windU.uBreeze.value = 0.17 + mood.storm * 0.16; if (!(window as any).__freeze) { logic(dt); autosave(); } camera(dt); applyMood(dt); scenery(dt); render(look, dt);
 }
 /** 不用玩也會動的東西：風箏、招牌、燈、雨、風聲 */
 function scenery(dt: number) {
@@ -29,16 +30,16 @@ function scenery(dt: number) {
   fx.eye.copy(cam.position); fx.tgt.set(hero.p.x, hero.p.y + 1, hero.p.z); fx.update(dt, t, tmp.set(look.x, 0, look.z), Math.max(gu, mood.storm * 0.35), calm, L.height); windSound(gu, S.open > 0.7 ? 1 : 0, fx.u.uRain.value);
   const lp = lightU.uLamps.value, n = mood.night, st = Math.max(n, mood.storm * 0.25); lp[0].set(-10.2, 1.5, -2.6, st); lp[1].set(10.2, 1.5, -2.8, st); lp[2].set(L.SHRINE.x, 1.1, L.SHRINE.z + 0.9, n * 0.8); lp[3].set(hero.p.x, hero.p.y + 1, hero.p.z + 0.5, n * 0.45);
 }
-let last = 0;
-function loop(now: number) { const raw = (now - last) / 1000; last = now; if (document.visibilityState === 'visible') { frame(Math.min(0.05, raw)); watchSpeed(raw); } requestAnimationFrame(loop); }
+let last = 0, still = 0;
+function loop(now: number) {
+  const raw = (now - last) / 1000; last = now; requestAnimationFrame(loop); if (document.visibilityState !== 'visible') return;
+  if (paused()) { if (still++ % 20 === 0) render(look, 0); return; }                       // 選單開著：時間停住，偶爾重畫（轉手機時才不會空白）
+  still = 0; frame(Math.min(0.05, raw)); watchSpeed(raw);
+}
 
 void (async () => {
   performance.mark('程式開始'); initInput(); resize(); await build(); performance.mark('世界蓋好'); post.comp.uniforms.fade.value.w = 1; setMood(Q.get('mood') ?? 'morning');
-  const b = el('go') as HTMLButtonElement; b.disabled = false; b.textContent = '開始'; b.onclick = begin;
-  addEventListener('keydown', (e) => { if (S.step === 'title' && ['Enter', 'Space', 'KeyZ'].includes(e.code)) { e.preventDefault(); begin(); } });
-  el('bM').onclick = () => { const o = ['morning', 'gather', 'dusk', 'storm', 'night']; S.swirl = S.eyes = 0; setMood(o[(o.indexOf(getMood()) + 1) % 5], 1.6); };
-  let mu = false; el('bS').onclick = () => { mu = !mu; setMuted(mu); el('bS').setAttribute('aria-pressed', String(mu)); };
-  el('again').onclick = () => { reset(); talk0(); }; el('roam').onclick = () => { el('end').classList.remove('on'); setMood('morning', 2); S.swirl = S.eyes = 0; go('free'); hint('右上角可以換時段', 5); };
+  initMenu();
   // 截圖和測試用：?step=段落&at=x,z&friend&cam=…
   if (Q.has('cam')) setCam(Q.get('cam')!.split(',').map(Number));
   if (Q.has('step')) {

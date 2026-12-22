@@ -17,7 +17,7 @@ import { nut, nutGust, peanut, resetPeanut } from './beasts/peanut';
 let ring = 0, umbWas = false;
 
 export function reset() {
-  const { hero: h, cat: c, paper } = cast; S.told = {}; S.openAt = -9; S.flyT = 9; S.air = 0; S.crossed = false; S.swirl = S.eyes = 0; resetWanglai(); resetPeanut(); setMood('morning');
+  const { hero: h, cat: c, paper } = cast; S.told = {}; S.openAt = -9; S.flyT = 9; S.air = 0; S.crossed = S.done = false; S.swirl = S.eyes = 0; resetWanglai(); resetPeanut(); setMood('morning');
   h.p.set(7.6, L.height(7.6, -0.9), -0.9); h.yaw = 0.5; c.p.set(6.7, 0, -0.7); paper.visible = true; el('end').classList.remove('on'); hint('');
 }
 export function begin() { startSound(); document.body.classList.add('play'); el('title').classList.add('hide'); el('top').classList.remove('hide'); (document.activeElement as HTMLElement)?.blur(); go('intro'); }
@@ -72,7 +72,7 @@ function finale(dt: number) {
     S.swirl = ss(0.6, 3.4, S.stepT); S.eyes = ss(3.4, 4.1, S.stepT) * (S.stepT % 3.7 > 3.55 ? 0.1 : 1); rain.value = 0.75 * ss(1.0, 2.8, S.stepT);
     if (S.stepT > 4.7 && once('eye')) say([['', '（作業紙撿到了。可是，天上的雲……在看這邊。）'], ['旺來仔', '旺來！']], () => {
       el('endt').innerHTML = wang.follow ? `你替旺來仔擋了風${nut.pal ? '，跟土豆仔玩了木頭人' : ''}，牠${nut.pal ? '們' : ''}就跟來了。<br>沒有打架，沒有選單。` : '作業紙撿到了。';
-      el('end').classList.add('on'); el('again').focus({ preventScroll: true });
+      S.done = true; el('end').classList.add('on'); el('again').focus({ preventScroll: true });
     });
   } else rain.value += ((mood.storm > 0.6 ? 0.6 : 0) - rain.value) * dt;
   if (S.step === 'cross') {
