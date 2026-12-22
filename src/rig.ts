@@ -6,8 +6,9 @@ import { paint } from './paint';
 import { smooth as ss } from './wind';
 
 const loader = new GLTFLoader();
-export const charMat = () => paint({ vertexColors: true, ao: true, kind: 'char', brush: 0.12, brushScale: 1.1, line: 1 });
+export const charMat = () => paint({ vertexColors: true, ao: true, kind: 'char', brush: 0.34, brushScale: 1.7, line: 1 });
 export const propMat = () => paint({ vertexColors: true, ao: true, brush: 0.2, brushScale: 0.5, line: 0.9 });
+const HUMAN = /hero|grandma|uncle/;   // 人的頭小一點，不要像大頭公仔（12/22 盲評）
 const KEEP = /^(leg|arm|foot|crown|eyes|tail|canopy)/;
 
 export interface Rig { root: THREE.Group; n: Record<string, THREE.Object3D>; blink: number; phase: number; lean: THREE.Vector2 }
@@ -20,7 +21,8 @@ export async function load(name: string, mat: THREE.Material, merge = true): Pro
       for (const c of [...o.children]) visit(c);
     }; visit(g.scene);
   }
-  root.traverse((o) => { if (o.name) n[o.name] = o; const m = o as THREE.Mesh; if (m.isMesh) { m.material = mat; m.castShadow = m.receiveShadow = true; } });
+  root.traverse((o) => { if (o.name) n[o.name] = o; if (HUMAN.test(name)) { if (o.name === 'head') o.scale.setScalar(0.84); if (/^leg[LR]$/.test(o.name)) o.scale.y = 1.2; } const m = o as THREE.Mesh; if (m.isMesh) { m.material = mat; m.castShadow = m.receiveShadow = true; } });
+  if (HUMAN.test(name) && n.body) n.body.position.y *= 1.19;   // 腿長一點，身體跟著抬高
   return { root, n, blink: 2 + Math.random() * 3, phase: 0, lean: new THREE.Vector2() };
 }
 const L = THREE.MathUtils.lerp, set = (o: THREE.Object3D | undefined, k: number, x: number, y = 0, z = 0) => { if (!o) return; o.rotation.x = L(o.rotation.x, x, k); o.rotation.y = L(o.rotation.y, y, k); o.rotation.z = L(o.rotation.z, z, k); };

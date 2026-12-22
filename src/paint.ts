@@ -4,16 +4,17 @@ import * as THREE from 'three';
 import { windU, windGLSL } from './wind';
 
 /** 一天的光線。遊戲裡照劇情慢慢從一個換到另一個 */
-export interface Mood { sun: string; shade: string; haze: string; sky: string; dir: [number, number, number]; storm: number; night: number; sat: number; exp: number; hazeAmt: number }
+export interface Mood { sun: string; shade: string; haze: string; sky: string; dir: [number, number, number]; storm: number; night: number; sat: number; exp: number; hazeAmt: number; cloud: number }
 export const MOODS: Record<string, Mood> = {
-  morning: { sun: '#fff0d2', shade: '#7488c4', haze: '#c9e0ee', sky: '#ffffff', dir: [-0.55, 0.80, 0.52], storm: 0, night: 0, sat: 1.06, exp: 1.06, hazeAmt: 0.85 },
-  dusk:    { sun: '#ffb06a', shade: '#7a6fb0', haze: '#f2b48c', sky: '#ffc9a0', dir: [-0.88, 0.36, 0.36], storm: 0.32, night: 0, sat: 1.12, exp: 1.0, hazeAmt: 1.0 },
-  storm:   { sun: '#b9c6cf', shade: '#5b6f92', haze: '#8c9db0', sky: '#8796ad', dir: [-0.40, 0.86, 0.40], storm: 0.95, night: 0, sat: 0.86, exp: 0.92, hazeAmt: 1.25 },
-  night:   { sun: '#6480c4', shade: '#232f5e', haze: '#263459', sky: '#33436f', dir: [0.45, 0.78, 0.35], storm: 0.8, night: 1, sat: 0.80, exp: 0.86, hazeAmt: 1.2 },
+  morning: { sun: '#fff0d2', shade: '#7488c4', haze: '#c9e0ee', sky: '#ffffff', dir: [-0.55, 0.80, 0.52], storm: 0, night: 0, sat: 1.06, exp: 1.06, hazeAmt: 0.85, cloud: 0.62 },
+  gather:  { sun: '#ffdcae', shade: '#66789f', haze: '#b9c6d6', sky: '#c3c9d8', dir: [-0.62, 0.66, 0.46], storm: 0.55, night: 0, sat: 0.98, exp: 1.0, hazeAmt: 1.05, cloud: 0.92 },
+  dusk:    { sun: '#ffb06a', shade: '#7a6fb0', haze: '#f2b48c', sky: '#ffc9a0', dir: [-0.88, 0.36, 0.36], storm: 0.32, night: 0, sat: 1.12, exp: 1.0, hazeAmt: 1.0, cloud: 0.7 },
+  storm:   { sun: '#b9c6cf', shade: '#5b6f92', haze: '#8c9db0', sky: '#8796ad', dir: [-0.40, 0.86, 0.40], storm: 0.95, night: 0, sat: 0.86, exp: 0.92, hazeAmt: 1.25, cloud: 0.5 },
+  night:   { sun: '#6480c4', shade: '#232f5e', haze: '#263459', sky: '#33436f', dir: [0.45, 0.78, 0.35], storm: 0.8, night: 1, sat: 0.80, exp: 0.86, hazeAmt: 1.2, cloud: 0 },
 };
 export const lightU = {
   uSun: { value: new THREE.Color() }, uShade: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() }, uHazeAmt: { value: 1 },
-  uNight: { value: 0 }, uBrush: { value: null as THREE.Texture | null }, uLamps: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -50, 0, 0)) }, uWet: { value: 0 },
+  uNight: { value: 0 }, uBrush: { value: null as THREE.Texture | null }, uLamps: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -50, 0, 0)) }, uWet: { value: 0 }, uCloud: { value: 0.6 },
 };
 
 /** 筆觸貼圖（可以無縫重複）：很多半透明的短筆畫疊出來。R 粗筆觸、G 細紙紋 */
@@ -68,7 +69,7 @@ export function paint(o: PaintOpt) {
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition=wpos;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
         ${windGLSL}
-        uniform vec3 uSun,uShade,uHaze; uniform float uHazeAmt,uNight,uLine,uBrushAmt,uBrushScale,uWet; uniform sampler2D uBrush; uniform vec4 uLamps[4];
+        uniform vec3 uSun,uShade,uHaze; uniform float uHazeAmt,uNight,uLine,uBrushAmt,uBrushScale,uWet,uCloud; uniform sampler2D uBrush; uniform vec4 uLamps[4];
         varying vec3 vWP; varying float vGust; varying vec3 vWN; float gAO; vec3 gGlow;
         ${o.extraFragPars ?? ''}`)
       .replace('#include <color_fragment>', /* glsl */`
@@ -80,6 +81,7 @@ export function paint(o: PaintOpt) {
         #endif
         ${o.extraFrag ?? ''}`)
       .replace('#include <opaque_fragment>', /* glsl */`
+        ${flex || kind === 'ground' ? 'for(int i=0;i<4;i++){ vec4 q=uPush[i]; if(q.w>.05) gAO*=mix(.34,1.,smoothstep(q.z*.12,q.z*.62,length(vWP.xz-q.xy))); }' : ''}
         vec3 wn=normalize(vWN); vec3 bw=abs(wn); bw/=bw.x+bw.y+bw.z;
         vec2 bs=vec2(uBrushScale);
         vec3 br=texture2D(uBrush,vWP.zy*bs).rgb*bw.x+texture2D(uBrush,vWP.xz*bs).rgb*bw.y+texture2D(uBrush,vWP.xy*bs).rgb*bw.z;
@@ -87,6 +89,7 @@ export function paint(o: PaintOpt) {
         vec3 alb=diffuseColor.rgb; alb*=1.+bt*uBrushAmt*.75; alb=mix(alb,alb*vec3(1.05,.99,.9),bt*uBrushAmt);
         float k=dot(reflectedLight.directDiffuse,vec3(1.))/max(dot(diffuseColor.rgb*RECIPROCAL_PI,vec3(1.)),1e-4)/3.; // N·L × 影子（燈是純白、強度 1）
         ${flex ? 'k=k*.8+.12;' : ''}
+        { vec2 cp=vWP.xz*.021-uWind*uTime*.034; float cn=texture2D(uBrush,cp).r*.65+texture2D(uBrush,cp*2.3+.4).r*.35; k*=1.-uCloud*smoothstep(.485,.56,cn); }   // 雲影一片一片跟著風走
         float edge=.16+.05*bt; float lit=smoothstep(edge-.14,edge+.20,k+bt*.10);
         lit*=mix(.55,1.,smoothstep(.2,.75,gAO));
         float up=.5+.5*wn.y;
@@ -95,7 +98,8 @@ export function paint(o: PaintOpt) {
         light+=uSun*.10*smoothstep(.0,.18,k)*(1.-smoothstep(.18,.5,k))*vec3(1.3,.8,.6);   // 明暗交界透一點暖色
         light*=mix(vec3(.42,.40,.52),vec3(1.),smoothstep(.15,.95,gAO));
         ${flex ? 'vec3 vd=normalize(cameraPosition-vWP); light+=uSun*vec3(.42,.62,.20)*pow(max(0.,1.-abs(dot(vd,wn))),2.)*.22*lit;' : ''}
-        ${kind === 'char' ? 'vec3 vd=normalize(cameraPosition-vWP); float rim=pow(1.-max(0.,dot(vd,wn)),3.); light+=mix(uShade,uSun,.7)*rim*.55*(.4+.6*up);' : ''}
+        ${kind === 'char' ? 'float ht=dot(gl_FragCoord.xy,vec2(.62,.78))*.42+br.b*5.; float hatch=smoothstep(.55,.95,sin(ht)*.5+.5)*(1.-lit)*smoothstep(-.25,.2,bt); alb*=1.-hatch*.16; alb=mix(alb,alb*alb*1.25,smoothstep(.05,.5,-bt)*.30); alb=mix(alb,vec3(dot(alb,vec3(.33)))*1.1+.04,smoothstep(.1,.6,bt)*.13);' : ''}
+        ${kind === 'char' ? 'vec3 vd=normalize(cameraPosition-vWP); float rim=pow(1.-max(0.,dot(vd,wn)),3.); light+=mix(uShade,uSun,.7)*rim*.55*(.4+.6*up); light+=(1.-lit)*mix(uShade,uSun,.55)*.42*smoothstep(.2,.8,gAO);' : ''}
         for(int i=0;i<4;i++){ vec4 L=uLamps[i]; vec3 d=L.xyz-vWP; float l=length(d); light+=vec3(1.,.66,.30)*L.w*pow(max(0.,1.-l/7.),2.)*(.35+.65*max(0.,dot(d/max(l,.01),wn)))*1.5; }
         vec3 outc=alb*light+gGlow+alb*${(o.glow ?? 0).toFixed(2)}*uNight;
         float dist=length(vViewPosition); float hz=(1.-exp(-max(0.,dist-15.)*.0135*uHazeAmt)); hz*=1.-smoothstep(4.,26.,vWP.y)*.25;

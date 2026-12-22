@@ -60,12 +60,17 @@ def shrine():
     obj('bits', g, sharp=60)
 
 def pole():
-    reset(); g = Geo(); g.add(tube([(0, 0, -.2), (0, 0, 2.4), (.02, 0, 5.2)], [.105, .09, .07], 12), lambda P: mix(lin('#8a6a4c'), lin('#b3946e'), .5 + .5 * np.sin(P[:, 0] * 60 + P[:, 2] * 2)))
+    def wood(P):                                                                 # 老木頭：直的木紋、裂縫、下半截刷過柏油、雨水痕
+        a = np.arctan2(P[:, 1], P[:, 0]); z = P[:, 2]; g1 = .5 + .5 * np.sin(a * 11 + 1.6 * np.sin(z * 1.7) + .6 * np.sin(z * 6.1)); c = mix(lin('#6f543c'), lin('#b8987a'), g1); c = mix(c, lin('#3a2a20'), sstep(.93, .99, .5 + .5 * np.sin(a * 5 + .9 * np.sin(z * 1.1))) * .8); c = mix(c, lin('#3b302a'), sstep(.75, .25, z + .10 * np.sin(a * 6)) * .75); return mix(c, lin('#8f9a86'), sstep(.55, .95, .5 + .5 * np.sin(a * 3 + z * .8)) * .25)
+    reset(); g = Geo(); zz = np.linspace(-.2, 5.2, 70); g.add(tube([(.02 * max(0, (z - 2.4) / 2.8), 0, z) for z in zz], [np.interp(z, (-.2, 2.4, 5.2), (.105, .09, .07)) for z in zz], 28), wood)
+    for z in (4.72, 3.75): g.add(tube([(.012, 0, z - .015), (.012, 0, z + .015)], .092, 14, False), '#8e979b')
+    g.add(box((0, -.098, 1.92), (.13, .012, .19)), '#f0e6cc'); g.add(box((0, -.105, 1.965), (.095, .006, .035)), '#c8432f')
+    for z in (1.93, 1.905, 1.88): g.add(box((0, -.105, z), (.09, .006, .008)), '#8a7a66')
     for z, w in ((4.95, 1.25), (4.55, .9)):
         g.add(box((0, -.07, z), (w, .07, .09)), '#7d5c3e')
         for s in (-1, 1): g.add(ball((s * w * .44, -.07, z + .10), (.04, .04, .06), 10), '#f2eee4'); 
     g.add(tube([(0, -.05, 3.9), (.0, -.45, 4.12), (0, -.72, 4.10)], .022, 6), '#5c6a70'); g.add(lathe([(.02, 4.14), (.05, 4.12), (.17, 4.03), (.18, 4.01), (.02, 4.05)], 16, c=(0, -.74, 0)), '#4f7f74'); g.add(ball((0, -.74, 4.01), .055, 10), '#fff0b8')
-    g.add(tube([(0, 0, .95), (0, 0, 1.55)], .101, 12, False), lambda P: mix(lin('#e8b32c'), lin('#2f2a26'), (np.sin(P[:, 2] * 21) > 0).astype(float))); obj('pole', g, sharp=50)
+    g.add(tube([(0, 0, z) for z in np.linspace(.95, 1.55, 37)], .103, 20, False), lambda P: mix(lin('#e8b32c'), lin('#2f2a26'), (np.sin(P[:, 2] * 32 + np.arctan2(P[:, 1], P[:, 0])) > 0).astype(float))); obj('pole', g, sharp=50)
 
 def bench():
     reset(); g = Geo(); [g.add(box((0, y, .42), (1.35, .13, .05)), WOOD, .12) for y in (-.15, 0, .15)]; [g.add(box((x, 0, .20), (.09, .38, .40)), '#a59c8e') for x in (-.5, .5)]; obj('bench', g, sharp=30)

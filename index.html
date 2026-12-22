@@ -19,9 +19,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfe3ee;color:#4a3226;
 #talk i{position:absolute;right:18px;bottom:8px;font-style:normal;font-size:15px;color:#9a6b4a}
 #hint{position:absolute;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);padding:8px 20px;font-size:clamp(16px,2.1vw,20px);opacity:0;transition:.25s;white-space:nowrap;max-width:calc(100% - 24px)}
 #hint.on{opacity:1}
-#meter{position:absolute;left:0;top:0;display:flex;gap:6px;opacity:0;transition:opacity .2s;padding:6px 12px;margin:-64px 0 0 -58px}
+#meter{position:absolute;left:0;top:0;display:flex;gap:6px;opacity:0;transition:opacity .2s;padding:6px 12px;margin:-58px 0 0 -50px}
 #meter.on{opacity:1}
-#meter span{width:26px;height:26px;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);border:3px solid #6b4630;background:#fff8e8;overflow:hidden;position:relative}
+#meter span{width:22px;height:22px;border-radius:50% 50% 50% 6px;transform:rotate(-45deg);border:2px solid #6b4630cc;background:#fff8e8e6;overflow:hidden;position:relative}
 #meter span::after{content:"";position:absolute;inset:0;background:#e8765a;transform:scale(var(--v,0));border-radius:50%}
 #title,#end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:opacity .7s}
 #title h1{font-weight:400;font-size:clamp(58px,13vw,132px);margin:0;letter-spacing:.06em;color:#fffaf0;text-shadow:0 0 1px #6b4630,3px 0 #6b4630,-3px 0 #6b4630,0 3px #6b4630,0 -3px #6b4630,2px 2px #6b4630,-2px -2px #6b4630,2px -2px #6b4630,-2px 2px #6b4630,0 9px 18px #3a4a6a66}
@@ -37,7 +37,7 @@ button:focus-visible{outline:4px solid #2f7fd0;outline-offset:3px}
 #end .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 .hide{opacity:0!important;pointer-events:none!important}
 .hide *{pointer-events:none!important}
-.pad{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:3px solid #fff8e8dd;background:#4a32264d;color:#fff8e8;display:none;align-items:center;justify-content:center;font-size:20px;text-shadow:0 1px 3px #0008}
+.pad{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:3px solid #fff8e8;background:#4a322699;box-shadow:0 0 0 2px #4a322688;color:#fff8e8;display:none;align-items:center;justify-content:center;font-size:20px;text-shadow:0 1px 3px #0008}
 .touch.play .pad{display:flex}
 .pad.down{background:#d9603acc}
 #bA{width:74px;height:74px;right:calc(26px + env(safe-area-inset-right));bottom:calc(104px + env(safe-area-inset-bottom))}

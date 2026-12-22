@@ -136,16 +136,24 @@ def hero():
 def cloth_torso(col, w=1, bottom=0, extra=None):
     def f(body, hipz, hem, neck):
         prof = [(.055, neck + .008), (.10, neck - .03), (.150 * w, neck - .075), (.168 * w, neck - .16), (.178 * w, neck - .27), (.182 * w, hem + .02), (.178 * w, hem)]
-        if callable(col): prof = [(np.interp(u, np.linspace(0, 1, len(prof)), [q[0] for q in prof]), np.interp(u, np.linspace(0, 1, len(prof)), [q[1] for q in prof])) for u in np.linspace(0, 1, 34)]
-        obj('coat', Geo().add(lathe(prof, 96 if callable(col) else 36, 1.1, .88, fn=lambda t, u: .006 * math.sin(t * 8) * u), col), (0, 0, hipz), body, 180, solid=.01)
+        if callable(col): prof = [(np.interp(u, np.linspace(0, 1, len(prof)), [q[0] for q in prof]), np.interp(u, np.linspace(0, 1, len(prof)), [q[1] for q in prof])) for u in np.linspace(0, 1, 62)]
+        obj('coat', Geo().add(lathe(prof, 168 if callable(col) else 36, 1.1, .88, fn=lambda t, u: .006 * math.sin(t * 8) * u), col), (0, 0, hipz), body, 180, solid=.01)
         obj('belly', surf(ell((0, 0, hipz + .04), (.150 * w, .125 * w, .10)), (-.3, -.3, hipz - .1), (.3, .3, hipz + .2), .024, lambda P: np.broadcast_to(lin(extra['pants']), P.shape).copy()), (0, 0, hipz), body, 180, .6)
         if extra.get('fn'): extra['fn'](body, hipz, hem, neck)
     return f
 
 def flowers(P):
-    base = np.broadcast_to(lin('#f3e2c4'), P.shape).copy(); rng = np.random.default_rng(7); C = rng.uniform((-.28, -.24, .5), (.28, .24, 1.05), (240, 3))
-    for i in range(0, 240):
-        d = np.linalg.norm(P - C[i], axis=1); base = mix(base, lin(('#cf4a3c', '#e2795a', '#5f8a4c', '#d99a3a')[i % 4]), sstep(.034, .020, d) * .92)
+    """花布：花真的長在布的表面，五片花瓣＋黃花心，旁邊兩片葉子，間隔排開不重疊"""
+    base = mix(lin('#f3e2c4'), lin('#ead2b0'), .5 + .5 * np.sin(P[:, 2] * 70 + 2 * np.sin(P[:, 0] * 25)))
+    a = np.arctan2(P[:, 1] / .88, P[:, 0]); r = np.hypot(P[:, 0], P[:, 1] / .88); u = a * .172; v = P[:, 2]; W = 2 * math.pi * .172; rng = np.random.default_rng(5); cols = ('#d2402f', '#e8765a', '#c9527a', '#4f7fae')
+    n = 0
+    for row in range(14):
+        for k in range(13):
+            cu = -W / 2 + W * (k + .5 * (row % 2) + rng.uniform(-.12, .12)) / 13; cv = .42 + row * .052 + rng.uniform(-.006, .006); du = (u - cu + W / 2) % W - W / 2; dv = v - cv; d = np.hypot(du, dv); n += 1
+            if d.min() > .05: continue
+            th = np.arctan2(dv, du) + rng.uniform(0, 6); big = (n % 3) != 0; R = .027 if big else .017
+            for s2 in (-1, 1): e = np.hypot((du * .8 + s2 * dv * .6 - R * 1.25) / 1.9, (-s2 * du * .6 + dv * .8)); base = mix(base, lin('#5f8a4c'), sstep(.0085, .0050, e) * .9)
+            base = mix(base, lin(cols[n % 4]), sstep(1.05, .88, d / (R * (.74 + .26 * np.cos(5 * th)))) * .95); base = mix(base, lin('#f2b233'), sstep(.0085, .0055, d) * (1 if big else 0))
     return base
 def curls(head, hc, hr, neck):
     rng = np.random.default_rng(3); a = [ell(hc + [0, .03, .045], hr * 1.05)]
