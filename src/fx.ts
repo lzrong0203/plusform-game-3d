@@ -4,7 +4,7 @@ import { windU, WIND, gustAt } from './wind';
 import { lightU, paint } from './paint';
 const R = Math.random;
 export class Fx {
-  group = new THREE.Group(); streak: THREE.Mesh; rain: THREE.Mesh; leaves: THREE.InstancedMesh; lp: { p: THREE.Vector3; v: THREE.Vector3; r: THREE.Euler; s: number; w: number }[] = []; puffs: THREE.InstancedMesh; pp: { p: THREE.Vector3; v: THREE.Vector3; a: number; s: number }[] = []; pi = 0;
+  eye = new THREE.Vector3(0, 90, 0); tgt = new THREE.Vector3(); group = new THREE.Group(); streak: THREE.Mesh; rain: THREE.Mesh; leaves: THREE.InstancedMesh; lp: { p: THREE.Vector3; v: THREE.Vector3; r: THREE.Euler; s: number; w: number }[] = []; puffs: THREE.InstancedMesh; pp: { p: THREE.Vector3; v: THREE.Vector3; a: number; s: number }[] = []; pi = 0;
   u = { uC: { value: new THREE.Vector3() }, uRain: { value: 0 }, uG: { value: 0 } };
   constructor(leafTex: THREE.Texture) {
     // 風線：很長的筆觸，順著風繞一個小圈
@@ -22,10 +22,12 @@ export class Fx {
     this.puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), paint({ color: '#efe4d2', line: 0.2, brush: 0.1 }), 40); for (let i = 0; i < 40; i++) this.pp.push({ p: new THREE.Vector3(0, -50, 0), v: new THREE.Vector3(), a: 9, s: 0.1 }); this.puffs.frustumCulled = false; this.group.add(this.puffs); void leafTex;
   }
   puff(p: THREE.Vector3, n = 4, s = 0.09, up = 0.6) { for (let i = 0; i < n; i++) { const q = this.pp[this.pi++ % 40]; q.p.copy(p).add(new THREE.Vector3((R() - 0.5) * 0.2, 0.04, (R() - 0.5) * 0.2)); q.v.set((R() - 0.5) * 1.2, up * (0.5 + R()), (R() - 0.5) * 1.2); q.a = 0; q.s = s * (0.6 + R() * 0.8); } }
+  /** 飛葉太靠近鏡頭、或正好擋在鏡頭跟主角中間就縮到不見：不要遮到臉 */
+  clear(p: THREE.Vector3) { const e = this.eye, dx = this.tgt.x - e.x, dy = this.tgt.y - e.y, dz = this.tgt.z - e.z, D = Math.hypot(dx, dy, dz) || 1, x = p.x - e.x, y = p.y - e.y, z = p.z - e.z, s = (x * dx + y * dy + z * dz) / D, off = Math.sqrt(Math.max(0, x * x + y * y + z * z - s * s)), sm = THREE.MathUtils.smoothstep; return sm(Math.hypot(x, y, z), 2.4, 4.6) * (s < D + 0.1 ? sm(off, 0.4, 0.8) : 1); }
   update(dt: number, t: number, c: THREE.Vector3, gust: number, calm: boolean, ground: (x: number, z: number) => number) {
     this.u.uC.value.copy(c); this.u.uG.value = calm ? 0 : gust; this.streak.visible = this.u.uG.value > 0.02; this.rain.visible = this.u.uRain.value > 0.01; const M = new THREE.Matrix4(), q = new THREE.Quaternion(), S = new THREE.Vector3();
     this.lp.forEach((l, i) => { const g = calm ? 0 : gustAt(l.p.x, l.p.z, t), w = 0.5 + g * 9; l.v.x += (WIND.x * w - l.v.x) * dt * 2.4; l.v.z += (WIND.y * w + Math.sin(t * 1.7 + l.w) * 0.5 - l.v.z) * dt * 2.4; l.v.y += ((g * 1.6 * Math.sin(t * 3 + l.w * 2) - 0.75) - l.v.y) * dt * 2; const gy = ground(l.p.x, l.p.z) + 0.04; if (l.p.y <= gy && g < 0.2) { l.v.multiplyScalar(0.02); l.p.y = gy; } else if (l.p.y < gy) { l.p.y = gy; l.v.y = 1.4 + R(); } l.p.addScaledVector(l.v, dt);
-      if (l.p.x < c.x - 13) l.p.x += 26; if (l.p.x > c.x + 13) l.p.x -= 26; if (l.p.z < c.z - 11) l.p.z += 18; if (l.p.z > c.z + 4) l.p.z -= 15; if (l.p.y > 7) l.p.y = 1; const sp = l.v.length(); l.r.x += dt * sp * 1.3; l.r.y += dt * sp * 0.9; if (sp < 0.1) l.r.x += (Math.PI / 2 - (l.r.x % Math.PI)) * dt; M.compose(l.p, q.setFromEuler(l.r), S.setScalar(l.s)); this.leaves.setMatrixAt(i, M); }); this.leaves.instanceMatrix.needsUpdate = true;
+      if (l.p.x < c.x - 13) l.p.x += 26; if (l.p.x > c.x + 13) l.p.x -= 26; if (l.p.z < c.z - 11) l.p.z += 18; if (l.p.z > c.z + 4) l.p.z -= 15; if (l.p.y > 7) l.p.y = 1; const sp = l.v.length(); l.r.x += dt * sp * 1.3; l.r.y += dt * sp * 0.9; if (sp < 0.1) l.r.x += (Math.PI / 2 - (l.r.x % Math.PI)) * dt; M.compose(l.p, q.setFromEuler(l.r), S.setScalar(l.s * this.clear(l.p))); this.leaves.setMatrixAt(i, M); }); this.leaves.instanceMatrix.needsUpdate = true;
     this.pp.forEach((p, i) => { p.a += dt * 1.9; p.v.multiplyScalar(1 - dt * 2.5); p.p.addScaledVector(p.v, dt); const s = p.a < 1 ? p.s * Math.sin(Math.min(1, p.a * 1.15 + 0.15) * Math.PI) * 1.5 : 0; M.compose(p.p, q.identity(), S.setScalar(Math.max(1e-4, s))); this.puffs.setMatrixAt(i, M); }); this.puffs.instanceMatrix.needsUpdate = true;
   }
 }

@@ -43,6 +43,11 @@ def umbrella():
         for k in range(5): th = 2 * math.pi * k / 5; g.add(ball(q + (t * math.cos(th) + b * math.sin(th)) * .021 + nrm * .010, (.0155, .0155, .005), 8, np.stack([t, b, nrm], 1)), '#fff3dc')
         g.add(ball(q + nrm * .013, (.010, .010, .005), 6, np.stack([t, b, nrm], 1)), '#f2b233')
     obj('blossom', g, (0, 0, 0), can, 180)
+    fu = empty('furled', (0, 0, 0), root); g = Geo(); pl = lambda t, u: np.abs(np.sin(t * 4 + u * 2.4))                       # 收傘：另外做一個完整的捲起來的樣子（傘面直接壓扁會像梳子）
+    pr = [(.004, .305), (.018, .285), (.032, .220), (.046, .120), (.060, .0), (.073, -.14), (.084, -.28), (.092, -.40), (.094, -.46), (.084, -.500), (.050, -.518), (.018, -.505)]; uu = np.linspace(0, 11, 45); pr2 = [(np.interp(q, range(12), [a for a, _ in pr]), np.interp(q, range(12), [b for _, b in pr])) for q in uu]
+    g.add(lathe(pr2, 72, fn=lambda t, u: .010 * pl(t, u) * min(1, u * 5) * min(1, (1 - u) * 8)), lambda P: mix(lin('#b52c18'), lin('#e8502a'), sstep(.05, .75, pl(np.arctan2(P[:, 1], P[:, 0]), np.interp(-P[:, 2], [-b for _, b in pr2[:-4]], np.linspace(0, 1, 45)[:-4])))))
+    g.add(tube([(.094 * math.cos(t), .094 * math.sin(t), -.235) for t in np.linspace(0, 2 * math.pi, 41)], .0105, 8, False), '#fff0d2'); g.add(ball((0, -.105, -.235), (.018, .011, .018), 12), '#f2b233')
+    o = obj('furledcloth', g, (0, 0, 0), fu, 180, solid=.008, paint=.06); o['aomin'] = .94      # 建模時被撐開的傘面罩住，陰影不能照算
     g = Geo()
     for i in range(N): a = 2 * math.pi * i / N; d = np.array([math.cos(a), math.sin(a), 0]); g.add(tube([d * R0 * u + [0, 0, prof(u) - .012] for u in (.03, .35, .7, 1.0)], .0065, 5), '#c08a48'); g.add(tube([np.array([0, 0, -.06]) + d * .03, d * R0 * .52 + [0, 0, prof(.52) - .016]], .005, 5), '#d8a660')
     obj('ribs', g, (0, 0, 0), can, 180)

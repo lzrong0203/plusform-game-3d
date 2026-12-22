@@ -82,7 +82,8 @@ export function paint(o: PaintOpt) {
         #endif
         ${o.extraFrag ?? ''}`)
       .replace('#include <opaque_fragment>', /* glsl */`
-        ${flex || kind === 'ground' ? 'for(int i=0;i<4;i++){ vec4 q=uPush[i]; if(q.w>.05) gAO*=mix(.34,1.,smoothstep(q.z*.12,q.z*.62,length(vWP.xz-q.xy))); }' : ''}
+        ${flex || kind === 'ground' ? 'for(int i=0;i<4;i++){ vec4 q=uPush[i]; if(q.w>.05) gAO*=mix(.26,1.,smoothstep(q.z*.10,q.z*.62,length(vWP.xz-q.xy))); }' : ''}
+        ${kind === 'ground' ? 'for(int i=0;i<2;i++) gAO*=mix(.26,1.,smoothstep(.07,.44,length(vWP.xz-uFeet[i].xy)));' : ''}
         vec3 wn=normalize(vWN); vec3 bw=abs(wn); bw/=bw.x+bw.y+bw.z;
         vec2 bs=vec2(uBrushScale);
         vec3 br=texture2D(uBrush,vWP.zy*bs).rgb*bw.x+texture2D(uBrush,vWP.xz*bs).rgb*bw.y+texture2D(uBrush,vWP.xy*bs).rgb*bw.z;

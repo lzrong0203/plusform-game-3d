@@ -2,9 +2,9 @@
 from kit import *
 def tri(P, x): return np.abs((x % 1) - .5) * 2
 def cat():
-    reset(); PARTS.clear(); root = empty('root'); O, O2, D, W = lin('#f7a548'), lin('#ffc67c'), lin('#cc6a28'), lin('#fff3e0'); bz = .215; body = empty('body', (0, 0, bz), root); DK = '#2a1510'
+    reset(); PARTS.clear(); root = empty('root'); O, O2, D, W = lin('#f7a548'), lin('#ffc67c'), lin('#d57631'), lin('#fff3e0'); bz = .215; body = empty('body', (0, 0, bz), root); DK = '#2a1510'
     soft = lambda c, P: c * (1 + .035 * np.sin(P[:, 2] * 160 + 4 * np.sin(P[:, 0] * 60)) * np.sin(P[:, 1] * 130))[:, None]
-    def stripe(c, m): return mix(c, D, np.clip(m, 0, 1) * .90)
+    def stripe(c, m): return mix(c, D, np.clip(m, 0, 1) * .80)
     # 身體
     f = uni(.09, ell((0, .110, bz), (.166, .160, .128)), ell((0, -.065, bz), (.156, .150, .128)), ell((0, -.165, bz + .040), (.105, .080, .085)))
     def bc(P):
@@ -15,7 +15,7 @@ def cat():
     obj('chest', surf(uni(.010, *ch), (-.15, -.27, .10), (.15, -.12, .32), .0095, lambda P: soft(np.broadcast_to(W, P.shape), P)), (0, 0, bz), body, 180, .8, 1, .02)
     # 頭
     hp = np.array([0, -.150, .285]); head = empty('head', hp, body); hc = np.array([0, -.225, .405])
-    F = uni(.06, ell(hc + [0, 0, .010], (.182, .158, .132)), ell(hc + [0, -.004, -.036], (.198, .150, .092))); base = F; F = uni(.020, F, *[ell(hc + [s * x, .030, z], (.034, .050, .028), rot(0, s * r, 0)) for s in (-1, 1) for x, z, r in ((.180, -.022, 10), (.172, -.066, 30))]); F = uni(.022, F, *[ell(hc + [s * .028, -.142, -.040], (.040, .036, .030)) for s in (-1, 1)], ell(hc + [0, -.128, -.082], (.040, .036, .026))); K = Face(F, hc, .08, .30, .165)
+    F = uni(.06, ell(hc + [0, 0, .010], (.182, .158, .132)), ell(hc + [0, -.004, -.036], (.210, .155, .095))); base = F; F = uni(.055, F, *[ell(hc + [s * x, .024, z], (.046, .060, .037), rot(0, s * r, 0)) for s in (-1, 1) for x, z, r in ((.170, -.030, 10), (.160, -.066, 30))]); F = uni(.022, F, *[ell(hc + [s * .028, -.142, -.040], (.040, .036, .030)) for s in (-1, 1)], ell(hc + [0, -.128, -.082], (.040, .036, .026))); K = Face(F, hc, .08, .30, .165)
     def fc(P):
         q = P - hc; c = mix(O, O2, sstep(.02, -.05, q[:, 2]) * .6); ax, up = np.abs(q[:, 0]), q[:, 2]
         for x0, z0, wd, L in ((0, .098, .0165, .044), (.050, .094, .0150, .036)): t = (up - z0) / L; c = stripe(c, sstep(1.12, .80, np.abs(ax - x0 - .010 * t) / (wd * np.sqrt(np.clip(1 - t * t, 1e-4, 1)))) * (np.abs(t) < 1) * (q[:, 1] < .06))
@@ -49,11 +49,13 @@ def cat():
     g.add(nets(rbox(b + [0, -.010, 0], (.0170, .0145, .0190), .011), b - .045, b + .045, .0065), '#2fa39c'); obj('bow', g, (0, 0, bz), body, 180, paint=.0)
     # 腿：短短的，白襪子
     for n, x, y in (('FR', -.078, -.130), ('FL', .078, -.130), ('BR', -.100, .165), ('BL', .100, .165)):
-        t = np.array([x, y, bz - .035]); hd = n[0] == 'B'; f = uni(.03, cap(t, (x, y, .062), .072 if hd else .062, .054), ell((x, y - .022, .040), (.060, .068, .040))); f = uni(.008, f, *[ell((x + d, y - .074 + abs(d) * .35, .032), (.0220, .024, .027)) for d in (-.036, 0, .036)])
+        t = np.array([x, y, bz - .035]); hd = n[0] == 'B'; f = uni(.03, cap(t, (x, y, .062), .072 if hd else .062, .054), ell((x, y - .024, .042), (.069, .076, .043))); f = uni(.008, f, *[ell((x + d, y - .074 + abs(d) * .35, .032), (.0250, .027, .029)) for d in (-.041, 0, .041)])
         def lc(P): z = P[:, 2] + .004 * np.sin(np.arctan2(P[:, 1] - y, P[:, 0] - x) * 5); c = mix(O2, O, sstep(.09, .17, z)); c = stripe(c, sstep(.014, .009, np.abs(z - .142)) * (np.abs(P[:, 0]) > abs(x) - .01)); return soft(mix(c, W, sstep(.106, .092, z)), P)
         obj('leg' + n, surf(f, (x - .10, y - .13, -.004), (x + .10, y + .10, bz + .055), .0115, lc), t, body, 180, .75, 1, .02)
     par = body; p0 = np.array([0, .232, .275]); L = .062                                                          # 尾巴：粗粗一條，環紋、奶油色尾端
     for i in range(6):
-        p1 = p0 + [0, L, .006]; r0, r1 = .0500 + .0022 * i, .0522 + .0022 * i; r1 = .0560 if i == 5 else r1
+        p1 = p0 + [0, L, .006]; r0, r1 = .0600 + .0030 * i, .0630 + .0030 * i; r1 = .0740 if i == 5 else r1
         def tc(P, i=i, p0=p0): u = i + (P[:, 1] - p0[1]) / L; c = stripe(np.broadcast_to(O, P.shape), sstep(.10, .22, np.sin((u - .15) * math.pi / 1.0) * .5)); return soft(mix(c, W, sstep(4.75, 5.05, u + .10 * np.sin(np.arctan2(P[:, 0], P[:, 2] - p0[2]) * 5))), P)
-        e = empty(f'tail{i}', p0, par); obj(f'tailm{i}', surf(cap(p0, p1, r0, r1), p0 - .085, p1 + .085, .0125, tc), p0, e, 180, .75, 0, .02); par = e; p0 = p1
+        e = empty(f'tail{i}', p0, par); obj(f'tailm{i}', surf(cap(p0, p1, r0, r1), p0 - .105, p1 + .105, .0125, tc), p0, e, 180, .75, 0, .02); par = e; p0 = p1
+    iy, iz = lambda y: np.interp(y, [-1, -.05, .23, 1.5], [-1, -.05, .192, 1.462]), lambda z: np.interp(z, [-1, .055, .140, 1.5], [-1, .055, .118, 1.478])     # 身體短一點、腿短一點，頭放大：幼貓的比例
+    warp(lambda P: np.stack([P[:, 0] * (1 + .06 * sstep(.05, .14, P[:, 2]) * sstep(-.12, .02, P[:, 1])), iy(P[:, 1]), iz(P[:, 2])], 1)); grow('head', 1.12); grow('bow', 1.15)

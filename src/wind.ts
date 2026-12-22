@@ -13,6 +13,7 @@ export const windU = {
   uGust: { value: new THREE.Vector4(-99, 1, 0, 0) },              // 開始時間、長度、強度、參考點沿風向的距離
   uShelter: { value: new THREE.Vector4(0, 0, 0, 0) },             // 傘的位置 x、z、撐開多少、陸地高度（沒用）
   uShow: { value: 0 },                                            // 地上畫出傘擋得到的範圍
+  uFeet: { value: [0, 1].map(() => new THREE.Vector4(0, -99, 0, 0)) },          // 阿嬤、阿伯腳下的影子：x、z
   uPush: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) }, // 走過會撥開草的人：x、z、半徑
 };
 
@@ -32,7 +33,7 @@ export function shelterAt(x: number, z: number) {
 }
 
 export const windGLSL = /* glsl */`
-uniform float uTime, uBreeze; uniform vec2 uWind; uniform vec4 uGust, uShelter; uniform vec4 uPush[4];
+uniform float uTime, uBreeze; uniform vec2 uWind; uniform vec4 uGust, uShelter; uniform vec4 uPush[4]; uniform vec4 uFeet[2];
 float shelterAt(vec2 p){ vec2 v=p-uShelter.xy; float al=dot(v,uWind), ac=abs(v.x*uWind.y-v.y*uWind.x);
   return uShelter.z*smoothstep(-.35,.25,al)*(1.-smoothstep(3.2,5.2,al))*(1.-smoothstep(.75,1.35+.12*max(al,0.),ac)); }
 float gustAt(vec2 p){ float d=dot(p,uWind)-uGust.w, q=uTime-uGust.x-d/${FRONT.toFixed(1)};

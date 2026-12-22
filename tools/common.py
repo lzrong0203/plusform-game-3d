@@ -196,6 +196,15 @@ def finish(path, ao_dist=.35, rays=28, ground=True, ao_min=.25, extra=None):
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_vertex_color='ACTIVE', export_yup=True, export_apply=False, export_animations=False, export_texcoords=False, export_materials='EXPORT', export_extras=False)
     print('EXPORTED', path, 'parts', len(PARTS), 'tris', tris)
 
+def grow(name, k):
+    """某個關節以下整組等比例放大（頭、領結）：以那個關節為中心，子物件的關節也跟著移"""
+    r = next(o for o in bpy.data.objects if o.name.split('.')[0] == name); a = np.array(r['pivot'], float); sub_ = [r]
+    for o in sub_: sub_ += list(o.children)
+    new = {o.name: a + (np.array(o['pivot'], float) - a) * k for o in sub_}
+    for o in sub_:
+        if o.type == 'MESH': V = np.array([v.co for v in o.data.vertices]) * k; o.data.vertices.foreach_set('co', V.ravel()); o.data.update()
+        if 'ball' in o: b = list(o['ball']); o['ball'] = [b[0] * k, b[1] * k, b[2] * k, b[3], b[4] * k]
+    for o in sub_: q = new[o.name]; o['pivot'] = list(map(float, q)); o.location = Vector(q) - Vector(o.parent['pivot'] if o.parent else (0, 0, 0))
 def warp(fn):
     """整隻一起變形（改頭身比例）：fn(整體座標 Nx3) -> 新座標。關節位置跟著走"""
     obs = [o for o in bpy.data.objects if 'pivot' in o]; new = {}

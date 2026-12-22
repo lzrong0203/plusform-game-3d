@@ -9,7 +9,7 @@ const loader = new GLTFLoader();
 export const charMat = () => paint({ vertexColors: true, ao: true, kind: 'char', brush: 0.34, brushScale: 1.7, line: 1 });
 export const faceMat = () => paint({ vertexColors: true, kind: 'char', face: true, brush: 0, line: 0.5 });
 export const propMat = () => paint({ vertexColors: true, ao: true, brush: 0.2, brushScale: 0.5, line: 0.9 });
-const FACE = /^(eyes|brow|mouth)/, KEEP = /^(leg|arm|foot|crown|eyes|tail|canopy|brow|mouth|coat$|hair[LRB]$|ahoge|ear)/;
+const FACE = /^(eyes|brow|mouth)/, KEEP = /^(leg|arm|foot|crown|eyes|tail|canopy|furled|brow|mouth|coat$|hair[LRB]$|ahoge|ear)/;
 let fm: THREE.Material | null = null;
 
 export interface Rig { root: THREE.Group; n: Record<string, THREE.Object3D>; blink: number; phase: number; lean: THREE.Vector2; look: Look }
@@ -70,7 +70,7 @@ export function beast(r: Rig, dt: number, t: number, o: { fear?: number; walk?: 
 /** 傘：open 0 收著（傘尖朝下提在手邊）→ 1 撐在頭上 */
 const hand = new THREE.Vector3(), tip = new THREE.Vector3(), eul = new THREE.Euler();
 export function umbrella(r: Rig, holder: Rig, open: number, t: number, wind: number, face: { x: number; y: number }) {   // face：風從哪裡來（人的座標），傘往那邊斜
-  const n = r.n, o = ss(0.25, 1, open), pop = open < 1 ? 1 + 0.10 * Math.sin(Math.min(1, open) * Math.PI) : 1, k = L(2.7, 1, o), c = n.canopy; if (c) { c.scale.set(L(0.12, 1, o) * pop, k, L(0.12, 1, o) * pop); c.position.y = 0.30 - 0.30 * k; }
+  const n = r.n, o = ss(0.25, 1, open), pop = open < 1 ? 1 + 0.10 * Math.sin(Math.min(1, open) * Math.PI) : 1, k = L(2.7, 1, o), c = n.canopy; if (n.furled) n.furled.visible = o < 0.04; if (c) { c.visible = !n.furled || o >= 0.04; c.scale.set(L(0.12, 1, o) * pop, k, L(0.12, 1, o) * pop); c.position.y = 0.30 - 0.30 * k; }
   // 傘柄真的握在右手裡：先算手在哪，再把傘柄接上去
   const u = ss(0, 0.45, open), h = holder.n, fore = h.foreR; hand.set(-0.018, -0.177, 0.022); if (fore) { holder.root.updateMatrixWorld(true); fore.localToWorld(hand); holder.root.worldToLocal(hand); }
   const th = 0.16 + 0.46 * Math.min(1, wind) + 0.03 * Math.sin(t * 9) * wind, rx = face.y * th, rz = -face.x * th, up = 0.60; tip.set(0, up, 0).applyEuler(eul.set(rx, 0, rz)); r.root.position.set(L(hand.x, hand.x + tip.x, u), L(hand.y - 0.343, hand.y + tip.y, u), L(hand.z - 0.055, hand.z + tip.z, u)); r.root.rotation.set(L(Math.PI + 0.16, rx, u), 0, L(0.05, rz, u)); r.root.scale.setScalar(L(0.58, 1, u));
