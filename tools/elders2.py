@@ -2,12 +2,19 @@
 from kit import *
 from girl2 import FACE as GF, blob
 from elders import flowers
+def curls(g, items, c, A, B, H, seed=1, turns=.80):
+    """一球一球的大捲：每顆是胖胖的管子繞一圈多、往外收。items：[(位置, 半徑)]"""
+    rg = np.random.default_rng(seed)
+    for p, r in items:
+        p = np.array(p, float); N = p - c; N /= np.linalg.norm(N); e1 = np.cross(N, [0, 0, 1.]); e1 = e1 / np.linalg.norm(e1) if np.linalg.norm(e1) > .1 else np.array([1., 0, 0]); e2 = np.cross(N, e1); a0 = rg.uniform(0, 6.28); d = rg.choice([-1, 1]); n = 26; u = np.linspace(0, 1, n); an = a0 + d * u * turns * 2 * math.pi; R = r * (.66 - .52 * u)
+        P = [p + (e1 * math.cos(a) + e2 * math.sin(a)) * q + N * r * (.02 + .50 * v) for a, q, v in zip(an, R, u)]; tb = r * (.60 - .10 * u) * np.sqrt(np.clip(1 - (2 * np.clip(u, 0, .5) - .0 - 1) ** 6 * .6, .05, 1)); tone = rg.uniform(.96, 1.05)
+        g.add(ball(p - N * r * .10, (r * .98,) * 3, 14), A * tone); g.add(tube(P, tb, 14), lambda V, p=p, N=N, r=r, tone=tone: mix(mix(A, B, sstep(-.30, .45, ((V - p) @ N) / r)), H, sstep(.55, 1.05, ((V - p) @ N) / r) * .75) * tone); g.add(ball(P[-1], (tb[-1],) * 3, 12), mix(B, H, .7) * tone)
 class Person:
-    def __init__(s, HIP, NECK, k, chin, skin, blush):
+    def __init__(s, HIP, NECK, k, chin, skin, blush, bald=False):
         s.HIP, s.NK, s.k, s.chin, s.skin, s.blush = HIP, NECK, k, chin, skin, blush; reset(); PARTS.clear(); s.root = empty('root'); s.body = empty('body', (0, 0, HIP), s.root); s.h = empty('head', (0, 0, NECK), s.body)
-        s.F = lambda P: GF((P - [0, 0, chin]) / k + [0, 0, .764]) * k; s.K = Face(s.F, s.T((0, -.020, .955)), .10 * k, .36 * k, .205 * k)
+        G_ = uni(.05, GF, ell((0, .004, 1.060), (.228, .214, .182))) if bald else GF; s.F = lambda P: G_((P - [0, 0, chin]) / k + [0, 0, .764]) * k; s.K = Face(s.F, s.T((0, -.020, .955)), .10 * k, .36 * k, .205 * k)
     def T(s, p): return (np.array(p, float) - [0, 0, .764]) * s.k + [0, 0, s.chin]
-    def head(s, brow, brow_th, ear=1., nose=1., iris='#5b3626', brow_dy=0.):
+    def head(s, brow, brow_th, ear=1., nose=1., iris='#a3643a', brow_dy=0.):
         k, T, K, h, NK, pv = s.k, s.T, s.K, s.h, s.NK, (0, 0, s.NK); no = K.on(0, -7.5); E = ear * k
         ears = [ell(T((q * .238, .0, .890)), np.array((.040, .030, .058)) * E, rot(0, q * 14, q * -26)) for q in (-1, 1)]; inner = [ell(T((q * .238, .0, .890)) + np.array([q * .020, -.030, -.002]) * E, np.array((.020, .020, .036)) * E, rot(0, q * 14, q * -26)) for q in (-1, 1)]
         f = uni(.012, uni(.022, s.F, *ears), ell(no + [0, .002, 0], np.array((.0200, .0175, .0160)) * k * nose)); f = sub(f, uni(.004, *inner), .010); f = uni(.03, f, cap((0, .010, NK - .06), (0, .005, NK + .05), .056)); bl = [K.on(q * 43, -21) for q in (-1, 1)]
@@ -17,7 +24,7 @@ class Person:
             c = mix(c, s.blush, .60 * np.exp(-(np.linalg.norm(P - no, axis=1) / (.024 * k)) ** 2)); return mix(c, s.blush, .45 * sstep(.232 * k, .262 * k, np.abs(P[:, 0])))
         c = T((0, -.02, 1.0)); o = obj('skull', surf(f, c - [.28, .25, .33], c + [.28, .23, .28], .0118, col), pv, h, 180, .8, 1, .012); o['aomin'] = .82; o['ball'] = [0., -.005, float(T((0, 0, .945))[2]) - NK, .70, .235 * k]
         fl = lambda n, g, q=pv: flat(obj(n, g, q, h, 180, paint=0)); ez = K.on(32, 2)[2]; a = np.linspace(-1, 1, 19); DK = '#2a1510'
-        g = Geo(); [K.eye(g, q, 31.0, .5, .0350 * k, .0430 * k, .0305 * k, iris, '#24120c', False, 0, (.80, 1.14), False, .92, 1.0, .0, .95, 1.34, .08) for q in (-1, 1)]; fl('eyes', g, (0, 0, ez))
+        g = Geo(); [K.eye(g, q, 31.0, .5, .0385 * k, .0440 * k, .0285 * k, iris, '#4a2415', False, 0, (.62, .90), False, .92, 1.0, .0, .95, 1.34, .08) for q in (-1, 1)]; fl('eyes', g, (0, 0, ez))
         g = Geo(); [line(g, K.onv(q * (31 + 11 * a), -2.5 + 8.6 * (1 - a * a), .0040), .0066 * k, DK, 8, ta=.35) for q in (-1, 1)]; fl('eyesHappy', g, (0, 0, ez)); g = Geo(); [line(g, K.onv(q * (31 + 11 * a), 1.0 - 5.6 * (1 - a * a), .0040), .0062 * k, DK, 8, ta=.35) for q in (-1, 1)]; fl('eyesShut', g, (0, 0, ez))
         for q, n in ((-1, 'R'), (1, 'L')): g = Geo(); line(g, K.onv(q * (30 + 10.5 * a), 22.5 + brow_dy + 4.4 * (1 - (a + .1) ** 2), .0046 + brow_th * .35), brow_th, brow, 10, ta=.45); fl('brow' + n, g, K.on(q * 30, 25))
         g = Geo(); [line(g, K.onv(q * np.linspace(47, 54, 7), y0 + (y1 - y0) * np.linspace(0, 1, 7), .0010), .0022, s.skin * [.78, .55, .45], ta=.2) for q in (-1, 1) for y0, y1 in ((1, 4), (-3, -4))]; fl('face', g)
@@ -31,15 +38,15 @@ class Person:
 def sole(g, x, top, side): g.add(nets(uni(.03, ell((x, -.062, .020), (.078, .092, .020)), ell((x, .035, .020), (.066, .068, .020))), (x - .10, -.18, -.010), (x + .10, .13, .055), .0110), lambda P: np.where((P[:, 2] > .031)[:, None], lin(top), lin(side)))
 def grandma():
     s = Person(.50, .930, .80, .925, lin('#ffd0ac'), lin('#ff9a7c')); s.head('#a3968f', .0070); HIP, NK, h, body, K, T, k = s.HIP, s.NK, s.h, s.body, s.K, s.T, s.k; g = Geo()
-    for q in (-1, 1): a = np.linspace(0, 2 * math.pi, 37); g.add(tube(K.onv(q * 31 + 17.0 * np.cos(a), .5 + 17.0 * np.sin(a), .020), .0046, 8, False), '#a8813f'); g.add(tube(np.vstack([K.onv([q * 48], [2], .020), K.onv([q * 62], [1], .018), [T((q * .232, .0, .930))]]), .0042, 6), '#a8813f')
+    for q in (-1, 1): a = np.linspace(0, 2 * math.pi, 37); g.add(tube(K.onv(q * 31 + 17.0 * np.cos(a), .5 + 17.0 * np.sin(a), .020), .0037, 8, False), '#a8813f'); g.add(tube(np.vstack([K.onv([q * 48], [2], .020), K.onv([q * 62], [1], .018), [T((q * .232, .0, .930))]]), .0042, 6), '#a8813f')
     g.add(tube(K.onv(np.linspace(-14, 14, 9), 2.0 + 3.0 * np.cos(np.linspace(-1.5, 1.5, 9)), .021), .0044, 6), '#a8813f'); obj('glasses', g, (0, 0, NK), h, 180, paint=.0)
-    HA, HB, HL = lin('#9a8c87'), lin('#d3c6c0'), lin('#f6eee8'); c0 = T((0, .045, 1.000)); RH = np.array([.278, .244, .262]) * k; base = sub(ell(c0, RH * .97), uni(.02, ell(T((0, -.215, .925)), (.205, .17, .185)), rbox(T((0, 0, .60)), (.5, .5, .24), .02)), .02); obj('hairbase', surf(base, c0 - .30, c0 + .30, .016, lambda P: HA * 1.05), (0, 0, NK), h, 180, .6, 1, .03)
+    HA, HB, HL = lin('#857a7a'), lin('#b9adab'), lin('#d9d0cb'); c0 = T((0, .045, 1.000)); RH = np.array([.278, .244, .262]) * k; base = sub(ell(c0, RH * .97), uni(.02, ell(T((0, -.215, .925)), (.205, .17, .185)), rbox(T((0, 0, .60)), (.5, .5, .24), .02)), .02); obj('hairbase', surf(base, c0 - .30, c0 + .30, .016, lambda P: HA * 1.05), (0, 0, NK), h, 180, .6, 1, .03)
     rg = np.random.default_rng(8); it = []
     def sp(phi, th, m): f, t = math.radians(phi), math.radians(th); return c0 + np.array([math.sin(f) * math.cos(t) * RH[0], -math.cos(f) * math.cos(t) * RH[1], math.sin(t) * RH[2]]) * m
-    for th, n, a0, r in ((-36, 5, 100, .074), (-10, 6, 86, .084), (18, 6, 80, .085), (46, 5, 70, .084)):
+    for th, n, a0, r in ((-36, 6, 104, .082), (-6, 7, 92, .092), (24, 7, 86, .092), (52, 5, 76, .092)):
         for i in range(n): it.append((sp(a0 + (360 - 2 * a0) * i / (n - 1) + rg.uniform(-4, 4), th + rg.uniform(-3, 3), .96), r * rg.uniform(.94, 1.10) * np.array([1, 1, .94])))
-    for phi, th, r in ((-62, 24, .058), (-38, 36, .062), (-10, 43, .066), (20, 42, .066), (46, 34, .060), (68, 20, .055)): it.append((sp(phi, th, 1.0), (r * 1.10, r, r * .88)))
-    it += [(sp(-60, 68, .94), (.080, .080, .064)), (sp(60, 68, .94), (.080, .080, .064)), (sp(180, 78, .94), (.085, .085, .064))]; g = puffs(it, c0 - .36, c0 + .36, .0135, HA, HB, HL, k=.012, sw=.0030, seed=4); obj('hair', g, (0, 0, NK), h, 180, paint=.0)
+    for phi, th, r in ((-64, 30, .066), (-36, 45, .070), (-4, 52, .074), (30, 48, .072), (60, 32, .066)): it.append((sp(phi, th, 1.0), (r, r, r)))
+    it += [(sp(-60, 68, .94), (.080, .080, .064)), (sp(60, 68, .94), (.080, .080, .064)), (sp(180, 78, .94), (.085, .085, .064))]; g = Geo(); curls(g, [(p, r[0]) for p, r in it], c0, HA, HB, HL, 4); obj('hair', g, (0, 0, NK), h, 180, paint=.0)
     prof = [(.066, NK - .012), (.104, NK - .030), (.140, NK - .058), (.158, NK - .110), (.166, .760), (.176, .690), (.188, .610), (.196, .540), (.198, .505)]; uu = np.linspace(0, len(prof) - 1, 70); prof2 = [(np.interp(q, range(len(prof)), [a for a, _ in prof]), np.interp(q, range(len(prof)), [b for _, b in prof])) for q in uu]; fn = lambda t, u: .006 * math.sin(t * 5 + 1) * max(0, u - .35)
     fz = lambda U, V, sd=5: mix(flowers(U * .74, V * .74 + .10, sd), lin('#f3dfc4'), .13); wrap = lambda t: ((t + math.pi / 2 + math.pi) % (2 * math.pi) - math.pi)
     g = Geo(); g.add(lathe(prof2, 170, 1.08, .94, fn=fn), lambda P: fz(wrap(np.arctan2(P[:, 1] / .94, P[:, 0])) * .190, P[:, 2])); obj('coat', g, (0, 0, NK - .06), body, 180, solid=.016, paint=.0)
@@ -58,12 +65,12 @@ def toon(NK, z0, z1, dz, wide, big):
     """頭放大、腿縮短、身體寬一點，三個人站在一起才像同一套公仔"""
     warp(lambda P: np.stack([P[:, 0] * (1 + wide * sstep(.12, .35, P[:, 2]) * sstep(NK, NK - .12, P[:, 2])), P[:, 1], np.interp(P[:, 2], [-1, z0, z1, 3], [-1, z0, z1 - dz, 3 - dz])], 1)); grow('head', big)
 def uncle():
-    s = Person(.620, 1.060, .80, 1.050, lin('#f2b98a'), lin('#f08a62')); s.head('#e6ded6', .0200, 1.34, 1.35, brow_dy=3.6); HIP, NK, h, body, K, T, k = s.HIP, s.NK, s.h, s.body, s.K, s.T, s.k
-    HA, HB, HL = lin('#a2978f'), lin('#dcd2ca'), lin('#fbf5ee'); c0 = T((0, .030, .985)); RH = np.array([.232, .216, .240]) * k; it = []; rg = np.random.default_rng(3)
+    s = Person(.620, 1.060, .80, 1.050, lin('#f6c094'), lin('#f58d66'), True); s.head('#e6ded6', .0180, 1.48, 1.35, brow_dy=3.6); HIP, NK, h, body, K, T, k = s.HIP, s.NK, s.h, s.body, s.K, s.T, s.k
+    HA, HB, HL = lin('#a59b95'), lin('#d9d0c8'), lin('#f1ebe3'); c0 = T((0, .030, .985)); RH = np.array([.232, .216, .240]) * k; it = []; rg = np.random.default_rng(3)
     def sp(phi, th, m): f, t = math.radians(phi), math.radians(th); return c0 + np.array([math.sin(f) * math.cos(t) * RH[0], -math.cos(f) * math.cos(t) * RH[1], math.sin(t) * RH[2]]) * m
-    for th, n, a0, r in ((-34, 5, 112, .052), (-8, 6, 98, .064), (20, 6, 90, .064), (42, 5, 104, .052)):
+    for th, n, a0, r in ((-36, 6, 112, .058), (-8, 7, 98, .070), (22, 7, 92, .070), (46, 5, 108, .060)):
         for i in range(n): it.append((sp(a0 + (360 - 2 * a0) * i / (n - 1) + rg.uniform(-4, 4), th + rg.uniform(-3, 3), 1.04), r * rg.uniform(.94, 1.12) * np.array([1, 1, .94])))
-    g = puffs(it, c0 - .30, c0 + .30, .0120, HA, HB, HL, k=.010, sw=.0026, seed=2); obj('hair', g, (0, 0, NK), h, 180, paint=.0)
+    g = Geo(); curls(g, [(p, r[0]) for p, r in it], c0, HA, HB, HL, 2); obj('hair', g, (0, 0, NK), h, 180, paint=.0)
     TB = uni(.05, ell((0, .004, .905), (.158, .120, .150)), ell((0, -.046, .745), (.188, .182, .146)), ell((0, 0, .630), (.165, .135, .090)), *[ell((q * .146, .004, .960), (.062, .062, .058)) for q in (-1, 1)]); TB = uni(.03, TB, cap((0, .012, .98), (0, .010, NK + .01), .062)); blob('torso', TB, (-.26, -.28, .52), (.25, .19, 1.09), .0150, lambda P: np.broadcast_to(s.skin, P.shape), (0, 0, HIP), body, .7)
     TS = disp(uni(.03, TB, ell((0, -.016, .655), (.188, .166, .060))), lambda P: -.0150); TS = sub(TS, ell((0, -.130, 1.050), (.086, .120, .120)), .008); TS = sub(TS, ell((0, .115, 1.075), (.080, .080, .085)), .008); TS = sub(TS, uni(0, *[ell((q * .232, 0, .985), (.082, .160, .120)) for q in (-1, 1)]), .008); TS = sub(TS, rbox((0, 0, .50), (.4, .4, .112), .01), .010); obj('tank', surf(TS, (-.26, -.28, .58), (.25, .20, 1.10), .0105, lambda P: mix(lin('#fff8ec'), lin('#ead9c0'), sstep(.80, .62, P[:, 2]) * .5)), (0, 0, HIP), body, 180, .8, 1, .012)
     g = Geo(); x0 = -.118; P_ = crv([(x0 + .004, -.234, .770), (x0, -.226, .860), (x0 - .002, -.158, .975), (x0 - .004, -.040, 1.040), (x0 - .004, .060, 1.022), (x0, .135, .950), (x0 + .004, .150, .860)], 40); V = np.array([p + [x * .050, .010 * math.sin(x * 5 + i * .12), -.012 * x * x] for i, p in enumerate(P_) for x in np.linspace(-1, 1, 9)]); g.add((V, [(i * 9 + j, (i + 1) * 9 + j, (i + 1) * 9 + j + 1, i * 9 + j + 1) for i in range(39) for j in range(8)]), lambda Q: mix(lin('#fffaf0'), lin('#3d6cc2'), sstep(.0105, .008, np.abs(Q[:, 2] - .802)) + sstep(.0105, .008, np.abs(Q[:, 2] - .834)))); obj('towel', g, (0, 0, HIP), body, 180, solid=.028, paint=.0)

@@ -6,7 +6,7 @@ import { paint } from './paint';
 import { smooth as ss } from './wind';
 
 const loader = new GLTFLoader();
-export const charMat = () => paint({ vertexColors: true, ao: true, kind: 'char', brush: 0.34, brushScale: 1.7, line: 1 });
+export const charMat = () => paint({ vertexColors: true, ao: true, kind: 'char', brush: 0.10, brushScale: 1.7, line: 0.32 });
 export const faceMat = () => paint({ vertexColors: true, kind: 'char', face: true, brush: 0, line: 0.5 });
 export const propMat = () => paint({ vertexColors: true, ao: true, brush: 0.2, brushScale: 0.5, line: 0.9 });
 const FACE = /^(eyes|brow|mouth)/, KEEP = /^(leg|arm|foot|crown|eyes|tail|canopy|furled|brow|mouth|coat$|hair[LRB]$|ahoge|ear)/;

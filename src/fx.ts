@@ -45,9 +45,9 @@ export class Fx {
 }
 /** 風吹仔的尾巴：一條會拖在後面的布帶 */
 export class Tail {
-  pts: THREE.Vector3[] = []; mesh: THREE.Mesh; bows: THREE.InstancedMesh; N = 13;
+  pts: THREE.Vector3[] = []; mesh: THREE.Mesh; bows: THREE.Object3D[] = []; N = 13;
   constructor() { for (let i = 0; i < this.N; i++) this.pts.push(new THREE.Vector3()); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.N * 6), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.N * 6).map((_, i) => (i % 3 === 2 ? 1 : 0)), 3)); const id: number[] = []; for (let i = 0; i < this.N - 1; i++) id.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(id); this.mesh = new THREE.Mesh(g, paint({ color: '#f7ecd2', side: THREE.DoubleSide, line: 0.6 })); this.mesh.frustumCulled = false; this.mesh.castShadow = true;
-    this.bows = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.075), paint({ line: 0.6 }), 5); ['#d2402f', '#5f9ed0', '#e8b13a', '#6f9a44', '#d2402f'].forEach((c, i) => this.bows.setColorAt(i, new THREE.Color(c))); this.bows.frustumCulled = false; }
+  }
   update(from: THREE.Vector3, t: number, dt: number, w: number) { const p = this.pts; if (p[0].distanceTo(from) > 6) p.forEach((q) => q.copy(from)); p[0].copy(from); for (let i = 1; i < this.N; i++) { p[i].x += WIND.x * dt * (0.9 + w * 4); p[i].z += WIND.y * dt * (0.9 + w * 4) + Math.sin(t * 5 - i * 0.8) * dt * 0.9; p[i].y += (Math.sin(t * 6 - i * 0.9) * 0.9 - 0.5) * dt; const d = p[i].clone().sub(p[i - 1]), l = d.length() || 1; p[i].copy(p[i - 1]).addScaledVector(d, 0.15 / l); }
-    const a = this.mesh.geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i < this.N; i++) { a.setXYZ(i * 2, p[i].x, p[i].y + 0.035, p[i].z); a.setXYZ(i * 2 + 1, p[i].x, p[i].y - 0.035, p[i].z); } a.needsUpdate = true; const M = new THREE.Matrix4(); for (let i = 0; i < 5; i++) { M.makeScale(1.5, 0.8, 0.5).setPosition(p[2 + i * 2]); this.bows.setMatrixAt(i, M); } this.bows.instanceMatrix.needsUpdate = true; }
+    const a = this.mesh.geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i < this.N; i++) { a.setXYZ(i * 2, p[i].x, p[i].y + 0.035, p[i].z); a.setXYZ(i * 2 + 1, p[i].x, p[i].y - 0.035, p[i].z); } a.needsUpdate = true; this.bows.forEach((b, i) => { b.position.copy(p[2 + i * 2]); b.rotation.set(0, 0.2, 0.35 * Math.sin(t * 4 - i)); b.scale.setScalar(1.5); }); }
 }

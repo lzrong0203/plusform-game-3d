@@ -97,15 +97,15 @@ export function paint(o: PaintOpt) {
         { vec2 cp=vWP.xz*.021+vec2(.0332,-.0073)*uTime; float cn=texture2D(uBrush,cp).r*.65+texture2D(uBrush,cp*2.3+.4).r*.35; kc=1.-uCloud*smoothstep(.485,.56,cn); k*=kc; }   // 雲影一片一片跟著風走
         float edge=.16+.05*bt; float lit=smoothstep(edge-.14,edge+.20,k+bt*.10);
         lit*=mix(.55,1.,smoothstep(.2,.75,gAO));
-        ${kind === 'char' ? 'float nl=dot(normalize(normal),directionalLights[0].direction), hs=pow(clamp(nl*.5+.5,0.,1.),1.25), shd=clamp(k0/max(nl,.06),0.,1.); lit=mix(lit,smoothstep(.20,.98,hs)*mix(.50,1.,shd)*mix(.80,1.,kc),sk);' : ''}   // 皮膚：光繞過去（half-Lambert），影子的邊柔、淡
+        ${kind === 'char' ? 'float nl=dot(normalize(normal),directionalLights[0].direction), hs=pow(clamp(nl*.5+.5,0.,1.),1.25), shd=clamp(k0/max(nl,.06),0.,1.); lit=mix(lit,smoothstep(.20,.98,hs)*mix(.50,1.,shd)*mix(.80,1.,kc),max(sk,.78));' : ''}   // 皮膚：光繞過去（half-Lambert），影子的邊柔、淡
         float up=.5+.5*wn.y;
         vec3 shade=uShade*(.62+.55*up)+vec3(.05,.045,.03)*(1.-up);
-        ${kind === 'char' ? 'float sl=dot(shade,vec3(.3,.5,.2)); shade=mix(mix(shade,vec3(sl)*vec3(1.14,1.,.92),.50),uSun*1.12*mix(.70,.50,uNight)*vec3(1.04,.88,.80),sk*.85);' : ''}   // 皮膚的暗面最暗約亮面的七成、偏暖；衣服的暗面少一點藍（黃雨衣才不會變綠）
+        ${kind === 'char' ? 'float sl=dot(shade,vec3(.3,.5,.2)); shade=mix(mix(shade,vec3(sl)*vec3(1.22,1.02,.84),.72)*mix(1.24,1.10,uNight),uSun*1.12*mix(.70,.50,uNight)*vec3(1.04,.88,.80),sk*.85);' : ''}   // 皮膚的暗面最暗約亮面的七成、偏暖；衣服的暗面少一點藍（黃雨衣才不會變綠）
         vec3 light=mix(shade,uSun*mix(1.32,1.14,sk),lit); light+=sk*uSun*vec3(.20,.05,.02)*smoothstep(.02,.20,k)*(1.-smoothstep(.20,.55,k));
         light+=uSun*.10*smoothstep(.0,.18,k)*(1.-smoothstep(.18,.5,k))*vec3(1.3,.8,.6);   // 明暗交界透一點暖色
-        light*=mix(mix(vec3(.42,.40,.52),vec3(.88,.72,.66),sk),vec3(1.),smoothstep(.15,.95,gAO));
+        light*=mix(mix(${kind === 'char' ? 'vec3(.66,.52,.48)' : 'vec3(.42,.40,.52)'},vec3(.88,.72,.66),sk),vec3(1.),smoothstep(.15,.95,gAO));
         ${flex ? 'vec3 vd=normalize(cameraPosition-vWP); light+=uSun*vec3(.42,.62,.20)*pow(max(0.,1.-abs(dot(vd,wn))),2.)*.22*lit;' : ''}
-        ${kind === 'char' ? 'float ht=dot(gl_FragCoord.xy,vec2(.62,.78))*.42+br.b*5.; float hatch=smoothstep(.55,.95,sin(ht)*.5+.5)*(1.-lit)*smoothstep(-.25,.2,bt)*(1.-sk*.85); alb*=1.-hatch*.07; alb=mix(alb,alb*alb*1.25,smoothstep(.05,.5,-bt)*.18); alb=mix(alb,vec3(dot(alb,vec3(.33)))*1.1+.04,smoothstep(.1,.6,bt)*.13);' : ''}
+        ${kind === 'char' ? 'float ht=dot(gl_FragCoord.xy,vec2(.62,.78))*.42+br.b*5.; float hatch=smoothstep(.55,.95,sin(ht)*.5+.5)*(1.-lit)*smoothstep(-.25,.2,bt)*(1.-sk*.85); alb*=1.-hatch*.02; alb=mix(alb,alb*alb*1.25,smoothstep(.05,.5,-bt)*.04);' : ''}
         ${kind === 'char' ? 'vec3 vd=normalize(cameraPosition-vWP); float rim=pow(1.-max(0.,dot(vd,wn)),3.); light+=mix(uShade,uSun,.7)*rim*.55*(.4+.6*up); light+=(1.-lit)*mix(uShade,uSun,.55)*.42*(1.-sk*.9)*smoothstep(.2,.8,gAO);' : ''}
         for(int i=0;i<4;i++){ vec4 L=uLamps[i]; vec3 d=L.xyz-vWP; float l=length(d); light+=vec3(1.,.66,.30)*L.w*pow(max(0.,1.-l/7.),2.)*(.35+.65*max(0.,dot(d/max(l,.01),wn)))*1.5; }
         vec3 outc=alb*light+gGlow+alb*${(o.glow ?? 0).toFixed(2)}*uNight;
@@ -152,9 +152,14 @@ export class Post {
       fragmentShader: /* glsl */`varying vec2 vUv; uniform sampler2D t,b,z,br; uniform vec2 px,nf; uniform float focus,sat,ex,dof,night,wob,asp,line; uniform vec4 fade; uniform vec3 ink;
       float ld(vec2 u){ float d=texture2D(z,u).r*2.-1.; return 2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x)); }
       vec3 srgb(vec3 c){ return mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,c)); }
+      float lu(vec2 u){ vec3 c=texture2D(t,u).rgb; c=c/(1.+c); return dot(c,vec3(.3,.59,.11)); }
+      vec4 aa(vec2 u){ vec4 m=texture2D(t,u); float a=lu(u+px*vec2(-.5,-.5)),b=lu(u+px*vec2(.5,-.5)),c=lu(u+px*vec2(-.5,.5)),d=lu(u+px*vec2(.5,.5)),e=dot(m.rgb/(1.+m.rgb),vec3(.3,.59,.11));
+        float lo=min(e,min(min(a,b),min(c,d))),hi=max(e,max(max(a,b),max(c,d))); if(hi-lo<max(.012,hi*.07)) return m;
+        vec2 g=vec2(-((a+b)-(c+d)),(a+c)-(b+d)); float q=1./(min(abs(g.x),abs(g.y))+max((a+b+c+d)*.03,.004)); g=clamp(g*q,-6.,6.)*px;
+        vec4 A=.5*(texture2D(t,u+g*(1./3.-.5))+texture2D(t,u+g*(2./3.-.5))), B=A*.5+.25*(texture2D(t,u-g*.5)+texture2D(t,u+g*.5)); float y=dot(B.rgb/(1.+B.rgb),vec3(.3,.59,.11)); vec4 o=(y<lo||y>hi)?A:B; return vec4(o.rgb,m.a); }
       void main(){
         vec3 n=texture2D(br,vUv*vec2(asp,1.)*1.6).rgb-.5; vec2 u=vUv+n.r*px*1.6;
-        vec4 c=texture2D(t,u); float d=ld(u);
+        vec4 c=aa(u); float d=ld(u);
         vec2 e=px*mix(1.35,.8,smoothstep(6.,22.,d)); float l=ld(u+vec2(e.x,0.)),r=ld(u-vec2(e.x,0.)),p=ld(u+vec2(0.,e.y)),q=ld(u-vec2(0.,e.y));
         float lap=abs(l+r-2.*d)+abs(p+q-2.*d); float ed=smoothstep(.022,.11,lap/d)*c.a*line*(.62+n.r*1.1);
         c.rgb=mix(c.rgb,c.rgb*ink*1.15,clamp(ed,0.,.78));

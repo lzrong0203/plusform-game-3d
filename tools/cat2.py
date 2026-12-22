@@ -15,11 +15,11 @@ def cat():
     obj('chest', surf(uni(.010, *ch), (-.15, -.27, .10), (.15, -.12, .32), .0095, lambda P: soft(np.broadcast_to(W, P.shape), P)), (0, 0, bz), body, 180, .8, 1, .02)
     # 頭
     hp = np.array([0, -.150, .285]); head = empty('head', hp, body); hc = np.array([0, -.225, .405])
-    F = uni(.06, ell(hc + [0, 0, .010], (.182, .158, .132)), ell(hc + [0, -.004, -.036], (.210, .155, .095))); base = F; F = uni(.055, F, *[ell(hc + [s * x, .024, z], (.046, .060, .037), rot(0, s * r, 0)) for s in (-1, 1) for x, z, r in ((.170, -.030, 10), (.160, -.066, 30))]); F = uni(.022, F, *[ell(hc + [s * .028, -.142, -.040], (.040, .036, .030)) for s in (-1, 1)], ell(hc + [0, -.128, -.082], (.040, .036, .026))); K = Face(F, hc, .08, .30, .165)
+    F = uni(.06, ell(hc + [0, 0, .016], (.176, .162, .150)), ell(hc + [0, -.004, -.038], (.186, .158, .104))); base = F; F = uni(.055, F, *[ell(hc + [s * x, .024, z], (.052, .064, .046), rot(0, s * r, 0)) for s in (-1, 1) for x, z, r in ((.140, -.034, 10), (.132, -.064, 24))]); F = uni(.022, F, *[ell(hc + [s * .028, -.142, -.040], (.040, .036, .030)) for s in (-1, 1)], ell(hc + [0, -.128, -.082], (.040, .036, .026))); K = Face(F, hc, .08, .30, .165)
     def fc(P):
         q = P - hc; c = mix(O, O2, sstep(.02, -.05, q[:, 2]) * .6); ax, up = np.abs(q[:, 0]), q[:, 2]
-        for x0, z0, wd, L in ((0, .098, .0165, .044), (.050, .094, .0150, .036)): t = (up - z0) / L; c = stripe(c, sstep(1.12, .80, np.abs(ax - x0 - .010 * t) / (wd * np.sqrt(np.clip(1 - t * t, 1e-4, 1)))) * (np.abs(t) < 1) * (q[:, 1] < .06))
-        for z0, sl, wd, L in ((.012, -.10, .0125, .044), (-.030, .10, .0120, .040)): t = (ax - .165) / L; c = stripe(c, sstep(1.15, .80, np.abs(up - z0 - sl * (ax - .165)) / (wd * np.sqrt(np.clip(1 - t * t, 1e-4, 1)))) * (np.abs(t) < 1))
+        for x0, z0, wd, L in ((0, .118, .0165, .044), (.050, .113, .0150, .036)): t = (up - z0) / L; c = stripe(c, sstep(1.12, .80, np.abs(ax - x0 - .010 * t) / (wd * np.sqrt(np.clip(1 - t * t, 1e-4, 1)))) * (np.abs(t) < 1) * (q[:, 1] < .06))
+        for z0, sl, wd, L in ((.012, -.10, .0125, .044), (-.030, .10, .0120, .040)): t = (ax - .152) / L; c = stripe(c, sstep(1.15, .80, np.abs(up - z0 - sl * (ax - .152)) / (wd * np.sqrt(np.clip(1 - t * t, 1e-4, 1)))) * (np.abs(t) < 1))
         c = stripe(c, sstep(.44, .30, tri(P, q[:, 1] / .070 + .1)) * sstep(.03, .06, q[:, 1]) * sstep(.0, .05, up))
         mz = np.sqrt((q[:, 0] / .150) ** 2 + ((up + .088) / .078) ** 2); c = mix(c, W, sstep(1.06, .90, mz) * (q[:, 1] < .03)); br = sstep(.034, .012, ax + .30 * np.maximum(0, up)) * sstep(.066, .010, up) * (up > -.06) * (q[:, 1] < -.05); c = mix(c, W, br * .9)
         for s in (-1, 1): c = mix(c, lin('#ff9f84'), .60 * np.exp(-(np.linalg.norm(P - K.on(s * 44, -17), axis=1) / .030) ** 2))
@@ -27,21 +27,21 @@ def cat():
     o = obj('skull', surf(F, hc - [.25, .21, .17], hc + [.25, .20, .18], .0098, fc), hp, head, 180, .8, 1, .02); o['aomin'] = .78
     sg = lambda x: 1. if x > 0 else -1.
     for s, n in ((-1, 'R'), (1, 'L')):
-        b = hc + [s * .122, .016, .082]; R = rot(-8, s * 24, s * -12); q_ = lambda P: ((P - b) @ R) * [1, 1.6, 1]; outer = lambda P: cap((0, 0, 0), (s * .008, 0, .082), .070, .022)(q_(P)) / 1.3; inner = lambda P: cap((0, -.078, .006), (s * .006, -.050, .060), .046, .012)(q_(P)) / 1.3
+        b = hc + [s * .112, .014, .100]; R = rot(-8, s * 24, s * -12); q_ = lambda P: ((P - b) @ R) * [1, 1.6, 1]; outer = lambda P: cap((0, 0, 0), (s * .008, 0, .092), .076, .028)(q_(P)) / 1.3; inner = lambda P: cap((0, -.078, .006), (s * .006, -.054, .068), .052, .016)(q_(P)) / 1.3
         def ec(P): e = (P - b) @ R; k = sstep(.004, -.006, inner(P) - .006) * (e[:, 1] < .004); return mix(O, lin('#ff9d8e'), k)
-        eo = obj('ear' + n, surf(sub(outer, inner, .008), b - [.10, .09, .06], b + [.10, .09, .14], .0082, ec), b, head, 180, .8, 1, .02); T = lambda x, y, z: b + R @ np.array([x, y, z])
+        eo = obj('ear' + n, surf(sub(outer, inner, .008), b - [.10, .09, .06], b + [.11, .10, .16], .0085, ec), b, head, 180, .8, 1, .02); T = lambda x, y, z: b + R @ np.array([x, y, z])
         g = Geo(); [g.add(ball(T(-s * x, -.026, z), (r, r * .6, r * 1.5), 12), W) for x, z, r in ((.022, .004, .012), (.010, .016, .013), (-.004, .010, .012), (.018, .024, .009))]; obj('earfur' + n, g, b, eo, 180, paint=.0)
     # 五官
-    ey, ep = 25.0, 5.5; ez = K.on(ey, ep)[2]; g = Geo(); [K.eye(g, s, ey, ep, .0360, .0375, .0335, '#6a3c22', '#26130b', False, .0015, (.80, .92), False, .95, 1., .0, 1., 1.10, .14) for s in (-1, 1)]; flat(obj('eyes', g, (0, 0, ez), head, 180, paint=0))
+    ey, ep = 25.0, 5.5; ez = K.on(ey, ep)[2]; g = Geo(); [K.eye(g, s, ey, ep, .0325, .0340, .0262, '#a3643a', '#4a2415', False, .0012, (.62, .74), False, .95, 1., .0, 1., 1.10, .14) for s in (-1, 1)]; flat(obj('eyes', g, (0, 0, ez), head, 180, paint=0))
     g = Geo(); [K.lid(g, s, ey, ep - 3, 12, 8.0, .0062, DK) for s in (-1, 1)]; flat(obj('eyesHappy', g, (0, 0, ez), head, 180, paint=0)); g = Geo(); [K.lid(g, s, ey, ep, 12, -5, .0058, DK) for s in (-1, 1)]; flat(obj('eyesShut', g, (0, 0, ez), head, 180, paint=0))
     for s, n in ((-1, 'R'), (1, 'L')): g = Geo(); K.brow(g, s, 22, 25.0, 3.8, 1.4, .0072, '#b9551c'); flat(obj('brow' + n, g, K.on(s * 22, 25), head, 180, paint=0))
     g = Geo(); p = K.on(0, -6.5, .000); g.add(nets(uni(.007, ell(p + [0, 0, .003], (.0185, .0115, .0092)), ell(p + [0, 0, -.006], (.0090, .0100, .0085))), p - .04, p + .04, .0038), '#f47c78'); g.add(ball(p + [-.005, -.0108, .0060], (.0055, .0020, .0028), 8), '#ffd0c8')
     line(g, K.onv([0, 0, 0], [-10, -12, -13.5], .003), .0026, '#8a4030', ta=.8)
     for s in (-1, 1):
         a = np.linspace(0, 1, 13); line(g, K.onv(s * 12.0 * a, -13.5 - 4.6 * np.sin(a * math.pi * .86), .0030), .0034, '#8a4030', ta=.55)
-        for k in (-.5, .5): b = K.on(s * 40, -12 - 7 * k); g.add(tube(crv([b, b + [s * .060, -.020, .006 - .012 * k], b + [s * .125, -.006, .000 - .030 * k]], 9), np.linspace(.0026, .0007, 9), 6), '#fffdf6')
+        for k in (-.5, .5): b = K.on(s * 40, -12 - 7 * k); g.add(tube(crv([b, b + [s * .048, -.016, .008 - .010 * k], b + [s * .098, -.004, .002 - .026 * k]], 9), np.linspace(.0026, .0007, 9), 6), '#fffdf6')
     flat(obj('face', g, hp, head, 180, paint=0))
-    dip = lambda u: -3.0 * np.sin(np.abs(u) * math.pi * .9); g = Geo(); K.mouth(g, 10.5, dip, lambda u: -17.5 * (1 - np.abs(u) ** 2.2) ** .62 + dip(u) * np.abs(u), False, -14.0, tong=(.80, .62), deep='#a23a34', pink='#ff8f8a'); flat(obj('mouthOpen', g, hp, head, 180, paint=0))
+    dip = lambda u: -3.0 * np.sin(np.abs(u) * math.pi * .9); g = Geo(); K.mouth(g, 11.8, dip, lambda u: -17.5 * (1 - np.abs(u) ** 2.2) ** .62 + dip(u) * np.abs(u), False, -14.0, tong=(.80, .62), deep='#a23a34', pink='#ff8f8a'); flat(obj('mouthOpen', g, hp, head, 180, paint=0))
     g = Geo(); K.mouth(g, 4.4, lambda u: 2.4 * (1 - u * u) ** .6, lambda u: -5.4 * (1 - np.abs(u) ** 2.2) ** .7, False, -21, deep='#a23a34', pink='#ff8f8a'); flat(obj('mouthOh', g, hp, head, 180, paint=0))
     # 領結
     g = Geo(); b = np.array([0, -.282, .246]); NV, NV2 = lin('#33589a'), lin('#1f3b70')
@@ -58,4 +58,4 @@ def cat():
         def tc(P, i=i, p0=p0): u = i + (P[:, 1] - p0[1]) / L; c = stripe(np.broadcast_to(O, P.shape), sstep(.10, .22, np.sin((u - .15) * math.pi / 1.0) * .5)); return soft(mix(c, W, sstep(4.75, 5.05, u + .10 * np.sin(np.arctan2(P[:, 0], P[:, 2] - p0[2]) * 5))), P)
         e = empty(f'tail{i}', p0, par); obj(f'tailm{i}', surf(cap(p0, p1, r0, r1), p0 - .105, p1 + .105, .0125, tc), p0, e, 180, .75, 0, .02); par = e; p0 = p1
     iy, iz = lambda y: np.interp(y, [-1, -.05, .23, 1.5], [-1, -.05, .192, 1.462]), lambda z: np.interp(z, [-1, .055, .140, 1.5], [-1, .055, .118, 1.478])     # 身體短一點、腿短一點，頭放大：幼貓的比例
-    warp(lambda P: np.stack([P[:, 0] * (1 + .06 * sstep(.05, .14, P[:, 2]) * sstep(-.12, .02, P[:, 1])), iy(P[:, 1]), iz(P[:, 2])], 1)); grow('head', 1.12); grow('bow', 1.15)
+    warp(lambda P: np.stack([P[:, 0] * (1 + .06 * sstep(.05, .14, P[:, 2]) * sstep(-.12, .02, P[:, 1])), iy(P[:, 1]), iz(P[:, 2])], 1)); grow('head', 1.10); grow('bow', 1.15)
