@@ -1,4 +1,5 @@
 // 站著不動的時候，夥伴會輪流過來撒嬌：旺來仔蹭過來、土豆仔從旁邊的土裡冒出來、蓮霧仔噴一小口水、風吹仔繞一圈
+import { calling } from './call';
 import { S, cast, type Actor } from './state';
 import { talking } from './ui';
 import { move, turn } from './actors';
@@ -16,7 +17,7 @@ export const cuddleWord = (w: Who) => (cuddle.who === w && cuddle.t > 0.7 ? WORD
 export function resetCuddle() { cuddle.who = ''; idle = 0; wait = 4.5; }
 
 export function cuddleTick(dt: number) {
-  const h = cast.hero, still = Math.hypot(h.v.x, h.v.z) < 0.1 && S.air <= 0 && S.flyT > 1.5 && S.open < 0.3 && !talking() && !S.busy && !nut.hush && !S.carry && !wax.job && !wang.roll && S.step !== 'finale' && S.step !== 'joined';
+  const h = cast.hero, still = Math.hypot(h.v.x, h.v.z) < 0.1 && S.air <= 0 && S.flyT > 1.5 && S.open < 0.3 && !talking() && !S.busy && !nut.hush && !S.carry && !wax.job && !calling.on && !wang.roll && S.step !== 'finale' && S.step !== 'joined';
   if (!still) { idle = 0; wait = 4.5; cuddle.who = ''; return; }
   idle += dt;
   if (cuddle.who) {

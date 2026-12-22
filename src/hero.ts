@@ -1,5 +1,4 @@
 // 主角：走路、被風推、撐傘、順風飛過水圳
-import * as THREE from 'three';
 import * as L from './land';
 import * as A from './rig';
 import { windU, WIND, gustAt, smooth as ss } from './wind';
@@ -11,6 +10,7 @@ import { cuddle } from './cuddle';
 import { sfx } from './sound';
 import { wang } from './beasts/wanglai';
 import { nut } from './beasts/peanut';
+import { soar } from './soar';
 import { wax } from './beasts/wax';
 
 let stepD = 0;
@@ -35,7 +35,7 @@ export function hero(dt: number, i: { x: number; y: number }) {
     if (S.open > 0.85 && gh > 0.5 && inGrove() && kite.knots < 3 && !busy && (kite.knots > 1 ? h.p.x > L.GULLY.x : h.p.x > KNOTS[kite.knots].x - 1.2)) {                 // 竹林裡風大，撐傘就飛得起來
       S.air = 0.5; S.glide = true; S.flyT = 0; S.vy = 5.0; glideT = 0; Object.assign(path, { on: true, t: [0], p: [h.p.clone()] }); h.v.set(WIND.x * 2.2, 0, 0); fx.puff(h.p, 10, 0.12, 1.2); sfx.lift();
     }
-  } else if (S.soar > 0) soar(dt);
+  } else if (S.soar > 0) soar(dt, i);
   else if (S.glide) glide(dt, i);
   else {
     S.air += dt / 2.3; const k = Math.min(1, S.air); flyPos(k, h.p); turn(h, Math.atan2(flyTo.x - flyFrom.x, flyTo.z - flyFrom.z) * 0.55, dt * 5);
@@ -62,12 +62,6 @@ function glide(dt: number, i: { x: number; y: number }) {
   else if (!walk(h.p.x, h.p.z)) { for (let d = 0.1; d < 4; d += 0.1) { const z = h.p.z + d; if (walk(h.p.x, z)) { h.p.z = z; break; } } if (kite.knots === 1) hint('差一點！再早一點放開傘', 5); }
   else { fx.puff(h.p, 8, 0.10, 0.7); if (kite.knots < 2 && h.p.x < KNOTS[kite.knots].x - 1.2) { if (kite.knots) kite.miss++; hint(!kite.knots ? '飛過頭了。結在右邊，往回走再飛一次' : kite.miss > 2 ? '風吹仔把線拉高了！往右走回去，再飛一次' : '飛過頭了。往右走回去，飛到結的上面就放開傘', 7); } }
   h.p.y = L.height(h.p.x, h.p.z); h.v.set(0, 0, 0);
-}
-/** 風吹仔拉著飛：往上升，看得到整個村子 */
-const from = new THREE.Vector3();
-function soar(dt: number) {
-  const h = cast.hero; if (S.soar < 0.02) { from.copy(h.p); Object.assign(path, { on: true, t: [0], p: [h.p.clone()] }); } S.soar += dt; const k = ss(0, 5.5, S.soar);
-  h.p.set(from.x + 7 * k, from.y + 9.5 * k + 0.16 * Math.sin(S.t * 1.6) * k, from.z + 1.4 * k + 0.2 * Math.sin(S.t * 0.9) * k); S.flyT = 0.6; path.now = S.soar; path.t.push(S.soar); path.p.push(h.p.clone()); if (path.t.length > 400) { path.t.shift(); path.p.shift(); } turn(h, S.step === 'lift' ? 1.25 : 0.5, dt * 2);
 }
 function face(against: number): A.Look {
   if (S.air > 0 || (wang.happy > 0.15 && S.step !== 'free')) return 'happy';

@@ -1,10 +1,11 @@
 // 自動玩的人：play.mjs（試玩檢查）和 rec.mjs（錄影）共用。用鍵盤事件玩，走真的遊戲邏輯；反應時間照人的 0.25–0.35 秒
-// 模式：good 照規則玩｜stay 站著不撐傘等｜noumb 從頭到尾不撐傘｜late 風到了 1.5 秒才撐傘｜walk 追旺來仔不撐傘｜greedy 木頭人一直衝｜skip 不理土豆仔｜spill 端水時不護住｜hold 端水和竹林裡一直按著傘｜slow 竹林裡飛起來都不放傘
+// 模式：good 照規則玩｜stay 站著不撐傘等｜noumb 從頭到尾不撐傘｜late 風到了 1.5 秒才撐傘｜walk 追旺來仔不撐傘｜greedy 木頭人一直衝｜skip 不理土豆仔｜spill 端水時不護住｜hold 端水和竹林裡一直按著傘｜slow 竹林裡飛起來都不放傘｜nocall 不叫夥伴幫忙｜still 飛在天上不動
 export function installBot({ mode, wait }) {
   const P = window.__p, held = new Set(), key = (c, on) => { if (on === held.has(c)) return; on ? held.add(c) : held.delete(c); dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: c })); }, tap = (c) => { dispatchEvent(new KeyboardEvent('keydown', { code: c })); dispatchEvent(new KeyboardEvent('keyup', { code: c })); };
   const to = (x, z, r = 0.25) => { const dx = x - P.hero.p.x, dz = z - P.hero.p.z; key('ArrowRight', dx > r); key('ArrowLeft', dx < -r); key('ArrowDown', dz > r); key('ArrowUp', dz < -r); return Math.abs(dx) <= r && Math.abs(dz) <= r; }, stop = () => ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].forEach((k) => key(k, false)), umb = (on) => key('Space', on && mode !== 'noumb');
   let i = 0, talk = 0, tellAt = -9, tellWas = false, safeWas = false, safeAt = 0, go = false, rollAt = 0, rollWas = 0; const T = () => i / 30;
   window.__bot = (draw) => { const st = P.step; if (i === wait) document.getElementById('go').click(); if (P.tell && !tellWas) tellAt = T(); tellWas = P.tell; if (P.roll !== rollWas) { rollWas = P.roll; rollAt = T(); }
+    if (P.call && mode !== 'nocall' && i % 15 === 0) tap('KeyZ');
     if (P.talking) { stop(); key('Space', false); if (++talk % 50 === 0) tap('KeyZ'); }
     else if (st === 'seek') { umb(false); to(P.wl.p.x - 1.3, P.wl.p.z + 0.5); }
     else if (st === 'calm') { to(P.wl.p.x - 1.0, P.wl.p.z + 0.5, 1.1); const d = T() - tellAt, on = mode === 'late' ? 2.5 : 0.3; if (mode !== 'stay') umb(d > on && d < 3.6); if (d < 4) stop(); }
@@ -23,7 +24,7 @@ export function installBot({ mode, wait }) {
       else if (n === 2 && h.x < -42) { umb(false); if (to(-43.6, z, 0.4)) stop(); }
       else if (h.x < -33.2 && h.x > -39.5 && n < 2) { umb(false); to(start, z + 1.4, 0.3); }
       else if (to(start, z, 0.3)) { stop(); umb(windy && T() - (window.__w ??= T()) > 0.27); if (!windy) window.__w = undefined; } else umb(false); }
-    else if (st === 'lift') { stop(); umb(true); }
+    else if (st === 'lift') { const s = P.cast.sheet; umb(P.S.soar <= 0); if (P.S.soar < 3.4 || P.sheet.got || mode === 'still') stop(); else { const dz = s.position.z - P.hero.p.z, dy = s.position.y - P.hero.p.y - 1.1; key('ArrowRight', dz > 0.35); key('ArrowLeft', dz < -0.35); key('ArrowUp', dy > 0.4); key('ArrowDown', dy < -0.4); } }
     else { stop(); umb(false); }
     i++; draw ? P.frame(1 / 30) : P.sim(1 / 30); return st; };
 }

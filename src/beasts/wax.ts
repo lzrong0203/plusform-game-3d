@@ -16,12 +16,13 @@ import { cuddle, nuzzle } from '../cuddle';
 export const NEST = { x: -17.35, z: -2.62 };                              // 鐵皮棚底下
 export const waxU = { uDry: { value: 1 } };                                // 1 乾掉（顏色灰灰的）→ 0 水噹噹
 export const wax = { job: null as { x: number; z: number; face: number } | null, near: false, follow: false, wet: 0, show: 0, happy: 0, pop: 0, trips: 0, spit: 0 };
-let flow = 0, tail = 0, amt = 0, pouring = false, spillAt = 0, dig = 0, dripT = 0, lastV = new THREE.Vector2(); const HEAD = DITCH[0], tipEl = el('tip'), earEl = el('sip');
+let flow = 0, tail = 0, amt = 0, pouring = false, spillAt = 0, dig = 0, dripT = 0, lastV = new THREE.Vector2(); const HEAD = DITCH[0], tipEl = el('tip'), earEl = el('sip'), cupEl = el('cup'); let held = false;
 
 export function resetWax() { Object.assign(wax, { job: null, follow: false, wet: 0, show: 0, happy: 0, pop: 0, trips: 0, spit: 0 }); flow = tail = amt = dig = 0; pouring = false; S.carry = false; S.water = 0; cast.wax.p.set(NEST.x, L.height(NEST.x, NEST.z), NEST.z); cast.wax.yaw = 0.35; }
 export function joinWax(x: number, z: number) { Object.assign(wax, { follow: true, wet: 1, show: 1 }); dig = 1; cast.wax.p.set(x, L.height(x, z), z); }
 /** 阿伯講完：土豆仔先把溝挖好 */
-export function startWater() { go('water'); S.gustNext = 4; if (dig < 1) job([[cast.pn.p.x, cast.pn.p.z], ...DITCH], 2.6, (k) => { dig = Math.max(dig, ss(0.25, 1, k)); }); hint('柑仔店右邊的屋簷在流水，把傘倒過來接', 9); }
+export function startWater() { go('water'); S.gustNext = 4; if (dig < 1) { hint('土豆仔跑去挖小溝了，一路挖到蓮霧仔旁邊', 0); job([[cast.pn.p.x, cast.pn.p.z], ...DITCH], 2.6, (k) => { dig = Math.max(dig, ss(0.25, 1, k)); if (k >= 1) hint(SPOUTHINT, 9); }); } else hint(SPOUTHINT, 9); }
+const SPOUTHINT = '柑仔店右邊的屋簷在流水，把傘倒過來接';
 
 export function waxTick(dt: number) {
   const { hero: h, wax: w, water, umb } = cast, rig = w.rig, play = S.step === 'water' && !S.busy, atSpout = Math.hypot(h.p.x - SPOUT.x, h.p.z - SPOUT.z) < 0.8, atHead = Math.hypot(h.p.x - HEAD[0], h.p.z - HEAD[1]) < 1.0; let ws = 0;
@@ -49,7 +50,7 @@ export function waxTick(dt: number) {
 }
 
 /** 灑到最少剩多少：失敗越多次留越多，不會一直重來 */
-const keep = () => [0.38, 0.5, 0.7][Math.min(2, wax.trips)];
+const keep = () => [0.45, 0.6, 0.8][Math.min(2, wax.trips)];
 /** 接水 → 端著走 → 倒水 */
 function carry(dt: number, atSpout: boolean, atHead: boolean) {
   const { hero: h, water } = cast, gh = S.gh;
@@ -62,6 +63,7 @@ function carry(dt: number, atSpout: boolean, atHead: boolean) {
     S.water = Math.max(keep(), S.water - dt * 0.75 * gh); if (Math.random() < dt * 40) water.splash(h.p.x, h.p.y + 1.5, h.p.z, 2, 0.5, 0.9, 0.04, WIND.x * 2.6, WIND.y * 2.6);
     if (S.t - spillAt > 0.35) { spillAt = S.t; sfx.splash(); } if (S.water < 0.85 && once(`spill${wax.trips}`)) hint('水灑出來了！風來的時候按住傘', 4);
   }
+  if (gh > 0.5 && S.guard > 0.7) held = true; else if (held && gh < 0.1) { held = false; if (S.water > 0.9 && once('held')) hint('護住了！一滴都沒灑', 3); }
   pouring = atHead && S.water > 0.02;
   if (pouring) {
     if (amt === 0) { flow = tail = 0; sfx.pour(); } const d = Math.min(S.water, dt / 0.95); S.water -= d; amt += d; if (Math.random() < dt * 50) water.splash(HEAD[0], L.height(HEAD[0], HEAD[1]) + 0.12, HEAD[1], 2, 0.6, 1.2, 0.034);
@@ -71,7 +73,7 @@ function carry(dt: number, atSpout: boolean, atHead: boolean) {
 
 /** 水流到了：喝下去，一下子膨起來。倒完才算，所以倒的時候走開也不會漏算 */
 function drink() {
-  if (pouring || amt <= 0) return; const { wax: w, water, fx } = cast; wax.wet = Math.min(1, wax.wet + amt * 0.5); amt = 0; wax.trips++; wax.pop = 1; water.splash(w.p.x, w.p.y + 0.15, w.p.z + 0.35, 14, 1.3, 2.2, 0.04); sfx.gulp();
+  if (pouring || amt <= 0) return; const { wax: w, water, fx } = cast; wax.wet = Math.min(1, wax.wet + amt * 0.85); amt = 0; wax.trips++; wax.pop = 1; water.splash(w.p.x, w.p.y + 0.15, w.p.z + 0.35, 14, 1.3, 2.2, 0.04); sfx.gulp();
   if (wax.wet >= 0.76) {
     wax.wet = 1; wax.happy = 1.8; wax.spit = 1.6; sfx.join(); fx.puff(w.p, 8, 0.08, 1); hint(''); wax.follow = true;
     say([['蓮霧仔', '蓮……蓮霧！']], () => { wax.happy = 1; go('waxed'); hint('蓮霧仔跟來了。牠會吐水', 5); });
@@ -82,5 +84,7 @@ function drink() {
 function marks(play: boolean, atSpout: boolean, atHead: boolean) {
   const { wax: w } = cast, full = S.water > 0.98 || (S.water > 0.1 && !atSpout), y = 2.45 + 0.06 * Math.sin(S.t * 4), show = play && !atHead && amt <= 0 && !(atSpout && !full);
   tipEl.classList.toggle('pour', full); if (full) bubble(tipEl, show ? ' ' : '', HEAD[0], L.height(HEAD[0], HEAD[1]) + 1.0 + 0.06 * Math.sin(S.t * 4), HEAD[1], true); else bubble(tipEl, show ? ' ' : '', SPOUT.x, y - 0.35, SPOUT.z, true);
+  const h = cast.hero, cup = play && S.carry && S.bowl > 0.5; bubble(cupEl, cup ? ' ' : '', h.p.x, h.p.y + 1.95, h.p.z, true);                 // 頭上看得到還剩多少水
+  if (cup) { cupEl.style.setProperty('--w', `${Math.round(S.water * 100)}%`); cupEl.classList.toggle('spill', S.t - spillAt < 0.45); cupEl.classList.toggle('safe', S.gh > 0.3 && S.guard > 0.5); }
   const near = Math.abs(cast.hero.p.x - w.p.x) < 9, word = talking() || !near || wax.follow || (S.step !== 'water' && S.step !== 'shop') ? '' : wax.pop > 0.35 ? '咕嚕咕嚕！' : wax.wet < 0.2 ? '乾……' : '還要……'; bubble(earEl, word, w.p.x, w.p.y + 1.0, w.p.z);
 }

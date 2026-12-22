@@ -25,8 +25,11 @@ export function turn(a: Actor, y: number, k: number) { let d = (y - a.yaw) % (Ma
 export function apart(a: Actor, b: Actor, r: number, dt: number) { const dx = a.p.x - b.p.x, dz = a.p.z - b.p.z, d = Math.hypot(dx, dz); if (d < r && d > 1e-3) { const k = (r - d) * Math.min(1, dt * 12) / d; move(a, dx * k, dz * k); } }
 /** 跟在主角旁邊：right 右邊幾公尺、back 後面幾公尺。回傳走多快 */
 export function heel(a: Actor, right: number, back: number, near: number, far: [number, number], dt: number) {
-  const h = cast.hero, c = Math.cos(h.yaw), s = Math.sin(h.yaw), tx = h.p.x + c * right - s * back, tz = h.p.z - s * right - c * back, dx = tx - a.p.x, dz = tz - a.p.z, d = Math.hypot(dx, dz);
+  const h = cast.hero, c = Math.cos(h.yaw), s = Math.sin(h.yaw); let tx = h.p.x, tz = h.p.z;
+  for (const [r, b] of [[right, back], [-right, back], [right, -back], [-right, -back]]) { const x = h.p.x + c * r - s * b, z = h.p.z - s * r - c * b; if (walk(x, z)) { tx = x; tz = z; break; } }      // 旁邊是溝或水田就換一邊站
+  const dx = tx - a.p.x, dz = tz - a.p.z, d = Math.hypot(dx, dz);
   if (d <= near) { turn(a, h.yaw, dt * 3); return 0; }
+  if (!walk(a.p.x, a.p.z) || (a.p.x - L.GULLY.x) * (h.p.x - L.GULLY.x) < 0) { a.p.x += dx / d * 5 * dt; a.p.z += dz / d * 5 * dt; turn(a, Math.atan2(dx, dz), dt * 8); return 3; }      // 卡在溝裡、或跟主角隔著溝：直接跳過去
   const v = Math.min(4.2, d * 2.6); move(a, dx / d * v * dt, dz / d * v * dt); turn(a, Math.atan2(dx, dz), dt * 8); if (d > 9) a.p.set(h.p.x + far[0], 0, h.p.z + far[1]);
   return v;
 }
@@ -45,6 +48,6 @@ export function flyPos(k: number, o: THREE.Vector3) {
 export function trail(a: Actor, lag: number, ox: number, oy: number, oz: number, lx: number, lz: number, dt: number) {
   const k = Math.min(1, Math.max(0, S.flyT - lag)), b = Math.sin(Math.PI * k), e = ss(0.6, 1, k); flyPos(k, tmp);
   tmp.x += ox + (lx - ox) * e; tmp.z += (lz - oz) * e; tmp.y += (oy + 0.07 * Math.sin(S.t * 6 + lag * 20)) * b; tmp.z += oz;
-  if (S.soar > 0) { const u = Math.min(1, S.soar / 3) * (lag > 0.2 ? -1.5 : lag > 0.18 ? 1.75 : lag > 0.1 ? 0.95 : 0); tmp.x += 0.43 * u; tmp.z += 0.90 * u; if (lag > 0.1) tmp.y += 0.5 * Math.min(1, S.soar / 3); }      // 被拉上天：鏡頭在後面，左右散開才看得到每一隻
+  if (S.soar > 0) { const u = Math.min(1, S.soar / 3) * (lag > 0.2 ? -1.9 : lag > 0.18 ? 2.9 : lag > 0.1 ? 1.7 : 0); tmp.x += Math.abs(u) * 0.75; tmp.z += u; if (lag > 0.1) tmp.y += 0.5 * Math.min(1, S.soar / 3); }      // 被拉上天：鏡頭在後面，左右散開才看得到每一隻
   a.p.lerp(tmp, 1 - Math.exp(-dt * 13)); turn(a, cast.hero.yaw, dt * 6);
 }

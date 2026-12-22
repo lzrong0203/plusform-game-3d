@@ -16,6 +16,7 @@ import { cuddle, cuddleWord, nuzzle } from '../cuddle';
 
 export const HOME = { x: 12.3, z: 8.95 };      // 躲的地方：草叢前緣，臉看得到
 export const wang = {
+  miss: 0,                              // 沒擋到幾次：越多次風吹得越久，太晚撐傘也來得及
   follow: false, trust: 0, fear: 1, happy: 0, hug: 0,
   roll: 0, rollT: 0, rollV: 0, rollA: 0,       // roll：1 跳出去 2 滾 3 停下來頭暈
   tell: false,                                  // 葉子豎起來了：風快到
@@ -23,7 +24,7 @@ export const wang = {
 };
 let blocked = 0, wasGust = 0, perfect = false, telling = false, dig = 0; const tmp = new THREE.Vector3(), leafEl = el('leaf');
 
-export function resetWanglai() { Object.assign(wang, { follow: false, trust: 0, fear: 1, happy: 0, roll: 0, rollV: 0 }); blocked = wasGust = 0; perfect = false; cast.wl.p.set(HOME.x, 0, HOME.z); }
+export function resetWanglai() { Object.assign(wang, { miss: 0, follow: false, trust: 0, fear: 1, happy: 0, roll: 0, rollV: 0 }); blocked = wasGust = 0; perfect = false; cast.wl.p.set(HOME.x, 0, HOME.z); }
 /** 接著玩：已經是朋友了 */
 export function joinWanglai(x: number, z: number) { wang.follow = true; wang.trust = 3; wang.fear = 0; cast.wl.p.set(x, 0, z); }
 
@@ -48,7 +49,7 @@ export function wanglai(dt: number) {
       if (blocked > 0.8) {
         wang.trust = 1; go('chase'); wang.roll = 1; wang.rollT = 0; wang.fear = 0.3; wang.happy = 1.4; sfx.heart(1); fx.puff(tmp.set(wl.p.x, wl.p.y + 0.9, wl.p.z).clone(), 4, 0.06, 1);
         hint(`${perfect ? '剛剛好' : '擋住了'}！牠高興得跳出傘外……`, 2.4); gust(2.7, 1.25, wl.p, 1.5, 9);
-      } else hint('沒擋到：站在牠旁邊，葉子豎起來就撐傘', 6);
+      } else if (++wang.miss) hint('沒擋到：站在牠旁邊，葉子豎起來就撐傘', 6);
       blocked = wasGust = 0; perfect = false;
     }
     if (wd > 8) go('seek');

@@ -13,7 +13,7 @@ import { cuddle, cuddleWord, nuzzle } from '../cuddle';
 export const HOLES = [[1.9, 8.7], [5.2, 8.65], [8.4, 12.6], [4.7, 12.6], [9.7, 10.6]];
 const GUSTS = [2.1, 1.6, 2.4, 1.4];
 export const nut = {
-  pal: false, hush: false,              // 是朋友了、正在玩木頭人
+  pal: false, hush: false, touch: false, // 摸到過一次了； 是朋友了、正在玩木頭人
   caught: 0, seen: 0, up: 0, dive: 0,   // 被看到幾次、正在被盯多久、探出頭多少、鑽土還有幾秒
   dazed: 9, go: false, happy: 0,        // 被看到時主角愣住、旺來仔可以喊「走！」了
 };
@@ -28,7 +28,7 @@ function tunnel(dt: number) {
   a.step(k); if (k >= 1) { task = null; nut.happy = 1.4; }
 }
 
-export function resetPeanut() { task = null; Object.assign(nut, { pal: false, hush: false, caught: 0, seen: 0, dive: 0, happy: 0 }); hole = 0; cast.pn.p.set(HOLES[0][0], 0, HOLES[0][1]); }
+export function resetPeanut() { task = null; Object.assign(nut, { pal: false, hush: false, touch: false, caught: 0, seen: 0, dive: 0, happy: 0 }); hole = 0; cast.pn.p.set(HOLES[0][0], 0, HOLES[0][1]); }
 export function joinPeanut(x: number, z: number) { nut.pal = true; nut.hush = false; S.told.hush = true; cast.pn.p.set(x, 0, z); }
 /** 木頭人的風：一陣長一陣短，抓不準 */
 export const nutGust = () => GUSTS[gustI++ % 4];
@@ -68,7 +68,9 @@ function play(dt: number, pd: number) {
   const up = nut.dive > 0 ? -0.25 : nut.hush ? (nut.go ? 0.1 : 1) : ss(2.2, 4.2, pd); nut.up += (up - nut.up) * Math.min(1, dt * (up > nut.up ? 6.5 : 13));
   if (!nut.hush || S.busy) return;
   nut.seen = nut.dive <= 0 && nut.up > 0.85 && !nut.go && moving ? nut.seen + dt : Math.max(0, nut.seen - dt * 2);
-  if (nut.dive <= 0 && pd < 1.3) {
+  if (nut.dive <= 0 && pd < 1.3 && !nut.touch) {                                            // 第一次摸到：牠玩開了，鑽去遠一點的洞再來一次
+    nut.touch = true; nut.happy = 1.2; nut.seen = 0; hole = pickHole(5.6, hole); nut.dive = 1.1; nut.dazed = 9; S.gustNext = 1.7; sfx.heart(0); fx.puff(pn.p, 8, 0.10, 1); hint('摸到了！牠還想玩，再抓一次', 5);
+  } else if (nut.dive <= 0 && pd < 1.3) {
     nut.pal = true; nut.hush = false; nut.happy = 1.6; sfx.join(); fx.puff(pn.p, 10, 0.10, 1); hint('');
     say([['土豆仔', '……土、土豆！']], () => { hint('水圳上的橋斷了：到圳邊撐傘，等風來', 7); S.gustNext = Math.max(S.gustNext, 2); });
   } else if (nut.seen > 0.45) {                                                           // 只換一次洞：試玩時一直換，拖了十幾秒
@@ -79,8 +81,8 @@ function play(dt: number, pd: number) {
 
 /** 土豆仔「盯——」、旺來仔「呼～」：同一個泡泡，誰在演就貼誰 */
 function ears(pd: number) {
-  const word = talking() ? '' : nut.hush ? (nut.dive > 0.45 ? '！' : nut.up > 0.6 && nut.dive <= 0 && !nut.go ? (pd < 2.6 ? '盯……？' : '盯——') : '')
+  const word = talking() ? '' : nut.hush ? (nut.dive > 0.45 ? (nut.happy > 0.3 ? '嘻！' : '！') : nut.up > 0.6 && nut.dive <= 0 && !nut.go ? (pd < 2.6 ? '盯……？' : '盯——') : '')
     : wang.roll === 2 ? '旺～～～' : wang.roll === 3 ? '暈……' : wang.roll === 1 && wang.rollT < 1.2 ? '旺來！' : S.step === 'calm' && wang.raw > 0.3 ? (wang.cover > 0.5 ? '呼～' : '嗚嗚……') : cuddleWord('pn');
   const a = nut.hush || cuddle.who === 'pn' ? cast.pn : cast.wl; bubble(earEl, word, a.p.x, L.height(a.p.x, a.p.z) + (a === cast.pn ? 1.25 : 1.45), a.p.z);
-  if (word) earEl.classList.toggle('hot', nut.hush && (nut.dive > 0 || nut.seen > 0.08));
+  if (word) earEl.classList.toggle('hot', nut.hush && ((nut.dive > 0 && nut.happy < 0.1) || nut.seen > 0.08));
 }

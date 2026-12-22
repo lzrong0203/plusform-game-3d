@@ -13,6 +13,7 @@ import { cam, setMood } from '../stage';
 import { paint } from '../paint';
 import { sfx } from '../sound';
 import { wax } from './wax';
+import { called } from '../call';
 import { cuddle, cuddleWord } from '../cuddle';
 
 const at = (x: number, dz: number, up: number) => new THREE.Vector3(x, L.height(x, L.groveZ(x) + dz) + up, L.groveZ(x) + dz);
@@ -27,11 +28,11 @@ const p = new THREE.Vector3(0, 5, 0), to = new THREE.Vector3(), tmp = new THREE.
 export const kitePos = p;
 
 export function buildKite() {
-  const g = new THREE.Group(), red = paint({ color: '#e2503a', line: 0.8, brush: 0.15 }), white = paint({ color: '#fff3dc', line: 0.8, brush: 0.15 });
-  KNOTS.forEach((k) => { const b = new THREE.Mesh(new THREE.TorusKnotGeometry(0.15, 0.05, 72, 8, 2, 3), red); b.castShadow = true; b.add(new THREE.Mesh(new THREE.TorusKnotGeometry(0.135, 0.042, 72, 8, 3, 2), white)); b.position.copy(k); g.add(b); balls.push(b);
+  const g = new THREE.Group(), red = paint({ color: '#e0402c', line: 0.7, brush: 0.2 }), dark = paint({ color: '#b52a1e', line: 0.7, brush: 0.2 });          // 跟風箏線同一種紅線，纏成一團
+  KNOTS.forEach((k) => { const b = new THREE.Mesh(new THREE.TorusKnotGeometry(0.17, 0.022, 110, 6, 3, 7), red); b.castShadow = true; for (const [a, q, r] of [[2, 5, 0.15], [5, 3, 0.13]]) { const m = new THREE.Mesh(new THREE.TorusKnotGeometry(r, 0.022, 110, 6, a, q), a === 2 ? dark : red); m.rotation.set(a, q, r * 9); b.add(m); } for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.02, 6, 20, 4.4), s > 0 ? red : dark); m.position.set(0.24 * s, 0.10 * s, 0.05); m.rotation.z = s; b.add(m); } b.position.copy(k); g.add(b); balls.push(b);
     const r = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.50, 40), new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide })); r.position.copy(k); g.add(r); rings.push(r); });
   mud = new THREE.Mesh(new THREE.SphereGeometry(0.62, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.25, 0.72, 1), paint({ color: '#8a6446', brush: 0.55, brushScale: 1.6, line: 0.8 })); mud.position.copy(KNOTS[2]).y -= 0.36; mud.castShadow = mud.receiveShadow = true; g.add(mud);
-  line = new THREE.Mesh(new THREE.BufferGeometry(), paint({ color: '#fff8e6', side: THREE.DoubleSide, line: 0.5, brush: 0 })); line.frustumCulled = false; line.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(66 * 6), 3)); line.geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(66 * 6).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); const id: number[] = []; for (let i = 0; i < 65; i++) id.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); line.geometry.setIndex(id); g.add(line); return g;
+  line = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#d9412c', side: THREE.DoubleSide })); line.frustumCulled = false; line.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(66 * 6), 3)); line.geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(66 * 6).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); const id: number[] = []; for (let i = 0; i < 65; i++) id.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); line.geometry.setIndex(id); g.add(line); return g;
 }
 export function resetKite() { Object.assign(kite, { mode: 'sky', knots: 0, wash: 0, pop: 0, happy: 0, t: 0, miss: 0 }); KNOTS[1].y = LOW; gone = [0, 0, 0]; }
 /** 接著玩：風箏已經卡在竹林裡，解了幾個結 */
@@ -41,7 +42,7 @@ export function blowAway() { kite.mode = 'blown'; kite.t = 0; p.set(cast.hero.p.
 function untie(i: number) {
   const { fx } = cast, k = KNOTS[i]; kite.knots = i + 1; kite.pop = 1; kite.happy = 1; gone[i] = 0.001; sfx.heart(i); fx.puff(tmp.copy(k), 10, 0.07, 1); S.shake = 0.6; S.vy = Math.max(S.vy, 4.7);                    // 線一鬆把人彈上去：一直撐著傘會從第二個結上面飛過去，放開傘才接得到
  
-  if (i === 0) hint('解開一個了！下一個比較低', 5); else if (i === 1) hint('兩個了！前面有一條溝，撐著傘滑過去', 7);
+  if (i === 0) hint('解開一個了！下一個比較低，放開傘就會掉下去', 5); else if (i === 1) hint('兩個了！前面有一條溝，撐著傘滑過去', 7);
   else { S.gustNext = 6; sfx.join(); kite.mode = 'free'; kite.t = 0; say([['風吹仔', '呼……呼～～！']], () => { go('lift'); hint('按住傘，抓緊風吹仔', 8); S.gustNext = 2.4; }); }
 }
 
@@ -60,12 +61,12 @@ export function kiteTick(dt: number) {
   const inG = S.step === 'grove' && !S.busy; kite.near = 9;
   if (inG && kite.knots < 2 && S.air > 0) { const k = KNOTS[kite.knots], d = Math.hypot(h.p.x - k.x, (h.p.z - k.z) * 0.7), dy = k.y - (h.p.y + 1.25); kite.near = d; if (d < 0.95 && dy > (kite.knots ? -0.45 : -0.8) && dy < 0.75) untie(kite.knots); }
   if (inG && kite.knots === 2) {                                                          // 泥巴：蓮霧仔自己跑過去吐水
-    const k = KNOTS[2], d = dist(h.p, k as THREE.Vector3); if ((d < 2.6 || wax.job) && S.air <= 0) { if (once('mud')) { hint('結埋在泥巴裡……蓮霧仔！', 4); const s = h.p.x > k.x ? -1 : 1; wax.job = { x: k.x + 0.75 * s, z: k.z + 1.0, face: Math.atan2(-0.75 * s, -1.0) }; }                                  // 站在女孩的另一邊，不會被擋住
+    const k = KNOTS[2], d = dist(h.p, k as THREE.Vector3); if ((d < 3 || wax.job) && S.air <= 0) { if (once('mud')) hint('結埋在泥巴裡。叫蓮霧仔來吐水', 8); if (!wax.job && called(w, '叫蓮霧仔吐水')) { hint(''); const s = h.p.x > k.x ? -1 : 1; wax.job = { x: k.x + 0.75 * s, z: k.z + 1.0, face: Math.atan2(-0.75 * s, -1.0) }; }                                  // 站在女孩的另一邊，不會被擋住
       if (wax.job && Math.hypot(w.p.x - wax.job.x, w.p.z - wax.job.z) < 0.4) { kite.wash = Math.min(1, kite.wash + dt / 1.6); wax.happy = Math.max(wax.happy, 0.5); if (Math.random() < dt * 70) { const a = Math.atan2(k.z - w.p.z, k.x - w.p.x); water.splash(w.p.x, w.p.y + 0.55, w.p.z, 2, 0.25, 1.5, 0.045, Math.cos(a) * 2.6, Math.sin(a) * 2.6); } if (Math.random() < dt * 14) sfx.drip(Math.random()); if (kite.wash >= 1) { wax.job = null; untie(2); } } } }
   const word = talking() || (kite.mode === 'stuck' && hintEl.classList.contains('on')) || Math.abs(h.p.x - p.x) > 11 ? '' : kite.mode === 'stuck' ? (kite.pop > 0.3 ? '呼！' : g > 0.3 ? '嗚～～' : '線……') : kite.mode === 'blown' && kite.t < 1.8 ? '呼～～！' : cuddleWord('kite'); bubble(criEl, word, p.x, p.y + 0.85, p.z);
 }
 function knots(dt: number) {
-  balls.forEach((b, i) => { const show = kite.mode === 'stuck' || gone[i] > 0; if (gone[i] > 0) gone[i] = Math.min(1, gone[i] + dt * 2.2); b.visible = show && gone[i] < 1; b.scale.setScalar(1 + gone[i] * 1.4); b.rotation.set(S.t * 0.6 + gone[i] * 9, S.t * 0.9, 0); if (i === 2 && kite.wash < 0.6) b.visible = false; b.position.y = KNOTS[i].y + (i < 2 ? 0.05 * Math.sin(S.t * 2 + i) : 0.45 * ss(0.6, 1, kite.wash));
+  balls.forEach((b, i) => { const show = kite.mode === 'stuck' || gone[i] > 0; if (gone[i] > 0) gone[i] = Math.min(1, gone[i] + dt * 2.2); b.visible = show && gone[i] < 1; b.scale.setScalar(1 + gone[i] * 1.4); b.rotation.set(0.25 * Math.sin(S.t * 1.3 + i) + gone[i] * 9, 0.4 * Math.sin(S.t * 0.9 + i), 0.2 * Math.sin(S.t * 1.7)); if (i === 2 && kite.wash < 0.6) b.visible = false; b.position.y = KNOTS[i].y + (i < 2 ? 0.05 * Math.sin(S.t * 2 + i) : 0.45 * ss(0.6, 1, kite.wash));
     const r = rings[i], on = b.visible && kite.knots === i; r.visible = on; if (on) { const k = (S.t * 0.8) % 1; r.position.copy(b.position); r.quaternion.copy(cam.quaternion); r.scale.setScalar(0.75 + 0.55 * k); (r.material as THREE.MeshBasicMaterial).opacity = 0.95 * (1 - k); } });
   mud.visible = (kite.mode === 'stuck' || kite.mode === 'free') && kite.wash < 1; mud.scale.set(1 - 0.25 * kite.wash, Math.max(0.02, 1 - kite.wash), 1 - 0.25 * kite.wash);
 }

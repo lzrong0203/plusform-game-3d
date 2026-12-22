@@ -24,6 +24,7 @@ export const S = {
   soar: 0,                                      // 風吹仔拉著飛：第幾秒
   rain: 0,                                      // 這一段要下多大的雨
   gustNext: 4, gh: 0,           // 下一陣風還有幾秒、主角身上的風
+  press: false,                 // 這一格按了 A（被對話用掉的不算）
   shake: 0, swirl: 0, eyes: 0, flash: 0,
   told: {} as Record<string, boolean>,
 };
