@@ -3,9 +3,9 @@
 export function installBot({ mode, wait }) {
   const P = window.__p, held = new Set(), key = (c, on) => { if (on === held.has(c)) return; on ? held.add(c) : held.delete(c); dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: c })); }, tap = (c) => { dispatchEvent(new KeyboardEvent('keydown', { code: c })); dispatchEvent(new KeyboardEvent('keyup', { code: c })); };
   const to = (x, z, r = 0.25) => { const dx = x - P.hero.p.x, dz = z - P.hero.p.z; key('ArrowRight', dx > r); key('ArrowLeft', dx < -r); key('ArrowDown', dz > r); key('ArrowUp', dz < -r); return Math.abs(dx) <= r && Math.abs(dz) <= r; }, stop = () => ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].forEach((k) => key(k, false)), umb = (on) => key('Space', on && mode !== 'noumb');
-  let i = 0, talk = 0, tellAt = -9, tellWas = false, safeWas = false, safeAt = 0, go = false, rollAt = 0, rollWas = 0; const T = () => i / 30;
+  let i = 0, talk = 0, callT = 0, tellAt = -9, tellWas = false, safeWas = false, safeAt = 0, go = false, rollAt = 0, rollWas = 0; const T = () => i / 30;
   window.__bot = (draw) => { const st = P.step; if (i === wait) document.getElementById('go').click(); if (P.tell && !tellWas) tellAt = T(); tellWas = P.tell; if (P.roll !== rollWas) { rollWas = P.roll; rollAt = T(); }
-    if (P.call && mode !== 'nocall' && i % 15 === 0) tap('KeyZ');
+    if (P.call && mode !== 'nocall') { if (++callT === 40) tap('KeyZ'); } else callT = 0;
     if (P.talking) { stop(); key('Space', false); if (++talk % 50 === 0) tap('KeyZ'); }
     else if (st === 'seek') { umb(false); to(P.wl.p.x - 1.3, P.wl.p.z + 0.5); }
     else if (st === 'calm') { to(P.wl.p.x - 1.0, P.wl.p.z + 0.5, 1.1); const d = T() - tellAt, on = mode === 'late' ? 2.5 : 0.3; if (mode !== 'stay') umb(d > on && d < 3.6); if (d < 4) stop(); }
