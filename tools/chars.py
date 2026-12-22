@@ -22,7 +22,7 @@ def on_sdf(f, c, r, yaw, pitch, out):
 def arc(g, c, r, yaw0, yaw1, pf, th, col, n=9, out=.004, f=None):
     g.add(tube([(on_sdf(f, c, r, yaw0 + (yaw1 - yaw0) * i / (n - 1), pf(i / (n - 1) * 2 - 1), out) if f else on_ell(c, r, yaw0 + (yaw1 - yaw0) * i / (n - 1), pf(i / (n - 1) * 2 - 1), out)[0]) for i in range(n)], [th * (.45 + .55 * math.sin(math.pi * i / (n - 1))) for i in range(n)], 6), col)
 
-from girl import hero
+from girl2 import hero
 
 from elders import grandma, uncle
 from critters import cat, wanglai, peanut, kite
@@ -51,7 +51,7 @@ def umbrella():
 
 ALL = dict(hero=hero, cat=cat, grandma=grandma, uncle=uncle, wanglai=wanglai, peanut=peanut, kite=kite, umbrella=umbrella)
 V4 = lambda n, z, d, face, fd: [((0, -d, z + .25), (0, 0, z), 60, f'{PV}/pv_{n}_a.png'), ((d * .62, -d * .78, z + .35), (0, 0, z), 60, f'{PV}/pv_{n}_b.png'), ((d * .55, d * .8, z + .45), (0, 0, z), 60, f'{PV}/pv_{n}_c.png'), ((fd * .28, -fd, face + .04), (0, 0, face), 75, f'{PV}/pv_{n}_d.png')]
-CAM = dict(hero=(V4('hero', .70, 3.7, 1.15, 1.6), None), grandma=(V4('grandma', .66, 3.5, 1.08, 1.6), None), uncle=(V4('uncle', .77, 4.0, 1.28, 1.7), None), cat=(V4('cat', .30, 1.75, .43, 1.15), None), wanglai=(V4('wanglai', .42, 2.5, .38, 1.5), None), peanut=(V4('peanut', .40, 2.3, .52, 1.2), None), kite=(V4('kite', 0, 2.8, .02, 1.9), None), umbrella=((.6, -3.0, 1.2), (0, 0, -.1)))
+CAM = dict(hero=(V4('hero', .66, 3.5, .97, 2.0), None), grandma=(V4('grandma', .66, 3.5, 1.08, 1.6), None), uncle=(V4('uncle', .77, 4.0, 1.28, 1.7), None), cat=(V4('cat', .30, 1.75, .43, 1.15), None), wanglai=(V4('wanglai', .42, 2.5, .38, 1.5), None), peanut=(V4('peanut', .40, 2.3, .52, 1.2), None), kite=(V4('kite', 0, 2.8, .02, 1.9), None), umbrella=((.6, -3.0, 1.2), (0, 0, -.1)))
 for n, fn in ALL.items():
     if only and n not in only: continue
     fn(); finish(os.path.join(OUT, n + '.glb'), .30, 24, n not in ('kite', 'umbrella')); preview(f'{PV}/pv_{n}.png', *CAM[n], size=(620, 760))

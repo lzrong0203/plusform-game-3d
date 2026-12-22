@@ -22,6 +22,14 @@ def strand(g, pts, W, c, T=.42, seed=0, dark=0., ring=.42, tip=.30, A=None, B=No
             C.append(q * (.62 + .38 * (.5 + .5 * y)))
     F = [(i * K + k, i * K + (k + 1) % K, (i + 1) * K + (k + 1) % K, (i + 1) * K + k) for i in range(n - 1) for k in range(K)] + [tuple(range(K))[::-1], tuple((n - 1) * K + k for k in range(K))]
     a, b, d = (np.array(V[j]) for j in F[0][:3]); F = F if np.cross(b - a, d - a) @ (a - pts[0]) > 0 else [tuple(reversed(q)) for q in F]; g.add((np.array(V), F), np.array(C))
+def clump(g, pts, W, T, c, A, B, H, root=.45, tip=.70, K=22, n=26, seed=0, sq=.86, end=0.):
+    """一大塊圓滾滾的頭髮（像黏土捏的花瓣）：頭細、中間胖、尾巴收圓。W 半寬、T 半厚、c 決定哪面朝外；A 邊緣暗、B 主色、H 亮帶"""
+    pts = crv(pts, n); tan = np.gradient(pts, axis=0); tan /= np.linalg.norm(tan, axis=1)[:, None]; u = np.linspace(0, 1, n); u = 1 - (1 - u) ** 1.35; pts = np.stack([np.interp(u, np.linspace(0, 1, n), pts[:, i]) for i in range(3)], 1); tan = np.stack([np.interp(u, np.linspace(0, 1, n), tan[:, i]) for i in range(3)], 1); rs = np.random.default_rng(seed); tone = rs.uniform(.95, 1.05); V, C = [], []
+    for i in range(n):
+        N = (pts[i] - c) * [1, 1, .55]; N = N - tan[i] * (N @ tan[i]); N /= np.linalg.norm(N); S = np.cross(tan[i], N); w = root + (1 - root) * sstep(0, .55, u[i]); q = max(0, (u[i] - tip) / (1 - tip)); w *= max(.02, (1 - q ** 2.2)) ** .5 * (1 - end * q)
+        for k in range(K): a = 2 * math.pi * k / K; x, y = math.cos(a), math.sin(a); x, y = np.sign(x) * abs(x) ** sq, np.sign(y) * abs(y) ** sq; V.append(pts[i] + S * x * W * w + N * y * T * w * (1. if y > 0 else .6)); f = max(0, y); col = mix(A, B, sstep(.02, .75, f)); col = mix(col, H, .55 * math.exp(-((u[i] - .42) / .20) ** 2) * f ** 3); C.append(col * tone)
+    F = [(i * K + k, i * K + (k + 1) % K, (i + 1) * K + (k + 1) % K, (i + 1) * K + k) for i in range(n - 1) for k in range(K)] + [tuple(range(K))[::-1], tuple((n - 1) * K + k for k in range(K))]
+    a, b, d = (np.array(V[j]) for j in F[0][:3]); F = F if np.cross(b - a, d - a) @ (a - pts[0]) > 0 else [tuple(reversed(q)) for q in F]; g.add((np.array(V), F), np.array(C))
 def fluff(g, f, V, n, flow, colf, L=.045, W=.007, seed=0, keep=None, lift=.25, K=4, m=5):
     """順著毛流長出細細的毛：V 是表面的點，flow(點) 是毛的方向。顏色照花紋、光影借用底下的身體，所以只在輪廓邊緣看得出蓬鬆（自己有陰影會變松果）"""
     rg = np.random.default_rng(seed); V = np.asarray(V); V = V[keep(V)] if keep else V; P = V[rg.permutation(len(V))[:n]]; e = .004; N = np.stack([f(P + np.eye(3)[i] * e) - f(P - np.eye(3)[i] * e) for i in range(3)], 1); N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9; g.N = getattr(g, 'N', None) or []; one = np.ones(3)
@@ -55,7 +63,7 @@ class Face:
     def hatch(s, g, sd, yaw, pitch, col='#e8604a', n=3, L=3.4, th=.0030, gap=3.2):
         for i in range(n): a = np.linspace(-1, 1, 7); x = sd * yaw + (i - (n - 1) / 2) * gap; line(g, s.onv(x + a * L * .42, pitch + a * L, .0018), th, col, 6, ta=.3)
     def arc(s, g, W, top, th, col, pc=0, cy=0, n=17, out=.0034, ta=.35): a = np.linspace(-1, 1, n); line(g, s.onv(cy + a * W, pc + top(a), out), th, col, 6, ta=ta)
-    def eye(s, g, sd, cy, cp, w, h, ir, light='#c27a40', dark='#4a2616', lash=True, rim=0., pup=(.50, .60), crease=True, hl=1., lw=1., iy=-.015, lo=.90):
+    def eye(s, g, sd, cy, cp, w, h, ir, light='#c27a40', dark='#4a2616', lash=True, rim=0., pup=(.50, .60), crease=True, hl=1., lw=1., iy=-.015, lo=.90, ia=1.12, ix_=.07):
         """眼睛直接貼在臉的曲面上（不是凸出來的球）：眼白、虹膜、瞳孔、反光、上眼皮的影子、睫毛"""
         cy = sd * cy; top = lambda x: h * (1 - np.abs(x / w * .985) ** 2.5) ** .55 + .10 * h * (x * sd / w); bot = lambda x: -h * lo * (1 - np.abs(x / w * .985) ** 2.2) ** .60 + .10 * h * (x * sd / w)
         def at(x, z, o): return s.onv(cy + np.asarray(x) * s.deg, cp + np.asarray(z) * s.deg, o)
@@ -67,8 +75,8 @@ class Face:
         X, V = np.meshgrid(np.linspace(-w, w, 25), np.linspace(0, 1, 11), indexing='ij'); Z = bot(X) + (top(X) - bot(X)) * V; m = 11
         if rim: a = np.linspace(0, 2 * math.pi, 48, endpoint=False); ra = np.linspace(0, 1, 8)[1:]; q = 1 + 2.2 * rim / w; xr = np.clip(np.cos(a), -1, 1) * w; zr = np.where(np.sin(a) >= 0, top(xr) * np.abs(np.sin(a)) ** .35, bot(xr) * np.abs(np.sin(a)) ** .35); xx = np.r_[0, (ra[:, None] * xr * q).ravel()]; zz = np.r_[0, (ra[:, None] * zr * q).ravel()]; g.add((at(xx, zz, .0026), [(0, 1 + k, 1 + (k + 1) % 48) for k in range(48)] + [(1 + i * 48 + k, 1 + (i + 1) * 48 + k, 1 + (i + 1) * 48 + (k + 1) % 48, 1 + i * 48 + (k + 1) % 48) for i in range(6) for k in range(48)]), '#3a1d10')      # 深色眼眶：墊在眼白後面一整片，不會斷線
         g.add((at(X.ravel(), Z.ravel(), .0034), [(i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1, i * m + j + 1) for i in range(24) for j in range(10)]), mix(lin('#fffaf3'), lin('#cdb9b4'), sstep(.70, 1., V.ravel()) * .8))
-        ix, iz, e = -sd * .07 * w, iy * h, ir / .0242
-        disc(ix, iz, ir * .96, ir * 1.12, .0044, lambda q, rr: mix(mix(lin(light), lin(dark), sstep(-.85, .45, q)), lin('#24110c'), np.maximum(sstep(.80, .98, rr) * .92, sstep(.62, .95, q) * .8)))
+        ix, iz, e = -sd * ix_ * w, iy * h, ir / .0242
+        disc(ix, iz, ir * .96, ir * ia, .0044, lambda q, rr: mix(mix(lin(light), lin(dark), sstep(-.85, .45, q)), lin('#24110c'), np.maximum(sstep(.80, .98, rr) * .92, sstep(.62, .95, q) * .8)))
         disc(ix, iz + .0010 * e, ir * pup[0], ir * pup[1], .0053, '#190b08', 3, 20); disc(ix - .0076 * e, iz + .0098 * e, .0078 * e * hl, .0092 * e * hl, .0062, '#ffffff', 3, 18, False); disc(ix + .0088 * e, iz - .0112 * e, .0036 * e * hl, .0042 * e * hl, .0062, '#ffeeda', 2, 12, False)
         a = np.linspace(-1, 1, 21); x = a * w * 1.02 * sd; zt = top(np.clip(x, -w, w)); q = w / .030
         if rim: g.add(tube(at(x, zt + .0004, .0054), [q * (.0008 + .0030 * sstep(-1., .3, t)) for t in a], 8), '#3a1d10')
@@ -76,10 +84,10 @@ class Face:
         if lash:
             for x0, L, up in ((.97, .0085 * q, .30),): b = np.array([x0 * w * sd, float(top(np.array(x0 * w * sd * .98))) + .001]); d = b + [sd * L, L * up]; c = (b + d) / 2 - [0, .0014]; g.add(tube(at([b[0], c[0], d[0]], [b[1], c[1], d[1]], [.0056, .0060, .0050]), [.0036 * q * lw, .0024 * q * lw, .0005], 6), '#2a1510')
         if crease: x = np.linspace(-.72, .80, 11) * w * sd; line(g, at(x, bot(x) - .0006, .0036), .0013, '#b06a50'); x = np.linspace(-.70, .92, 11) * w * sd; line(g, at(x, top(x) + .0092 * q, .0026), .0014, '#c98a6c')
-    def mouth(s, g, W, top, bot, teeth=True, pc=-33, cy=0, fang=0, line_col='#8a3a30', tz=1.):
+    def mouth(s, g, W, top, bot, teeth=True, pc=-33, cy=0, fang=0, line_col='#8a3a30', tz=1., tong=(.66, .52), deep='#8a2f2b', pink='#f08a7c'):
         """張開的嘴：上緣、下緣是角度的函式。teeth 上排牙；fang 一顆小虎牙（在哪一邊）"""
-        nu, nv = 30, 18; U, Vv = np.meshgrid(np.linspace(-1, 1, nu + 1), np.linspace(0, 1, nv + 1), indexing='ij'); a, b = top(U), bot(U); pit = pc + a + (b - a) * Vv; q = np.broadcast_to(lin('#8a2f2b'), (U.size, 3)).copy(); dz = (pc + a - pit).ravel(); u, v = U.ravel(), Vv.ravel()
-        q = mix(q, lin('#f08a7c'), sstep(.10, -.10, (u / .66) ** 2 + ((v - 1.05) / .52) ** 2 - 1))
+        nu, nv = 30, 18; U, Vv = np.meshgrid(np.linspace(-1, 1, nu + 1), np.linspace(0, 1, nv + 1), indexing='ij'); a, b = top(U), bot(U); pit = pc + a + (b - a) * Vv; q = np.broadcast_to(lin(deep), (U.size, 3)).copy(); dz = (pc + a - pit).ravel(); u, v = U.ravel(), Vv.ravel()
+        q = mix(q, lin(pink), sstep(.10, -.10, (u / tong[0]) ** 2 + ((v - 1.05) / tong[1]) ** 2 - 1))
         if teeth: q = mix(q, lin('#fff9f0'), sstep(3.4 * tz, 2.7 * tz, dz) * sstep(.90, .82, np.abs(u)))
         if fang: q = mix(q, lin('#fff9f0'), sstep(.0, -.25, np.abs(u - .45 * fang) / .16 + v / .34 - 1))
         m = nv + 1; g.add((s.onv(cy + (U * W).ravel(), pit.ravel(), .0042), [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(nu) for j in range(nv)]), q)

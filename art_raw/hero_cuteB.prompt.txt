@@ -1,0 +1,10 @@
+Use your image generation tool. Generate ONE landscape image and save it as out.png in the current directory.
+You are the character art director of a cosy storybook adventure game. The current in-game 3D heroine (second attached image) is judged "not cute enough" by the game's owner. The first attached image is our own original 2D design of her. Redesign her as the most adorable 3D game character you can, one that makes people say "aww" at first glance.
+
+Keep her identity: a cheerful Taiwanese girl of about ten; short dark-brown bob with bangs and one tiny cowlick; small red ribbon clip on one side; oversized yellow raincoat with a soft hood resting on her back, worn open over a cream T-shirt; navy shorts; small olive cross-body satchel; blue-and-white striped slippers. Next to her sits her companion, a chubby fluffy orange tabby kitten with a white muzzle, white paws and a navy bow tie.
+
+It must be buildable as a real-time 3D model: clear sculpted volumes, hair made of about ten big soft rounded clumps (no thin strands), simple clean facial features, big readable shapes, soft matte materials with gentle warm subsurface glow on the skin, soft studio light.
+
+Layout, landscape, plain warm cream background: on the left, the girl full body from the front, standing relaxed, arms slightly away from the body, feet visible, the kitten beside her; in the middle, the same girl in three-quarter view; on the right, one large close-up of her face, front view, happy open smile. Same design in all three. No text, no labels, no logo, no watermark. She must be an original design and must not resemble any character from an existing game, film, comic or toy line.
+
+Direction: ANIMATED-FEATURE CHILD. About 3.6 heads tall. Lively, light, expressive; slim soft limbs with rounded knees, loose coat with a few big folds, bouncy rounded bob that is wider than her face, large sparkling eyes with thick soft upper lashes, joyful asymmetrical smile, slight head tilt.
