@@ -19,9 +19,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfe3ee;color:#4a3226;
 #talk i{position:absolute;right:18px;bottom:8px;font-style:normal;font-size:15px;color:#9a6b4a}
 #hint{position:absolute;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);padding:8px 20px;font-size:clamp(16px,2.1vw,20px);opacity:0;transition:.25s;white-space:nowrap;max-width:calc(100% - 24px)}
 #hint.on{opacity:1}
-#meter{position:absolute;left:0;top:0;display:flex;gap:6px;opacity:0;transition:opacity .2s;padding:6px 12px;margin:-58px 0 0 -50px}
+#meter{position:absolute;left:0;top:0;display:flex;gap:6px;opacity:0;transition:opacity .2s;padding:6px 12px;margin:0 0 0 -58px}
 #meter.on{opacity:1}
-#meter span{width:22px;height:22px;border-radius:50% 50% 50% 6px;transform:rotate(-45deg);border:2px solid #6b4630cc;background:#fff8e8e6;overflow:hidden;position:relative}
+#meter span{width:26px;height:26px;border-radius:50% 50% 50% 6px;transform:rotate(-45deg);border:2px solid #6b4630cc;background:#fff8e8e6;overflow:hidden;position:relative}
 #meter span::after{content:"";position:absolute;inset:0;background:#e8765a;transform:scale(var(--v,0));border-radius:50%}
 #title,#end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:opacity .7s}
 #title h1{font-weight:400;font-size:clamp(58px,13vw,132px);margin:0;letter-spacing:.06em;color:#fffaf0;text-shadow:0 0 1px #6b4630,3px 0 #6b4630,-3px 0 #6b4630,0 3px #6b4630,0 -3px #6b4630,2px 2px #6b4630,-2px -2px #6b4630,2px -2px #6b4630,-2px 2px #6b4630,0 9px 18px #3a4a6a66}

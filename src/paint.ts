@@ -48,7 +48,7 @@ const flexVert = /* glsl */`
   { vec2 wv=windAt(wpos.xz); float f=aFlex; float m=length(wv);
     vec2 pv=vec2(0.); for(int i=0;i<4;i++){ vec4 p=uPush[i]; vec2 dd=wpos.xz-p.xy; float l=length(dd); pv+=dd/max(l,.05)*(1.-smoothstep(p.z*.35,p.z,l))*p.w; }
     vec2 off=wv*f*1.05+pv*f*.85; float ol=length(off); off*=1./(1.+ol*.55);
-    wpos.xz+=off; wpos.y-=min(ol*.52,.75)*f*.62; vGust=m; }`;
+    wpos.xz+=off; wpos.y-=min(ol*.52,.75)*f*.62; vGust=m+frontAt(wpos.xz)*1.7; }`;
 
 export function paint(o: PaintOpt) {
   const kind = o.kind ?? 'solid', m = new THREE.MeshLambertMaterial({ map: o.map ?? null, color: o.color ?? 0xffffff, vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide, alphaTest: o.alphaTest ?? 0 });
@@ -89,7 +89,7 @@ export function paint(o: PaintOpt) {
         vec3 alb=diffuseColor.rgb; alb*=1.+bt*uBrushAmt*.75; alb=mix(alb,alb*vec3(1.05,.99,.9),bt*uBrushAmt);
         float k=dot(reflectedLight.directDiffuse,vec3(1.))/max(dot(diffuseColor.rgb*RECIPROCAL_PI,vec3(1.)),1e-4)/3.; // N·L × 影子（燈是純白、強度 1）
         ${flex ? 'k=k*.8+.12;' : ''}
-        { vec2 cp=vWP.xz*.021-uWind*uTime*.034; float cn=texture2D(uBrush,cp).r*.65+texture2D(uBrush,cp*2.3+.4).r*.35; k*=1.-uCloud*smoothstep(.485,.56,cn); }   // 雲影一片一片跟著風走
+        { vec2 cp=vWP.xz*.021+vec2(.0332,-.0073)*uTime; float cn=texture2D(uBrush,cp).r*.65+texture2D(uBrush,cp*2.3+.4).r*.35; k*=1.-uCloud*smoothstep(.485,.56,cn); }   // 雲影一片一片跟著風走
         float edge=.16+.05*bt; float lit=smoothstep(edge-.14,edge+.20,k+bt*.10);
         lit*=mix(.55,1.,smoothstep(.2,.75,gAO));
         float up=.5+.5*wn.y;

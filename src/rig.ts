@@ -52,10 +52,10 @@ export function beast(r: Rig, dt: number, t: number, o: { fear?: number; walk?: 
   if (n.crown) { n.crown.rotation.z = -s * 0.10 * (w + h) - (o.wind ?? 0) * 0.35; n.crown.rotation.x = f * 0.03 * Math.sin(t * 41) + 0.03 * Math.sin(t * 2); } blink(r, dt); if (n.eyes && f > 0.5) n.eyes.scale.y *= 0.72;
 }
 /** 傘：open 0 收著（傘尖朝下提在手邊）→ 1 撐在頭上 */
-const hand = new THREE.Vector3();
-export function umbrella(r: Rig, holder: Rig, open: number, t: number, wind: number) {
+const hand = new THREE.Vector3(), tip = new THREE.Vector3(), eul = new THREE.Euler();
+export function umbrella(r: Rig, holder: Rig, open: number, t: number, wind: number, face: { x: number; y: number }) {   // face：風從哪裡來（人的座標），傘往那邊斜
   const n = r.n, o = ss(0.25, 1, open), pop = open < 1 ? 1 + 0.10 * Math.sin(Math.min(1, open) * Math.PI) : 1, k = L(2.7, 1, o), c = n.canopy; if (c) { c.scale.set(L(0.12, 1, o) * pop, k, L(0.12, 1, o) * pop); c.position.y = 0.30 - 0.30 * k; }
   // 傘柄真的握在右手裡：先算手在哪，再把傘柄接上去
   const u = ss(0, 0.45, open), h = holder.n, fore = h.foreR; hand.set(0, -0.17, 0.02); if (fore) { holder.root.updateMatrixWorld(true); fore.localToWorld(hand); holder.root.worldToLocal(hand); }
-  const tilt = -0.10 + 0.04 * Math.sin(t * 9) * wind, up = 0.63; r.root.position.set(L(hand.x - 0.02, hand.x + 0.03, u), L(hand.y - 0.02, hand.y + up, u), L(hand.z, hand.z + 0.015 + Math.sin(tilt) * up, u)); r.root.rotation.set(L(Math.PI + 0.16, tilt, u), 0, L(0.05, -0.04, u)); r.root.scale.setScalar(L(0.78, 1, u));
+  const th = 0.16 + 0.46 * Math.min(1, wind) + 0.03 * Math.sin(t * 9) * wind, rx = face.y * th, rz = -face.x * th, up = 0.63; tip.set(0, up, 0).applyEuler(eul.set(rx, 0, rz)); r.root.position.set(L(hand.x - 0.02, hand.x + 0.03 + tip.x, u), L(hand.y - 0.02, hand.y + tip.y, u), L(hand.z, hand.z + 0.015 + tip.z, u)); r.root.rotation.set(L(Math.PI + 0.16, rx, u), 0, L(0.05, rz, u)); r.root.scale.setScalar(L(0.78, 1, u));
 }

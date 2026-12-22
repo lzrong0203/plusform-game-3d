@@ -2,8 +2,9 @@
 // 所以看得到的風就是真的會推你的風。JS 和著色器各有一份同樣的公式。
 import * as THREE from 'three';
 
-export const WIND = new THREE.Vector2(-1, 0.22).normalize();   // 從海那邊（右）吹向田（左）
-export const FRONT = 13;                                          // 陣風的前緣每秒走幾公尺：看得到它從遠處的草掃過來
+export const SEA = new THREE.Vector2(-1, 0.22).normalize();    // 平常從海那邊（右）吹向田（左）
+export const WIND = SEA.clone();                                  // 現在的風向：會轉
+export const FRONT = 8;                                          // 陣風的前緣每秒走幾公尺：看得到它從遠處的草掃過來
 
 export const windU = {
   uTime: { value: 0 },
@@ -11,6 +12,7 @@ export const windU = {
   uBreeze: { value: 0.22 },
   uGust: { value: new THREE.Vector4(-99, 1, 0, 0) },              // 開始時間、長度、強度、參考點沿風向的距離
   uShelter: { value: new THREE.Vector4(0, 0, 0, 0) },             // 傘的位置 x、z、撐開多少、陸地高度（沒用）
+  uShow: { value: 0 },                                            // 地上畫出傘擋得到的範圍
   uPush: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) }, // 走過會撥開草的人：x、z、半徑
 };
 
@@ -36,6 +38,7 @@ float shelterAt(vec2 p){ vec2 v=p-uShelter.xy; float al=dot(v,uWind), ac=abs(v.x
 float gustAt(vec2 p){ float d=dot(p,uWind)-uGust.w, q=uTime-uGust.x-d/${FRONT.toFixed(1)};
   float wob=.35*sin(p.x*.9+p.y*1.7)+.25*sin(p.y*.7-p.x*.4); q+=wob*.35;
   return uGust.z*smoothstep(0.,.55,q)*(1.-smoothstep(uGust.y-.9,uGust.y,q)); }
+float frontAt(vec2 p){ float q=uTime-uGust.x-(dot(p,uWind)-uGust.w)/8.+.12*sin(p.x*.9+p.y*1.7); return uGust.z*smoothstep(-.10,.12,q)*(1.-smoothstep(.12,.75,q)); }   // 陣風最前面那一道，看得到它掃過來
 vec2 windAt(vec2 p){ float d=dot(p,uWind), c=dot(p,vec2(-uWind.y,uWind.x));
   float br=uBreeze*(.55+.45*sin(uTime*1.5-d*.55+sin(c*.35)*1.7)+.18*sin(uTime*4.1-d*2.1+c));
   float g=gustAt(p)*(.86+.22*sin(uTime*11.-d*2.4+c*1.3));
