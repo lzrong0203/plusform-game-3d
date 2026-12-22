@@ -37,7 +37,7 @@ function express(r: Rig, dt: number) {
 /** 頭髮、翹起來的那撮、雨衣下襬跟著風和跑步擺。wx 右、wz 前：風往哪裡吹（人的座標） */
 export function sway(r: Rig, dt: number, t: number, wx: number, wz: number, speed: number, air = 0) {
   const n = r.n, k = 1 - Math.exp(-dt * 9), w = Math.hypot(wx, wz), run = Math.min(1, speed / 3.4), fl = Math.sin(t * 11) * 0.10 * w + Math.sin(t * 2.1) * 0.015, st = Math.abs(Math.sin(r.phase)) * 0.10 * run;
-  for (const [q, a, b] of [['hairL', 1, 0.6], ['hairR', 1, 0.6], ['hairB', 0.7, 1]] as const) if (n[q]) { const out = q === 'hairL' ? 1 : q === 'hairR' ? -1 : 0; set(n[q], k, -(Math.min(0, wz) * 0.6) * b + 0.16 * run + st - Math.max(0, wz) * 0.08 + fl * 0.5 + air * 0.10, 0, (out * wx > 0 || !out ? wx * 0.42 * a : wx * 0.08) + out * (st * 0.8 + air * 0.22) + fl); }
+  for (const [q, a, b] of [['hairL', 1, 0.6], ['hairR', 1, 0.6], ['hairB', 0.7, 1]] as const) if (n[q]) { const out = q === 'hairL' ? 1 : q === 'hairR' ? -1 : 0; set(n[q], k, -(Math.min(0, wz) * 0.34) * b + 0.10 * run + st * 0.6 - Math.max(0, wz) * 0.08 + fl * 0.5 + air * 0.10, 0, (out * wx > 0 || !out ? wx * 0.20 * a : wx * 0.05) + out * (st * 0.45 + air * 0.16) + fl * 0.6); }
   if (n.ahoge) set(n.ahoge, 1 - Math.exp(-dt * 6), wz * 0.7 - 0.35 * run + Math.sin(t * 5) * 0.05 * (1 + w), 0, -wx * 0.8 + Math.sin(t * 7.3) * (0.05 + 0.16 * w) + Math.sin(r.phase * 2) * 0.18 * run);
   if (n.coat) { const f = 1 + 0.05 * run * Math.abs(Math.sin(r.phase)) + 0.16 * air; n.coat.scale.x += (f - n.coat.scale.x) * k; n.coat.scale.z += (f - n.coat.scale.z) * k; set(n.coat, k, 0.07 * run - wz * 0.10, 0, wx * 0.10 + fl * 0.3); }
 }

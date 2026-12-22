@@ -4,7 +4,9 @@
 
 | 檔案 | 內容 | 怎麼做的 | 提示詞或程式 | 誰挑的 |
 |---|---|---|---|---|
-| public/models/hero、cat、grandma、uncle、wanglai、peanut、kite、umbrella.glb | 主角、橘貓、阿嬤、阿伯、旺來仔、土豆仔、風吹仔、紙傘 | Claude 寫程式在 Blender 5.2.3 背景建模（照遊戲原本的設定圖） | tools/common.py、tools/chars.py | Claude |
+| public/models/hero、cat、grandma、uncle、wanglai、peanut、kite、umbrella.glb | 主角、橘貓、阿嬤、阿伯、旺來仔、土豆仔、風吹仔、紙傘 | Claude 寫程式在 Blender 5.2.3 背景建模（照下面的立體設定圖和目標圖） | tools/common.py、kit.py、girl.py、critters.py、elders.py、chars.py | Claude（Steve 12/22 看過幾版、要求改可愛） |
+| （不進遊戲）art_raw/hero3d、cat3d、grandma3d、uncle3d、beasts3d.png | 各角色的立體設定圖 | Codex 生圖，用我們自己的 2D 圖當參考 | art_raw/*3d.prompt.txt（圖在 plusform-game-media/art/proto3d/） | Claude（每張只生一次） |
+| （不進遊戲）hero_target_1222、cat_target_1222.png | 主角和貓「修好後該長怎樣」的目標圖 | Codex 拿遊戲截圖改畫，用來量比例，不拿來當貼圖 | 2026-12-22 的對話紀錄（plusform-game-media/transcripts/） | Claude |
 | public/models/banyan、shrine、pole、bench、bridge、stones、farmhouse、paper.glb | 老榕樹、土地公廟、電線桿、長椅、斷橋、石頭、農舍、作業紙 | 同上 | tools/common.py、tools/props.py | Claude |
 | public/tex/*.webp | 草、稻子、樹葉、盆栽、柑仔店與阿嬤家的牆和屋頂、地面、路、天空、遠山 | Codex 生圖，用遊戲標題畫面當畫風參考，再用 tools/process_art.py 去背、切圖、做成無縫 | prompts/*.txt、art_raw/*.prompt.txt（原始圖在 plusform-game-media/art/proto3d/） | Claude（每張只生一次，沒有淘汰的） |
 | public/audio/bgm_village.mp3 | 村子配樂 | 遊戲原本的 bgm_village（Lyria）轉檔 | 見根目錄 ATTRIBUTION.md | — |
