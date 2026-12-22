@@ -6,7 +6,7 @@ import { windU, gustAt, smooth as ss } from './wind';
 import { S, calm, cast, el, go, gust, once } from './state';
 import { hint, say, talking, uiTick } from './ui';
 import { dist, turn, uncleBlock } from './actors';
-import { mood, setMood } from './stage';
+import { cam, mood, setMood } from './stage';
 import { INTRO } from './camera';
 import { input, readInput } from './input';
 import { sfx, startSound } from './sound';
@@ -15,11 +15,12 @@ import { cat } from './cat';
 import { resetWanglai, wang, wanglai } from './beasts/wanglai';
 import { job, nut, nutGust, peanut, resetPeanut } from './beasts/peanut';
 import { resetWax, startWater, wax, waxTick } from './beasts/wax';
+import { groveStory, inGrove, kiteTick, resetKite } from './beasts/kite';
 
 let ring = 0, umbWas = false; const ahead = new THREE.Vector3();
 
 export function reset() {
-  const { hero: h, cat: c, paper } = cast; S.told = {}; S.openAt = -9; S.flyT = 9; S.air = 0; S.crossed = S.done = false; S.swirl = S.eyes = 0; S.paper = S.drained = false; S.flood = 1; S.rain = 0; resetWanglai(); resetPeanut(); resetWax(); setMood('morning');
+  const { hero: h, cat: c, paper } = cast; S.told = {}; S.openAt = -9; S.flyT = 9; S.air = 0; S.crossed = S.done = false; S.swirl = S.eyes = 0; S.paper = S.drained = false; S.flood = 1; S.rain = 0; S.grove = S.glide = false; S.soar = 0; resetKite(); resetWanglai(); resetPeanut(); resetWax(); setMood('morning');
   h.p.set(7.6, L.height(7.6, -0.9), -0.9); h.yaw = 0.5; c.p.set(6.7, 0, -0.7); paper.visible = true; cast.uncle.p.set(-9.9, 0, 2.75); uncleBlock[0] = -9.9; uncleBlock[1] = 2.75; el('end').classList.remove('on'); hint('');
 }
 export function begin() { startSound(); document.body.classList.add('play'); el('title').classList.add('hide'); el('top').classList.remove('hide'); (document.activeElement as HTMLElement)?.blur(); go('intro'); }
@@ -32,16 +33,17 @@ export function logic(dt: number) {
   const i = readInput(); S.stepT += dt; uiTick(dt, i, umbWas);
   const busy = (S.busy = talking() || S.step === 'title' || S.step === 'intro' || S.step === 'finale'), grip = i.umb && !busy, want = (grip && !S.carry) || (S.step === 'joined' && talking());
   if (want && !umbWas) { sfx.open(); S.openAt = S.t; } if (!want && umbWas && !busy) sfx.close(); umbWas = i.umb;
-  S.open += ((want || S.air > 0 ? 1 : 0) - S.open) * Math.min(1, dt * 11); S.bowl += ((S.carry ? 1 : 0) - S.bowl) * Math.min(1, dt * 9); S.guard += ((S.carry && grip && !wax.near ? 1 : 0) - S.guard) * Math.min(1, dt * 13);
+  S.open += ((want || (S.air > 0 && !S.glide) ? 1 : 0) - S.open) * Math.min(1, dt * 11); S.bowl += ((S.carry ? 1 : 0) - S.bowl) * Math.min(1, dt * 9); S.guard += ((S.carry && grip && !wax.near ? 1 : 0) - S.guard) * Math.min(1, dt * 13);
   if (S.step === 'intro' && S.stepT > (calm ? 0.2 : INTRO)) talk0();
   ring += ((S.open > 0.7 && S.step === 'calm' ? 1 : 0) - ring) * Math.min(1, dt * 8); windU.uShow.value = ring;
-  weather(dt); hero(dt, i); cat(dt); wanglai(dt); peanut(dt); waxTick(dt); folks(dt, i.a); paper(i.a); road(dt); finale(dt); push();
+  weather(dt); hero(dt, i); cat(dt); wanglai(dt); peanut(dt); waxTick(dt); folks(dt, i.a); paper(i.a); road(dt); groveStory(); lift(); kiteTick(dt); finale(dt); push();
 }
 
 /** 陣風什麼時候來、多長多強，看現在演到哪 */
 function weather(dt: number) {
   const { hero: h, wl, pn } = cast, st = S.step; if ((!S.busy || st === 'title') && st !== 'chase') S.gustNext -= dt; if (S.gustNext > 0) return;
   if (nut.hush) gust(nutGust(), 1, pn.p, 0.9, 0.35);
+  else if (inGrove() || st === 'lift') gust(2.0, 1.15, h.p, 1.1, 1.7);
   else if (S.carry) gust(1.8, 1.05, ahead.set(h.p.x - 2.6, 0, h.p.z), 1.0, 2.6);                       // 端著水走到一半，風剛好到
   else gust(st === 'calm' ? 2.2 : st === 'seek' ? 2.8 : 2.5, st === 'title' ? 0.6 : st === 'free' || st === 'cross' ? 1.05 : 0.95, st === 'calm' ? wl.p : h.p, 1.5, st === 'calm' ? 1.2 : 2.3);
 }
@@ -82,16 +84,22 @@ function road(dt: number) {
     if (S.told.rain && h.p.x < -8.4 && h.p.z < 14.6 && h.p.z > 7.9 && once('dig')) { hint('土豆仔鑽進去了……', 3); job([[cast.pn.p.x, cast.pn.p.z], [-10.1, h.p.z], [-10.2, 5.0], [L.canalX(3.2) - 7.6, 3.2]], 2.6, (k) => { S.flood = 1 - ss(0.35, 1, k); if (k >= 1) { S.drained = true; go('shop'); hint('水退了！走田埂去柑仔店躲雨', 6); } }); }
   }
   if (S.step === 'shop' && !busy && ((h.p.z < 5.2 && h.p.x < -7) || dist(h.p, cast.uncle.p) < 2.4) && once('uncle')) say([['阿伯', '落雨囉！那邊棚子底下有一隻蓮霧仔，乾到走不動。'], ['阿伯', '屋簷在滴水，你把傘倒過來接，端去給牠喝。']], startWater);
-  if (S.step === 'waxed' && S.stepT > 3.2 && !busy) { go('finale'); setMood('storm', 3.2); gust(5.5, 0.9, h.p, 2); }
   void dt;
+}
+
+/** 飛起來：看村子 → 第二張作業飄過來 → 颱風睜開眼睛 */
+function lift() {
+  const { hero: h, sheet: p } = cast; p.visible = S.soar > 4.6 && S.step === 'lift'; if (S.step !== 'lift' || S.soar <= 0) return; const s = S.soar;
+  if (p.visible) { const k = ss(4.6, 6.6, s), a = 1.9 + 5 * (1 - k); p.position.set(h.p.x + 0.43 * a, h.p.y + 1.75 + 1.4 * (1 - k) + 0.10 * Math.sin(S.t * 2.6), h.p.z + 0.9 * a); p.quaternion.copy(cam.quaternion); p.rotateZ(0.16 + 0.10 * Math.sin(S.t * 2.1)); p.rotateY((1 - k) * 7 + 0.18 * Math.sin(S.t * 3)); }
+  if (s > 7.0 && !talking() && once('second')) say([['', '（第二張作業！可是上面畫的……是一圈一圈的漩渦。）']], () => { go('finale'); setMood('storm', 3.2); gust(5.5, 0.9, h.p, 1.2); });
 }
 
 function finale(dt: number) {
   const { hero: h, fx } = cast, rain = fx.u.uRain;
   if (S.step === 'finale') {
     S.swirl = ss(0.6, 3.4, S.stepT); S.eyes = ss(3.4, 4.1, S.stepT) * (S.stepT % 3.7 > 3.55 ? 0.1 : 1); rain.value = Math.max(S.rain, 0.75 * ss(1.0, 2.8, S.stepT));
-    if (S.stepT > 4.7 && once('eye')) say([['', '（風突然變大了。天上的雲……在看這邊。）'], ['旺來仔', '旺來！']], () => {
-      el('endt').innerHTML = wang.follow ? `旺來仔、土豆仔、蓮霧仔都跟你作伴了。<br>可是，颱風也看到你了……下一段：竹林。` : '作業紙撿到了。';
+    if (S.stepT > 4.7 && once('eye')) say([['', '（風突然變大了。天上的雲……在看這邊。）'], ['旺來仔', '旺、旺來……']], () => {
+      el('endt').innerHTML = '旺來仔、土豆仔、蓮霧仔、風吹仔，都跟你作伴了。<br>可是，颱風也看到你了。';
       S.done = true; el('end').classList.add('on'); el('again').focus({ preventScroll: true });
     });
   } else rain.value += (S.step === 'free' ? (mood.storm > 0.6 ? 0.6 : 0) : S.rain - rain.value) * dt;

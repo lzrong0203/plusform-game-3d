@@ -30,6 +30,7 @@ def seamless(a, size):
 save(bleed(np.concatenate([cells('grass', 3, 2, 256, 256), cells('rice', 3, 2, 256, 256)], 1)), 'blades')
 save(bleed(cells('leaves', 3, 2, 256, 256, False)), 'leaves')
 save(bleed(cells('plants', 3, 2, 384, 384)), 'plants')
+save(bleed(cells('bamboo', 3, 2, 384, 384)), 'bamboo')
 s = load('shop'); save(np.dstack([s[232:704, 62:1468], np.full((472, 1406), 255.)]), 'shop_wall', 88); save(s[52:212, 140:1396], 'shop_roof', 88); save(s[236:300, 494:1044], 'awning', 88)
 bits = key(s[748:1000]); xs = [0, 226, 400, 612, 836, 1000, 1178, 1312, 1536]; out = np.zeros((256, 256 * 8, 4), np.float32)
 for i in range(8):

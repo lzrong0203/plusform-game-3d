@@ -44,9 +44,9 @@ export function cards(list: Card[], tex: THREE.Texture, cols: number, rows: numb
 }
 
 export function terrain(t: Tex) {
-  const NX = 200, NZ = 170, pos = new Float32Array((NX + 1) * (NZ + 1) * 3), C = new Float32Array((NX + 1) * (NZ + 1) * 4), idx: number[] = [], w = (u: number) => 0.5 * u + 0.5 * u * u * u;
+  const NX = 330, NZ = 170, pos = new Float32Array((NX + 1) * (NZ + 1) * 3), C = new Float32Array((NX + 1) * (NZ + 1) * 4), idx: number[] = [], w = (u: number) => 0.5 * u + 0.5 * u * u * u;
   for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {
-    const x = -1 + 52 * w((i / NX) * 2 - 1), z = 5 + 42 * w((j / NZ) * 2 - 1), k = j * (NX + 1) + i, y = L.height(x, z); pos.set([x, y, z], k * 3);
+    const x = -12 + 66 * (0.72 * ((i / NX) * 2 - 1) + 0.28 * ((i / NX) * 2 - 1) ** 3), z = 5 + 42 * w((j / NZ) * 2 - 1), k = j * (NX + 1) + i, ox = Math.max(0, 3 - Math.min(i, NX - i)) / 3, oz = Math.max(0, 3 - Math.min(j, NZ - j)) / 3, o = Math.max(ox, oz), y = L.height(x, z) * (1 - o) - 1.2 * o; pos.set([x + Math.sign(i - 3) * 48 * ox, y, z + Math.sign(j - 3) * 52 * oz], k * 3);      // 最外三圈拉到遠山腳下：從空中看才不會看到世界的邊邊
     let ao = 1; for (const h of L.HOUSES) { const d = Math.max(Math.abs(x - h.x) - h.w / 2, Math.abs(z - h.z) - h.d / 2); ao = Math.min(ao, 0.35 + 0.65 * Math.min(1, Math.max(0, d / 1.0))); }
     ao = Math.min(ao, 0.35 + 0.65 * Math.min(1, Math.max(0, (Math.hypot(x - L.TREE.x, z - L.TREE.z) - 0.9) / 2.2))); ao = Math.min(ao, 0.45 + 0.55 * Math.min(1, Math.max(0, (Math.hypot(x - L.SHRINE.x, z - L.SHRINE.z) - 0.7) / 0.9)));
     const cd = L.canalDepth(x, z), pd = L.paddyAt(x, z, 0.05) ? 1 : 0, tall = L.inTall(x, z, 1.05) ? 1 : 0; ao = Math.min(ao, 1 - 0.5 * cd, tall ? 0.62 : 1);
@@ -59,10 +59,11 @@ export function terrain(t: Tex) {
       vec2 p=vWP.xz; vec3 bn=texture2D(uBrush,p*.13).rgb-.5, bf=texture2D(uBrush,p*.55).rgb-.5; float n=bn.r*1.6+bf.r*.7;
       vec3 gr=texture2D(tG,p*.17).rgb; gr=mix(gr,texture2D(tG,p*.043+.3).rgb,.35); gr*=mix(vec3(.80,.92,.80),vec3(1.12,1.06,.90),smoothstep(-.45,.45,bn.r*1.5+sin(p.x*.21)*sin(p.y*.17)*.3));
       gr=mix(vec3(dot(gr,vec3(.3,.59,.11))),gr,.90)*vec3(.80,.92,.94); vec3 rd=texture2D(tR,p*.16).rgb*vec3(1.03,.98,.93);
-      float rz=.9*sin(p.x*.11+.4), dR=abs(p.y-rz)+n*.55; float R=1.-smoothstep(1.42,1.72,dR);
+      float rz=.9*sin(p.x*.11+.4), dR=abs(p.y-rz)+n*.55; float R=1.-smoothstep(1.42,1.72,dR+.55*(1.-smoothstep(-30.,-24.,p.x)));
       float px=-10.1+.5*sin(p.y*.35), dP=abs(p.x-px)+n*.4; R=max(R,(1.-smoothstep(.5,.78,dP))*step(rz,p.y)*(1.-smoothstep(19.,21.,p.y)));
       float yard=max(1.-smoothstep(.2,1.5,max(abs(p.x+10.2)-3.6,abs(p.y+2.6)-1.2)+n*.8),1.-smoothstep(.2,1.5,max(abs(p.x-10.2)-3.5,abs(p.y+2.8)-1.0)+n*.8)); R=max(R,yard*.92);
       float rut=smoothstep(.22,.05,abs(abs(p.y-rz)-.72)+bf.r*.12)*(1.-smoothstep(1.2,1.4,dR)); rd*=1.-rut*.09;
+      float gv=1.-smoothstep(-29.,-24.5,p.x+n*2.); gr=mix(gr,gr*vec3(.86,.80,.62)+vec3(.035,.022,.0)+bf.r*.05,gv*.85); rd=mix(rd,rd*vec3(.74,.74,.54)+vec3(.02,.015,.0),gv*.9);   // 竹林底下：落葉多、暗一點
       vec3 c=mix(gr,rd,R); float em=smoothstep(.0,.5,R)*(1.-smoothstep(.5,1.,R)); c*=1.-em*.22;
       c=mix(c,vec3(.24,.27,.12)+bf.r*.05,vM.z*.55);                                 // 高草底下
       c=mix(c,vec3(.20,.17,.12)+bf.r*.05,smoothstep(.3,.8,vM.y));                   // 田土
@@ -185,7 +186,7 @@ export function plants(t: Tex) {
   // 0 檳榔 1 香蕉 2 闊葉樹 3 扶桑 4 灌木 5 芋葉
   for (const [x, z, h] of [[-15.6, -4.6, 6.6], [-16.8, -6.2, 5.8], [-14.9, -7.4, 6.2], [15.8, -8.4, 6.4], [17.2, -7.2, 5.7], [5.2, -10.4, 6.0], [-5.6, -10.6, 6.6], [-23.2, 6, 6.2], [-22.6, 12.5, 5.6]]) P(x, z, 0, h, 0.52, 0.34);
   for (const [x, z, h] of [[-14.6, -3.4, 2.5], [15.0, -4.4, 2.7], [16.3, -5.4, 2.4], [6.0, -7.6, 2.5], [-5.2, -7.8, 2.4], [-22.4, 2.6, 2.6]]) P(x, z, 1, h, 0.98, 0.3);
-  for (const [x, z, h] of [[-19, -9, 4.6], [-8.5, -11, 4.4], [9.5, -11, 4.8], [20, -10, 4.7], [13.5, -13, 4.2], [-13, -13, 4.4], [2.5, -13.5, 4.2], [21, 4, 4.8], [22, 11, 4.6], [20, 17, 4.8], [-23, 18, 4.6], [24, -3, 4.4], [-26, -2, 4.8]]) P(x, z, 2, h, 0.95, 0.16);
+  for (const [x, z, h] of [[-19, -9, 4.6], [-8.5, -11, 4.4], [9.5, -11, 4.8], [20, -10, 4.7], [13.5, -13, 4.2], [-13, -13, 4.4], [2.5, -13.5, 4.2], [21, 4, 4.8], [22, 11, 4.6], [20, 17, 4.8], [-23, 18, 4.6], [24, -3, 4.4], [-27.5, -8.5, 4.8]]) P(x, z, 2, h, 0.95, 0.16);
   for (const [x, z, h] of [[5.7, -3.6, 1.25], [14.5, -2.7, 1.2], [-5.5, -3.5, 1.2], [-15, -2.4, 1.3], [1.1, 3.5, 0.9], [17.4, 2.9, 1.1], [-3.6, -3.0, 1.0]]) P(x, z, 3, h, 1.08, 0.16);
   for (const [x, z, h] of [[4.4, -8.6, 1.3], [-4.2, -9, 1.4], [18.5, 7.5, 1.3], [18.2, 9.4, 1.1], [8.2, 15.6, 1.3], [1.4, 16.2, 1.2], [18.6, 14.8, 1.4], [-3.9, 13.4, 0.9], [-21.8, 9.6, 1.2], [12.6, 17.4, 1.3], [5.6, 17.8, 1.3], [-9.6, -8.4, 1.4], [8, -8.6, 1.4], [16.2, 17, 1.2]]) P(x, z, 4, h, 1.32, 0.14);
   for (const [x, z, h] of [[0.0, 4.6, 0.75], [-3.65, 8.6, 0.7], [0.3, 9.8, 0.8], [-0.2, 14.5, 0.85], [-8.8, 12.6, 0.8], [-4.4, 11.0, 0.62]]) P(x, z, 5, h, 1.2, 0.3);
@@ -194,6 +195,38 @@ export function plants(t: Tex) {
   B(-8.15, -2.85, 2, 0.66, 1.0); B(-7.35, -2.75, 3, 0.62, 1.06); B(-11.95, -2.72, 4, 0.52, 0.78); B(-12.55, -2.45, 5, 0.52, 0.82); B(-13.2, -2.95, 0, 0.75, 0.84); B(-6.85, -3.0, 7, 0.66, 0.80); B(6.95, -3.1, 0, 0.8, 0.84); B(13.35, -3.05, 6, 0.75, 0.72); B(12.75, -2.95, 1, 0.62, 0.70); B(7.6, -2.85, 1, 0.6, 0.70);
   B(L.SHED.x - 1.25, L.SHED.z + 0.75, 7, 0.60, 0.80); B(L.SHED.x + 0.95, L.SHED.z - 0.35, 4, 0.52, 0.78);
   g.add(cards(b, t.bits, 8, 1, { ao: 0.6, seg: 1, cross: false })); return g;
+}
+
+/** 竹林：北邊一整片高竹子（跟著風彎），路邊有竹筍、矮竹和落葉。南邊只放矮的，不擋鏡頭 */
+export function bamboo(t: Tex) {
+  const g = new THREE.Group(), SEG = 14, one = new THREE.CylinderGeometry(0.42, 1, 1, 7, SEG * 2).translate(0, 0.5, 0), P = one.attributes.position, n = P.count, C = new Float32Array(n * 4), F = new Float32Array(n);
+  const flexAt = (h: number) => 1.15 * h * h;
+  for (let i = 0; i < n; i++) { const h = P.getY(i), k = Math.round(h * SEG * 2), node = k % 2 === 0; if (node) { P.setX(i, P.getX(i) * 1.13); P.setZ(i, P.getZ(i) * 1.13); } const c = node ? 0.62 : 1; C.set([c, c, node ? c * 0.8 : c, 0.35 + 0.65 * Math.min(1, h * 5)], i * 4); F[i] = flexAt(h); }
+  one.deleteAttribute('uv'); one.setAttribute('color', new THREE.BufferAttribute(C, 4)); one.setAttribute('aFlex', new THREE.BufferAttribute(F, 1)); one.computeVertexNormals();
+  const M: THREE.Matrix4[] = [], T2: THREE.Color[] = [], sp: Card[] = [], low: Card[] = [], cs = ['#7f9f45', '#93ad4c', '#6c9142', '#a9b356', '#c0b25e'], q = new THREE.Quaternion(), e = new THREE.Euler(), top = new THREE.Vector3();
+  const culm = (x: number, z: number, H: number, lx: number, lz: number, sprays: number) => {
+    const y = L.height(x, z) - 0.1, r = 0.062 + 0.030 * rnd(); e.set(lz, rnd() * 6, -lx); q.setFromEuler(new THREE.Euler(lz, 0, -lx)); M.push(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(r, H, r))); const dark = Math.min(1, Math.max(0, (-z - 2.5) / 7)); T2.push(col(cs[Math.floor(rnd() * 5)]).multiplyScalar(1 - 0.45 * dark));
+    for (let i = 0; i < sprays; i++) { const h = 0.40 + 0.60 * ((i + rnd() * 0.8) / sprays), s = rr(1.25, 2.0) * (1.12 - 0.35 * h), a = rr(-1, 1); top.set(0, h * H, 0).applyQuaternion(q); sp.push({ x: x + top.x + a * s * 0.36, y: y + top.y + rr(-0.1, 0.25), z: z + top.z + rr(-0.15, 0.5), w: s * 1.18, h: s, cell: rnd() < 0.36 ? 0 : rnd() < 0.7 ? 1 : 2, yaw: rr(-0.7, 0.7) + (rnd() < 0.5 ? Math.PI : 0), flex: 2 * flexAt(h), tint: new THREE.Color(1, 1, 1).multiplyScalar((0.80 + 0.30 * h) * (1 - 0.42 * dark)) }); }
+  };
+  for (let x = -23.2; x > -57; x -= 0.62) for (let r = 0; r < 4; r++) { const X = x + rr(-0.35, 0.35), z = L.groveZ(X) - 2.75 - r * 1.75 - rr(0, 1.2); if (Math.abs(X - L.GULLY.x) < 1.9 || (X > -26 && r < 2 && rnd() < 0.6)) continue; culm(X, z, rr(6.2, 9.4), rr(-0.07, 0.07), rr(-0.02, 0.10), r === 0 ? 6 : 4); }
+  for (let x = -25; x > -56; x -= 0.75) { const X = x + rr(-0.3, 0.3); if (Math.abs(X - L.GULLY.x) < 1.7) continue; const u = rnd(), z = L.groveZ(X) + (u < 0.55 ? -rr(1.75, 2.6) : rr(1.7, 5.5)), h = u < 0.12 ? rr(0.42, 0.75) : rr(0.55, 0.95); low.push({ x: X, y: L.height(X, z) - 0.04, z, w: h * (u < 0.12 ? 0.62 : 1.05), h, cell: u < 0.12 ? 3 : 4, yaw: rr(-0.4, 0.4), flex: u < 0.12 ? 0.02 : 0.35 }); }
+  for (let i = 0; i < 110; i++) { const X = rr(-55, -24), z = L.groveZ(X) + rr(-2.6, 5), h = rr(0.12, 0.2); if (Math.abs(X - L.GULLY.x) < 1.8) continue; low.push({ x: X, y: L.height(X, z) - 0.02, z, w: h * 3.4, h, cell: 5, yaw: rr(-0.5, 0.5), flex: 0.04 }); }
+  for (let i = 0; i < 34; i++) { const a = rr(0, 6.283), r = Math.sqrt(rnd()) * 1.12, X = L.THICKET_X + Math.cos(a) * r, z = L.groveZ(L.THICKET_X) - 0.75 + Math.sin(a) * r, h = rr(0.62, 0.98); low.push({ x: X, y: L.height(X, z) - 0.05, z, w: h * 1.05, h, cell: 4, yaw: rr(-0.5, 0.5), flex: 0.3 }); }                         // 第二個結底下那一叢
+  const gr: Card[] = []; for (let i = 0; i < 1500; i++) { const X = rr(-57, -23.6), z = L.groveZ(X) + rr(-7, 9); if (Math.abs(z - L.groveZ(X)) < 1.45 || Math.abs(X - L.GULLY.x) < 1.75 || Math.sin(X * 1.1 + 2 * Math.sin(z * 0.8)) < rr(-0.8, 0.6)) continue; const h = rr(0.16, 0.34); gr.push({ x: X, y: L.height(X, z) - 0.02, z, w: h * 1.35, h, cell: Math.floor(rr(0, 3)), yaw: rr(-0.7, 0.7), flex: 0.35, tint: new THREE.Color(0.82, 0.92, 0.72).multiplyScalar(rr(0.8, 1.1)) }); }
+  g.add(cards(gr, t.blades, 6, 2, { ao: 0.5, seg: 2, shadow: false, up: 1.2 }));
+  const wall: Card[] = []; for (let i = 0; i < 150; i++) { const X = rr(-62, -22), z = rr(-16, -10), h = rr(3.2, 5.2); wall.push({ x: X, y: L.height(X, z) + rr(-0.6, 4.6), z, w: h * 1.15, h, cell: 1, yaw: rr(-0.4, 0.4), flex: 0.5, tint: new THREE.Color(0.42, 0.52, 0.50).multiplyScalar(rr(0.8, 1.1)) }); }
+  const m = new THREE.InstancedMesh(one, paint({ vertexColors: true, ao: true, kind: 'foliage', brush: 0.22, brushScale: 0.8, line: 0.7 }), M.length); M.forEach((k, i) => { m.setMatrixAt(i, k); m.setColorAt(i, T2[i]); }); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = shadowMat({ flex: true }); m.frustumCulled = false;
+  g.add(m, cards(sp, t.bamboo, 3, 2, { centre: true, ao: 0.75, seg: 1, up: 0.9, alphaTest: 0.36 }), cards(low, t.bamboo, 3, 2, { cross: true, ao: 0.45, seg: 2, fade: true }), cards(wall, t.bamboo, 3, 2, { ao: 0.4, seg: 1, shadow: false }));
+  const w = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 24, 1, 1).rotateX(-Math.PI / 2), waterMat(t, false)); w.position.set(L.GULLY.x, L.height(L.GULLY.x, L.groveZ(L.GULLY.x)) + 0.16, L.groveZ(L.GULLY.x) - 4); g.add(w); return g;
+}
+
+/** 第二張作業：作業紙上用蠟筆畫了一個漩渦，中間有兩個點 */
+export function sheet() {
+  const c = document.createElement('canvas'); c.width = 384; c.height = 288; const g = c.getContext('2d')!; g.fillStyle = '#fbf3dc'; g.fillRect(0, 0, 384, 288); g.strokeStyle = '#c9d6e2'; g.lineWidth = 2; for (let y = 30; y < 288; y += 30) { g.beginPath(); g.moveTo(0, y); g.lineTo(384, y); g.stroke(); }
+  g.lineCap = g.lineJoin = 'round'; for (const [col2, w, o] of [['#5c7fa8', 11, 0], ['#3f5f8a', 7, 1.6], ['#8fb0d0', 5, 3.4]] as const) { g.strokeStyle = col2; g.lineWidth = w; g.beginPath(); for (let i = 0; i <= 220; i++) { const a = i * 0.092 + o, r = 26 + i * 0.44 + 3 * Math.sin(i * 0.9 + o); g.lineTo(192 + Math.cos(a) * r * 1.22, 144 + Math.sin(a) * r * 0.98); } g.stroke(); }
+  g.fillStyle = '#2f2a33'; for (const x of [182, 203]) { g.beginPath(); g.ellipse(x, 143, 4.5, 7, 0, 0, 7); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const p = new THREE.PlaneGeometry(1.3, 0.975, 12, 6), P = p.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, 0.05 * Math.sin(P.getX(i) * 4.2)); p.computeVertexNormals();
+  const m = new THREE.Mesh(p, paint({ map: t, side: THREE.DoubleSide, brush: 0.05, line: 0.8, extraFrag: 'gGlow=diffuseColor.rgb*.42;' })); m.visible = false; m.castShadow = true; return m;
 }
 
 /** 蓮霧仔躲的鐵皮棚：四根柱子、波浪鐵皮、舊輪胎和木箱。屋頂前高後低，看得到裡面 */

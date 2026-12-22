@@ -36,7 +36,7 @@ export function setMood(n: string, sec = 0) { from = sec ? { ...to } : MOODS[n];
 export function applyMood(dt: number) {
   mk = Math.min(1, mk + dt / msec); const k = ss(0, 1, mk), n = (a: number, b: number) => a + (b - a) * k;
   lightU.uSun.value.copy(mixC(from.sun, to.sun, k)); lightU.uShade.value.copy(mixC(from.shade, to.shade, k)); lightU.uHaze.value.copy(mixC(from.haze, to.haze, k)); skyU.uSky.value.copy(mixC(from.sky, to.sky, k));
-  lightU.uHazeAmt.value = n(from.hazeAmt, to.hazeAmt); lightU.uCloud.value = n(from.cloud, to.cloud);
+  lightU.uHazeAmt.value = n(from.hazeAmt, to.hazeAmt) * (1 - 0.62 * Math.min(1, S.soar / 3)); lightU.uCloud.value = n(from.cloud, to.cloud);
   skyU.uStorm.value = mood.storm = n(from.storm, to.storm); mood.night = lightU.uNight.value = n(from.night, to.night);
   mood.d.set(...from.dir).lerp(new THREE.Vector3(...to.dir), k).normalize();
   const u = post.comp.uniforms; u.sat.value = n(from.sat, to.sat); u.ex.value = n(from.exp, to.exp); u.night.value = mood.night;

@@ -10,7 +10,8 @@ export const blocks: [number, number, number][] = [[L.TREE.x, L.TREE.z, 1.15], [
 export const uncleBlock: [number, number, number] = [-9.9, 2.75, 0.45];
 /** 走得到嗎 */
 export function walk(x: number, z: number) {
-  if (x < -21 || x > 20 || z < -3.4 || z > 17) return false;
+  if (x < (S.grove ? -50.2 : -21) || x > 20 || z < -3.4 || z > 17) return false;
+  if (x < -21.5) { const d = z - L.groveZ(x); if (d < -2.1 || d > 3.0 || L.gully(x, z) > 0.3) return false; }
   if (z < -2.35 && !(x > 2 && x < 5.6) && L.HOUSES.some((h) => Math.abs(x - h.x) < h.w / 2 + 0.3)) return false;
   if (z > 2.3 && Math.abs(x - L.canalX(z)) < L.CANAL_W + 0.32) return false;
   if (L.paddyAt(x, z, 0.12)) return false;
@@ -32,7 +33,11 @@ export function heel(a: Actor, right: number, back: number, near: number, far: [
 
 // ---- 飛過水圳 ----
 export const flyFrom = new THREE.Vector3(), flyTo = new THREE.Vector3(); const tmp = new THREE.Vector3();
+/** 滑翔時走過的路：跟班照著飛 */
+export const path = { on: false, now: 0, t: [] as number[], p: [] as THREE.Vector3[] };
+export const GLIDE = 2.9;                                                  // 傘一直撐著大約飛幾秒
 export function flyPos(k: number, o: THREE.Vector3) {
+  if (path.on) { const T = Math.max(0, path.now - (S.flyT - k) * GLIDE), n = path.t.length; let i = 0; while (i < n - 1 && path.t[i + 1] < T) i++; const a = path.p[i], b = path.p[Math.min(n - 1, i + 1)], d = (path.t[Math.min(n - 1, i + 1)] - path.t[i]) || 1; return o.lerpVectors(a, b, Math.min(1, Math.max(0, (T - path.t[i]) / d))); }
   const e = ss(0, 1, k), g0 = L.height(flyFrom.x, flyFrom.z), g1 = L.height(flyTo.x, flyTo.z);
   return o.set(flyFrom.x + (flyTo.x - flyFrom.x) * e, g0 + (g1 - g0) * e + 2.1 * Math.sin(Math.PI * k ** 0.8) * (1 - k * 0.12), flyFrom.z + (flyTo.z - flyFrom.z) * e);
 }
@@ -40,5 +45,6 @@ export function flyPos(k: number, o: THREE.Vector3) {
 export function trail(a: Actor, lag: number, ox: number, oy: number, oz: number, lx: number, lz: number, dt: number) {
   const k = Math.min(1, Math.max(0, S.flyT - lag)), b = Math.sin(Math.PI * k), e = ss(0.6, 1, k); flyPos(k, tmp);
   tmp.x += ox + (lx - ox) * e; tmp.z += (lz - oz) * e; tmp.y += (oy + 0.07 * Math.sin(S.t * 6 + lag * 20)) * b; tmp.z += oz;
+  if (S.soar > 0) { const u = Math.min(1, S.soar / 3) * (lag > 0.2 ? -1.5 : lag > 0.18 ? 1.75 : lag > 0.1 ? 0.95 : 0); tmp.x += 0.43 * u; tmp.z += 0.90 * u; if (lag > 0.1) tmp.y += 0.5 * Math.min(1, S.soar / 3); }      // 被拉上天：鏡頭在後面，左右散開才看得到每一隻
   a.p.lerp(tmp, 1 - Math.exp(-dt * 13)); turn(a, cast.hero.yaw, dt * 6);
 }

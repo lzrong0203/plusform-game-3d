@@ -14,6 +14,11 @@ export const SHRINE = { x: -6.5, z: 11.4 };
 export const HOUSES = [{ x: -10.2, z: -5.0, w: 7.2, d: 3.4 }, { x: 10.2, z: -5.2, w: 7.0, d: 3.4 }];
 export const TREE = { x: 0.2, z: -6.2 };
 export const SHED = { x: -17.5, z: -3.2 };                 // 鐵皮棚
+/** 竹林：路往左一直走進去，慢慢上坡；中間有一條溝 */
+export const GROVE = { x0: -24, x1: -51 };
+export const GULLY = { x: -41.0, w: 1.35 }, THICKET_X = -35.4;
+export const groveZ = (x: number) => roadZ(x) + 0.2;
+export const gully = (x: number, z: number) => (1 - ss(GULLY.w - 0.15, GULLY.w + 0.45, Math.abs(x - GULLY.x - 0.25 * Math.sin(z * 0.6)))) * (1 - ss(6, 9, z));
 /** 不長草的地方：棚子底下 */
 export const bare = (x: number, z: number) => Math.abs(x - SHED.x) < 1.7 && z > SHED.z - 1.3 && z < SHED.z + 1.5;
 /** 會躲島獸的高草叢（橢圓） */
@@ -30,6 +35,8 @@ export function height(x: number, z: number) {
   h += 0.30 * ss(0.5, 4, x) * ss(5, 16, z) * (0.7 + 0.3 * Math.sin(x * 0.4));                                         // 右邊草地高一點
   h += 0.34 * (1 - ss(1.4, 3.4, Math.hypot(x - SHRINE.x, (z - SHRINE.z) * 1.1)));
   if (x < canalX(z) - CANAL_W && z > 2.6) { h *= 0.35; h += 0.09; h += 0.24 * (1 - ss(1.4, 3.2, Math.hypot(x - SHRINE.x, (z - SHRINE.z) * 1.1))); }
+  h += 2.6 * ss(-26, -47, x) + 0.5 * ss(-24, -30, x) * ss(-2.4, -6, z);                                                   // 竹林的坡
+  h -= 1.25 * gully(x, z);
   h -= 0.17 * (1 - ss(0.50, 0.98, Math.abs(x - pathX(z)))) * ss(3.3, 4.4, z) * (1 - ss(13.6, 14.8, z));                 // 田埂中間凹下去，會積水
   for (const p of PADDIES) { const e = Math.min(x - p.x0, p.x1 - x, z - p.z0, p.z1 - z); h = h + (-0.17 - h) * ss(-0.10, 0.22, e); }
   h += 0.10 * ss(CANAL_W + 0.5, CANAL_W + 0.2, Math.abs(x - canalX(z))) * ss(2.4, 3, z);                               // 水圳的石邊

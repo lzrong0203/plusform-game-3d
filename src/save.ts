@@ -1,5 +1,5 @@
 // 存檔：記在瀏覽器裡（localStorage）。讀不懂的存檔就當作沒有，不會讓遊戲打不開。
-export interface Save { v: 1; follow: boolean; pal: boolean; crossed: boolean; paper: boolean; drained: boolean; wax: boolean; done: boolean; x: number; z: number; mood: string }
+export interface Save { v: 1; follow: boolean; pal: boolean; crossed: boolean; paper: boolean; drained: boolean; wax: boolean; grove: boolean; knots: number; done: boolean; x: number; z: number; mood: string }
 export interface Settings { muted: boolean; reduce: boolean }
 const KEY = 'typhoon3d.save', SET = 'typhoon3d.settings', MOODS = ['morning', 'gather', 'rain', 'dusk', 'storm', 'night'];
 
@@ -8,7 +8,7 @@ export function parseSave(text: string | null): Save | null {
   if (!text) return null;
   try {
     const d = JSON.parse(text); if (d?.v !== 1 || !Number.isFinite(d.x) || !Number.isFinite(d.z)) return null;
-    const follow = !!d.follow, pal = follow && !!d.pal, crossed = pal && !!d.crossed, paper = crossed && !!d.paper, drained = paper && !!d.drained, wax = drained && !!d.wax; return { v: 1, follow, pal, crossed, paper, drained, wax, done: wax && !!d.done, x: d.x, z: d.z, mood: MOODS.includes(d.mood) ? d.mood : 'morning' };
+    const follow = !!d.follow, pal = follow && !!d.pal, crossed = pal && !!d.crossed, paper = crossed && !!d.paper, drained = paper && !!d.drained, wax = drained && !!d.wax, grove = wax && !!d.grove, knots = grove ? Math.min(3, Math.max(0, Math.floor(Number(d.knots) || 0))) : 0; return { v: 1, follow, pal, crossed, paper, drained, wax, grove, knots, done: knots === 3 && !!d.done, x: d.x, z: d.z, mood: MOODS.includes(d.mood) ? d.mood : 'morning' };
   } catch { return null; }
 }
 export function parseSettings(text: string | null): Settings {

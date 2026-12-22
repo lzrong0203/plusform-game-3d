@@ -7,17 +7,17 @@ import * as A from '../rig';
 import { WIND, gustAt, smooth as ss, windU } from '../wind';
 import { S, cast, el, go, once } from '../state';
 import { bubble, hint, say, talking } from '../ui';
-import { dist, heel, turn } from '../actors';
+import { dist, heel, trail, turn } from '../actors';
 import { sfx } from '../sound';
 import { DITCH, SPOUT } from '../water';
 import { job } from './peanut';
 
 export const NEST = { x: -17.35, z: -2.62 };                              // 鐵皮棚底下
 export const waxU = { uDry: { value: 1 } };                                // 1 乾掉（顏色灰灰的）→ 0 水噹噹
-export const wax = { near: false, follow: false, wet: 0, show: 0, happy: 0, pop: 0, trips: 0, spit: 0 };
+export const wax = { job: null as { x: number; z: number; face: number } | null, near: false, follow: false, wet: 0, show: 0, happy: 0, pop: 0, trips: 0, spit: 0 };
 let flow = 0, tail = 0, amt = 0, pouring = false, spillAt = 0, dig = 0, dripT = 0, lastV = new THREE.Vector2(); const HEAD = DITCH[0], tipEl = el('tip'), earEl = el('sip');
 
-export function resetWax() { Object.assign(wax, { follow: false, wet: 0, show: 0, happy: 0, pop: 0, trips: 0, spit: 0 }); flow = tail = amt = dig = 0; pouring = false; S.carry = false; S.water = 0; cast.wax.p.set(NEST.x, L.height(NEST.x, NEST.z), NEST.z); cast.wax.yaw = 0.35; }
+export function resetWax() { Object.assign(wax, { job: null, follow: false, wet: 0, show: 0, happy: 0, pop: 0, trips: 0, spit: 0 }); flow = tail = amt = dig = 0; pouring = false; S.carry = false; S.water = 0; cast.wax.p.set(NEST.x, L.height(NEST.x, NEST.z), NEST.z); cast.wax.yaw = 0.35; }
 export function joinWax(x: number, z: number) { Object.assign(wax, { follow: true, wet: 1, show: 1 }); dig = 1; cast.wax.p.set(x, L.height(x, z), z); }
 /** 阿伯講完：土豆仔先把溝挖好 */
 export function startWater() { go('water'); S.gustNext = 4; if (dig < 1) job([[cast.pn.p.x, cast.pn.p.z], ...DITCH], 2.6, (k) => { dig = Math.max(dig, ss(0.25, 1, k)); }); hint('柑仔店右邊的屋簷在流水，把傘倒過來接', 9); }
@@ -32,6 +32,8 @@ export function waxTick(dt: number) {
   rig.root.scale.set((0.76 + 0.24 * q) * (2 - b), (0.86 + 0.14 * q) * b, (0.76 + 0.24 * q) * (2 - b));
   if (wax.follow && S.busy && S.step === 'water') turn(w, Math.atan2(h.p.x - w.p.x, h.p.z - w.p.z + 2.5), dt * 6);
   else if (wax.follow && L.bare(w.p.x, w.p.z) && w.p.z < -1.75) { ws = 2.2; w.p.z += ws * dt; w.p.x += (-17.0 - w.p.x) * dt; turn(w, 0.2, dt * 8); w.p.y = L.height(w.p.x, w.p.z); }                    // 先從棚子前面走出來，不要卡在柱子
+  else if (wax.job) { const dx = wax.job.x - w.p.x, dz = wax.job.z - w.p.z, d = Math.hypot(dx, dz); if (d > 0.12) { ws = Math.min(3.8, d * 5); w.p.x += dx / d * ws * dt; w.p.z += dz / d * ws * dt; turn(w, Math.atan2(dx, dz), dt * 9); } else turn(w, wax.job.face, dt * 8); w.p.y += (L.height(w.p.x, w.p.z) - w.p.y) * Math.min(1, dt * 12); }
+  else if (wax.follow && S.flyT < 1.21) { trail(w, 0.21, -0.55, -0.55, 0.30, -0.35, 1.25, dt); wax.happy = Math.max(wax.happy, 0.4); }
   else if (wax.follow) { ws = heel(w, 0.95, 1.35, 0.45, [0.9, 1.1], dt); w.p.y += (L.height(w.p.x, w.p.z) - w.p.y) * Math.min(1, dt * 12); }
   else { turn(w, dist(h.p, w.p) < 7 && q > 0.2 ? Math.atan2(h.p.x - w.p.x, h.p.z - w.p.z + 1.5) : 0.35, dt * 3); if (q < 0.2) rig.blink = 0.06; }
   rig.root.position.copy(w.p); rig.root.rotation.y = w.yaw; const dry = q < 0.5, n = rig.n; if (n.crown) n.crown.visible = !dry; if (n.crowndry) { n.crowndry.visible = dry; n.crowndry.rotation.z = 0.05 * Math.sin(S.t * 1.3); } if (n.drop) n.drop.visible = !dry;
