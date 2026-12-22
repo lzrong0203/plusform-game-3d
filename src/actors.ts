@@ -1,0 +1,42 @@
+// 走路、轉身、讓開、飛過水圳：每個角色都會用到的動作
+import * as THREE from 'three';
+import * as L from './land';
+import { smooth as ss } from './wind';
+import { S, cast, type Actor } from './state';
+
+/** 擋路的東西：x、z、半徑 */
+export const blocks: [number, number, number][] = [[L.TREE.x, L.TREE.z, 1.15], [L.SHRINE.x, L.SHRINE.z - 0.1, 0.85]];
+/** 走得到嗎 */
+export function walk(x: number, z: number) {
+  if (x < -21 || x > 20 || z < -3.4 || z > 17) return false;
+  if (z < -2.35 && !(x > 2 && x < 5.6) && L.HOUSES.some((h) => Math.abs(x - h.x) < h.w / 2 + 0.3)) return false;
+  if (z > 2.3 && Math.abs(x - L.canalX(z)) < L.CANAL_W + 0.32) return false;
+  if (L.paddyAt(x, z, 0.12)) return false;
+  if (z > 3.0 && x < -9.3) return false;
+  return !blocks.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < (r + 0.24) ** 2);
+}
+export const dist = (a: THREE.Vector3, b: THREE.Vector3) => Math.hypot(a.x - b.x, a.z - b.z);
+export function move(a: Actor, dx: number, dz: number) { const x = a.p.x + dx, z = a.p.z + dz; if (walk(x, z)) { a.p.x = x; a.p.z = z; } else if (walk(x, a.p.z)) a.p.x = x; else if (walk(a.p.x, z)) a.p.z = z; }
+export function turn(a: Actor, y: number, k: number) { let d = (y - a.yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; a.yaw += d * k; }
+/** 兩隻太近就讓 a 退開，不疊在一起 */
+export function apart(a: Actor, b: Actor, r: number, dt: number) { const dx = a.p.x - b.p.x, dz = a.p.z - b.p.z, d = Math.hypot(dx, dz); if (d < r && d > 1e-3) { const k = (r - d) * Math.min(1, dt * 12) / d; move(a, dx * k, dz * k); } }
+/** 跟在主角旁邊：right 右邊幾公尺、back 後面幾公尺。回傳走多快 */
+export function heel(a: Actor, right: number, back: number, near: number, far: [number, number], dt: number) {
+  const h = cast.hero, c = Math.cos(h.yaw), s = Math.sin(h.yaw), tx = h.p.x + c * right - s * back, tz = h.p.z - s * right - c * back, dx = tx - a.p.x, dz = tz - a.p.z, d = Math.hypot(dx, dz);
+  if (d <= near) { turn(a, h.yaw, dt * 3); return 0; }
+  const v = Math.min(4.2, d * 2.6); move(a, dx / d * v * dt, dz / d * v * dt); turn(a, Math.atan2(dx, dz), dt * 8); if (d > 9) a.p.set(h.p.x + far[0], 0, h.p.z + far[1]);
+  return v;
+}
+
+// ---- 飛過水圳 ----
+export const flyFrom = new THREE.Vector3(), flyTo = new THREE.Vector3(); const tmp = new THREE.Vector3();
+export function flyPos(k: number, o: THREE.Vector3) {
+  const e = ss(0, 1, k), g0 = L.height(flyFrom.x, flyFrom.z), g1 = L.height(flyTo.x, flyTo.z);
+  return o.set(flyFrom.x + (flyTo.x - flyFrom.x) * e, g0 + (g1 - g0) * e + 2.1 * Math.sin(Math.PI * k ** 0.8) * (1 - k * 0.12), flyFrom.z + (flyTo.z - flyFrom.z) * e);
+}
+/** 跟班晚一點起飛，排成一串，像風箏的尾巴 */
+export function trail(a: Actor, lag: number, ox: number, oy: number, oz: number, lx: number, lz: number, dt: number) {
+  const k = Math.min(1, Math.max(0, S.flyT - lag)), b = Math.sin(Math.PI * k), e = ss(0.6, 1, k); flyPos(k, tmp);
+  tmp.x += ox + (lx - ox) * e; tmp.z += (lz - oz) * e; tmp.y += (oy + 0.07 * Math.sin(S.t * 6 + lag * 20)) * b; tmp.z += oz;
+  a.p.lerp(tmp, 1 - Math.exp(-dt * 13)); turn(a, cast.hero.yaw, dt * 6);
+}

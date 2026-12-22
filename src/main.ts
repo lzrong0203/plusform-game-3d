@@ -1,176 +1,56 @@
+// 進入點：把世界蓋好、接上按鈕、每一格更新和畫圖
 import * as THREE from 'three';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { MOODS, lightU, brushTexture, Post, paint, type Mood } from './paint';
-import { windU, WIND, SEA, FRONT, gustAt, shelterAt, smooth as ss } from './wind';
 import * as L from './land';
-import * as W from './world';
 import * as A from './rig';
-import { Fx, Tail } from './fx';
-import { initInput, readInput, input } from './input';
-import { startSound, setMuted, windSound, sfx } from './sound';
+import { lightU } from './paint';
+import { windU, gustAt } from './wind';
+import { Q, S, calm, cast, el, go, gust, type Step } from './state';
+import { R, applyMood, cam, getMood, getQuality, mood, post, render, resize, scene, setMood, watchSpeed } from './stage';
+import { hint, talking } from './ui';
+import { walk } from './actors';
+import { build } from './build';
+import { camera, follow, look, setCam } from './camera';
+import { begin, logic, reset, talk0 } from './chapter';
+import { initInput, input } from './input';
+import { setMuted, windSound } from './sound';
+import { joinWanglai, wang } from './beasts/wanglai';
+import { joinPeanut, nut } from './beasts/peanut';
 
-void MeshoptDecoder;
-const Q = new URLSearchParams(location.search), el = (i: string) => document.getElementById(i)!, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const canvas = el('c') as HTMLCanvasElement, R = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.info.autoReset = false; R.outputColorSpace = THREE.LinearSRGBColorSpace;
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, 0.3, 230), post = new Post(R); lightU.uBrush.value = post.comp.uniforms.br.value = brushTexture();
-const phone = Math.min(screen.width, screen.height) < 600, sun = new THREE.DirectionalLight(0xffffff, 1), SH = phone ? 1536 : 2048; sun.castShadow = true; sun.shadow.mapSize.set(SH, SH); Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 15, bottom: -13, near: 1, far: 70 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
-let quality = 1; function resize() { const w = innerWidth, h = innerHeight, cap = phone ? 1.05e6 : 2.3e6, d = Math.min(devicePixelRatio || 1, 2, Math.sqrt((cap * quality) / (w * h))); R.setPixelRatio(d); R.setSize(w, h, false); post.size(Math.round(w * d), Math.round(h * d)); cam.aspect = w / h; cam.fov = w / h < 1 ? 52 : 36; cam.updateProjectionMatrix(); } addEventListener('resize', resize);
-
-// ---- 介面 ----
-const talkEl = el('talk'), txt = el('txt'), who = talkEl.querySelector('b')!, hintEl = el('hint'); let queue: [string, string][] = [], done: (() => void) | null = null, typed = 0, full = '', gate = 0;
-function say(lines: [string, string][], then?: () => void) { queue = [...lines]; done = then ?? null; next(); }
-function next() { const l = queue.shift(); if (!l) { talkEl.classList.remove('on'); document.body.classList.remove('talking'); full = ''; const d = done; done = null; d?.(); return; } who.textContent = l[0]; who.style.display = l[0] ? '' : 'none'; full = l[1]; typed = 0; gate = 0.18; txt.textContent = ''; talkEl.classList.add('on'); document.body.classList.add('talking'); }
-const talking = () => full !== ''; function advance() { if (gate > 0) return; if (typed < full.length) typed = full.length; else next(); } talkEl.addEventListener('pointerup', advance);
-let hintT = 0; function hint(s: string, sec = 0) { hintEl.textContent = s; hintEl.classList.toggle('on', !!s); hintT = sec; }
-
-// ---- 光線 ----
-const mood = { ...MOODS.morning, c: {} as Record<string, THREE.Color>, d: new THREE.Vector3(...MOODS.morning.dir) }; let from: Mood = MOODS.morning, to: Mood = MOODS.morning, mk = 1, msec = 1, swirl = 0, eyes = 0, flash = 0;
-const lin = (h: string) => new THREE.Color(h);
-function setMood(n: string, sec = 0) { from = sec ? { ...to } : MOODS[n]; to = MOODS[n]; mk = sec ? 0 : 1; msec = sec || 1; el('bM').textContent = '天氣：' + ({ morning: '早上', gather: '變天', dusk: '傍晚', storm: '風雨', night: '夜裡' }[n] ?? n); cur = n; } let cur = 'morning';
-function applyMood(dt: number) { mk = Math.min(1, mk + dt / msec); const k = ss(0, 1, mk), n = (a: number, b: number) => a + (b - a) * k, mix = (a: string, b: string) => lin(a).lerp(lin(b), k); lightU.uSun.value.copy(mix(from.sun, to.sun)); lightU.uShade.value.copy(mix(from.shade, to.shade)); lightU.uHaze.value.copy(mix(from.haze, to.haze)); W.skyU.uSky.value.copy(mix(from.sky, to.sky)); lightU.uHazeAmt.value = n(from.hazeAmt, to.hazeAmt); lightU.uCloud.value = n(from.cloud, to.cloud); const st = (mood.storm = n(from.storm, to.storm)); W.skyU.uStorm.value = st; mood.night = lightU.uNight.value = n(from.night, to.night); mood.d.set(...from.dir).lerp(new THREE.Vector3(...to.dir), k).normalize(); const u = post.comp.uniforms; u.sat.value = n(from.sat, to.sat); u.ex.value = n(from.exp, to.exp); u.night.value = mood.night; W.skyU.uSwirl.value = swirl; W.skyU.uEyes.value = eyes; W.skyU.uFlash.value = flash; }
-
-// ---- 世界 ----
-const T: W.Tex = {}; interface Actor { rig: A.Rig; p: THREE.Vector3; yaw: number; v: THREE.Vector3; sp: number }
-const actor = (rig: A.Rig, x: number, z: number, yaw = 0): Actor => { scene.add(rig.root); return { rig, p: new THREE.Vector3(x, L.height(x, z), z), yaw, v: new THREE.Vector3(), sp: 0 }; };
-let hero!: Actor, cat!: Actor, granny!: Actor, uncle!: Actor, wl!: Actor, pn!: Actor, umb!: A.Rig, kite!: A.Rig, paper!: THREE.Object3D, fx!: Fx, tail!: Tail, open = 0, sign!: THREE.Object3D;
-const HOME = { x: 12.3, z: 8.95 }, nest = new THREE.Vector3(12.3, 0, 8.95);   // 旺來仔躲的地方：草叢前緣，臉看得到
-const blocks: [number, number, number][] = [[L.TREE.x, L.TREE.z, 1.15], [L.SHRINE.x, L.SHRINE.z - 0.1, 0.85]];
-async function build() {
-  const tl = new THREE.TextureLoader(), names = ['blades', 'leaves', 'plants', 'bits', 'shop_wall', 'shop_roof', 'house_wall', 'house_roof', 'brick', 'plaster', 'ground', 'road', 'sky', 'hills'];
-  const tj = Promise.all(names.map(async (n) => { const t = await tl.loadAsync(`./tex/${n}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (n === 'ground' || n === 'road') t.wrapS = t.wrapT = THREE.RepeatWrapping; T[n] = t; }));
-  const cm = A.charMat(), pm = A.propMat(), C = (n: string) => A.load(n, cm), P = (n: string) => A.load(n, pm); const [h, c, g, u, w, p, k, um, ban, shr, pole, bench, bridge, stones, farm, pap, bj] = await Promise.all([C('hero'), C('cat'), C('grandma'), C('uncle'), C('wanglai'), C('peanut'), C('kite'), C('umbrella'), P('banyan'), P('shrine'), P('pole'), P('bench'), P('bridge'), P('stones'), P('farmhouse'), P('paper'), fetch('./models/banyan.json').then((r) => r.json()), tj, document.fonts.load('40px Huninn', '颱風假柑仔店').catch(() => {})]);
-  performance.mark('檔案到齊'); scene.add(W.sky(T), W.terrain(T), W.water(T), W.canalWall(), W.plants(T)); const H = W.houses(T); scene.add(H.group); sign = H.sign; const put = (o: THREE.Object3D, x: number, z: number, y = 0, ry = 0, s = 1) => { o.position.set(x, L.height(x, z) + y, z); o.rotation.y = ry; o.scale.setScalar(s); scene.add(o); return o; };
-  const tr = new THREE.Group(); tr.add(ban.root, W.banyanCrown(T, bj.tips)); put(tr, L.TREE.x, L.TREE.z, -0.02, 0, 1); put(shr.root, L.SHRINE.x, L.SHRINE.z, 0, 0.12, 1); put(bench.root, 2.6, -4.6, 0, -0.15); put(farm.root, -17.5, -16, 0, 0.5, 1.5);
-  const poles: [number, number][] = [[-21, -2.0], [-14.9, -2.1], [-4.6, -2.25], [5.2, -1.9], [15.2, -1.6], [24, -2.2]]; for (const [x, z] of poles) { put(pole.root.clone(), x, z, -0.05); blocks.push([x, z, 0.28]); } scene.add(W.wires(poles));
-  const cz = 11.2, bx = L.canalX(cz); bridge.root.position.set(bx, 0.02, cz); scene.add(bridge.root);
-  const st = stones.root; st.updateMatrixWorld(true); const S = [0, 1, 2, 3, 4].map((i) => stones.n[`stone${i}`] ?? st); st.removeFromParent(); for (let i = 0; i < 46; i++) { const z = 2.6 + i * 0.44, sd = i % 2 ? 1 : -1, x = L.canalX(z) + sd * (L.CANAL_W + 0.34 + 0.12 * W.rnd()), s = S[i % 5].clone(); s.position.set(x, L.height(x, z) - 0.06, z); s.rotation.y = i * 2.1; s.scale.multiplyScalar(0.55 + 0.4 * W.rnd()); scene.add(s); }
-  hero = actor(h, 7.6, -0.9, 0.5); cat = actor(c, 6.7, -0.7, 0.8); granny = actor(g, 8.7, -2.0, -0.6); uncle = actor(u, -9.9, 2.75, 0.2); wl = actor(w, HOME.x, HOME.z, 0.5); pn = actor(p, HOLES[0][0], HOLES[0][1], 1.0); mound = moundMesh(pm); scene.add(mound); umb = um; h.root.add(um.root); kite = k; scene.add(k.root); paper = put(pap.root, L.SHRINE.x + 0.3, L.SHRINE.z + 1.15, 0.06, 0.4, 1.15);
-  blocks.push([8.7, -2.0, 0.4], [-9.9, 2.75, 0.45]); fx = new Fx(T.leaves); scene.add(fx.group); tail = new Tail(); scene.add(tail.mesh); for (let j = 0; j < 5; j++) { const b = k.n[`bow${j}`]; if (b) { b.removeFromParent(); tail.bows.push(b); scene.add(b); } }
-}
-/** 洞口的一圈鬆土：看得出牠是從土裡探頭，不是陷進地面 */
-function moundMesh(m: THREE.Material) { const g = new THREE.LatheGeometry([[0.0, 0.03], [0.14, 0.04], [0.20, 0.13], [0.26, 0.185], [0.33, 0.195], [0.40, 0.165], [0.46, 0.09], [0.49, 0.0], [0.50, -0.12]].map(([x, y]) => new THREE.Vector2(x, y)).reverse(), 48), p = g.attributes.position, c = new Float32Array(p.count * 4), A = new THREE.Color('#6b4428'), B = new THREE.Color('#bd8a55'), q = new THREE.Color(); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x), k = 1 + 0.05 * Math.sin(a * 3 + 1) + 0.035 * Math.abs(Math.sin(a * 4.5)); p.setXYZ(i, x * k, p.getY(i) * (r > 0.15 ? 0.80 + 0.34 * Math.abs(Math.sin(a * 4.5 + 0.6)) : 1), z * k); q.copy(A).lerp(B, ss(0.10, 0.30, r)); c.set([q.r, q.g, q.b, 1], i * 4); } g.setAttribute('color', new THREE.BufferAttribute(c, 4)); g.computeVertexNormals(); const o = new THREE.Mesh(g, m); o.receiveShadow = true; return o; }
-/** 走得到嗎 */
-function walk(x: number, z: number) { if (x < -21 || x > 20 || z < -3.4 || z > 17) return false; if (z < -2.35 && !(x > 2 && x < 5.6)) { if (L.HOUSES.some((h) => Math.abs(x - h.x) < h.w / 2 + 0.3)) return false; } if (z > 2.3 && Math.abs(x - L.canalX(z)) < L.CANAL_W + 0.32) return false; if (L.paddyAt(x, z, 0.12)) return false; if (z > 3.0 && x < -9.3) return false; return !blocks.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < (r + 0.24) ** 2); }
-const flyPos = (k: number, o: THREE.Vector3) => { const e = ss(0, 1, k), g0 = L.height(flyFrom.x, flyFrom.z), g1 = L.height(flyTo.x, flyTo.z); return o.set(flyFrom.x + (flyTo.x - flyFrom.x) * e, g0 + (g1 - g0) * e + 2.1 * Math.sin(Math.PI * k ** 0.8) * (1 - k * 0.12), flyFrom.z + (flyTo.z - flyFrom.z) * e); };
-/** 飛過水圳：跟班晚一點起飛，排成一串，像風箏的尾巴 */
-function trail(a: Actor, lag: number, ox: number, oy: number, oz: number, lx: number, lz: number, dt: number) { const k = Math.min(1, Math.max(0, flyT - lag)), b = Math.sin(Math.PI * k), e = ss(0.6, 1, k); flyPos(k, tmp); tmp.x += ox + (lx - ox) * e; tmp.z += (lz - oz) * e; tmp.y += (oy + 0.07 * Math.sin(t * 6 + lag * 20)) * b; tmp.z += oz; a.p.lerp(tmp, 1 - Math.exp(-dt * 13)); turn(a, hero.yaw, dt * 6); }
-/** 兩隻太近就讓 a 退開，不疊在一起 */
-function apart(a: Actor, b: Actor, r: number, dt: number) { const dx = a.p.x - b.p.x, dz = a.p.z - b.p.z, d = Math.hypot(dx, dz); if (d < r && d > 1e-3) { const k = (r - d) * Math.min(1, dt * 12) / d; move(a, dx * k, dz * k); } }
-function move(a: Actor, dx: number, dz: number) { const x = a.p.x + dx, z = a.p.z + dz; if (walk(x, z)) { a.p.x = x; a.p.z = z; } else if (walk(x, a.p.z)) a.p.x = x; else if (walk(a.p.x, z)) a.p.z = z; }
-const turn = (a: Actor, y: number, k: number) => { let d = (y - a.yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; a.yaw += d * k; };
-
-// ---- 玩法 ----
-const INTRO = 2.4;   // 開場鏡頭幾秒
-type Step = 'title' | 'intro' | 'talk0' | 'seek' | 'calm' | 'chase' | 'joined' | 'cross' | 'paper' | 'finale' | 'free'; let step: Step = 'title', t = 0, stepT = 0, gustNext = 4, blocked = 0, blow = 0, trust = 0, wlFear = 1, wlHappy = 0, follow = false, air = 0, flyV = new THREE.Vector3(), crossed = false, shake = 0, told: Record<string, boolean> = {}, camK = 0, wasGust = 0;
-const once = (k: string) => (told[k] ? false : (told[k] = true)); const go = (s: Step) => { step = s; stepT = 0; };
-// 旺來仔兩拍（12/22 第三輪試玩：站圈等風三次像罰站，兩家都比較喜歡要看怪獸本身的木頭人）：
-// 一、葉子豎起來＝風要來了，撐傘，牠自己躲到你背後；二、牠高興得跳出去，被大風吹得一路滾，撐傘順風追（先學會「風會推傘」，後面才飛得過斷橋）
-let ring = 0, catIdle = 0, openAt = -9, perfect = false, roll = 0, goNow = false, dazed = 9, hug = 0, rollV = 0, rollA = 0, rollT = 0, flyT = 9;   // roll：1 跳出去 2 滾 3 停下來頭暈
-// 土豆仔：一二三木頭人。風來牠縮進土裡（快靠近），風停牠探頭盯著看（不能動）；被看到就鑽土換洞
-const HOLES = [[1.9, 8.7], [5.2, 8.65], [8.4, 12.6], [4.7, 12.6], [9.7, 10.6]], GUSTS = [2.1, 1.6, 2.4, 1.4]; let pal = false, hush = false, caught = 0, seen = 0, pnUp = 0, dive = 0, pnHappy = 0, hole = 0, gustI = 0, digD = 0, mound!: THREE.Mesh; const earEl = el('ear'), leafEl = el('leaf');
-/** 離主角最接近 want 公尺的洞 */
-const pickHole = (want: number, not: number) => { let b = 0, bd = 99; HOLES.forEach(([x, z], k) => { const e = Math.abs(Math.hypot(x - hero.p.x, z - hero.p.z) - want); if (k !== not && e < bd) { bd = e; b = k; } }); return b; };
-function gust(len: number, pow: number, ref: THREE.Vector3, lead = 1.5, rest = 2.3) { windU.uGust.value.set(t + lead, len, pow, ref.x * WIND.x + ref.z * WIND.y); gustNext = lead + len + rest + Math.random() * 0.4; }
-function reset() { told = {}; nest.set(HOME.x, 0, HOME.z); openAt = -9; perfect = false; trust = 0; wlFear = 1; wlHappy = roll = rollV = 0; flyT = 9; wasGust = blocked = 0; follow = crossed = false; pal = hush = false; caught = seen = dive = pnHappy = hole = 0; pn.p.set(HOLES[0][0], 0, HOLES[0][1]); air = 0; swirl = eyes = 0; setMood('morning'); hero.p.set(7.6, L.height(7.6, -0.9), -0.9); hero.yaw = 0.5; cat.p.set(6.7, 0, -0.7); wl.p.set(HOME.x, 0, HOME.z); paper.visible = true; el('end').classList.remove('on'); hint(''); }
-function begin() { startSound(); document.body.classList.add('play'); el('title').classList.add('hide'); el('top').classList.remove('hide'); (document.activeElement as HTMLElement)?.blur(); go('intro'); }
-function talk0() { go('talk0'); say([['阿嬤', '你的作業被風吹走了喔！飛過水圳，往土地公那邊去了。'], ['阿嬤', '傘帶著。草叢裡好像有什麼在發抖，你順路去看看。']], () => { go('seek'); hint(input.touch ? '拖左邊走路・按住「傘」撐傘' : '方向鍵走路・按住空白鍵撐傘', 7); gustNext = 3; }); }
-const dist = (a: THREE.Vector3, b: THREE.Vector3) => Math.hypot(a.x - b.x, a.z - b.z);
-function logic(dt: number) {
-  const i = readInput(); stepT += dt; gate -= dt; if (hintT > 0 && (hintT -= dt) <= 0) hint(''); if (talking()) { const o = Math.floor(typed); typed = Math.min(full.length, typed + dt * 34); if (Math.floor(typed) > o && Math.floor(typed) % 3 === 0) sfx.talk(); txt.textContent = full.slice(0, Math.floor(typed)); if (i.a || (i.umb && !lastU && gate < -0.2)) advance(); i.a = false; }
-  const busy = talking() || step === 'title' || step === 'intro' || step === 'finale', wantU = (i.umb && !busy) || (step === 'joined' && talking()), h = hero; if (wantU && !lastU) { sfx.open(); openAt = t; } if (!wantU && lastU && !busy) sfx.close(); lastU = i.umb; open += ((wantU || air > 0 ? 1 : 0) - open) * Math.min(1, dt * 11); if (step === 'intro' && stepT > (calm ? 0.2 : INTRO)) talk0();
-  // 陣風
-  ring += ((open > 0.7 && step === 'calm' ? 1 : 0) - ring) * Math.min(1, dt * 8); windU.uShow.value = ring;
-  if ((!busy || step === 'title') && step !== 'chase') gustNext -= dt; if (gustNext <= 0 && hush) gust(GUSTS[gustI++ % 4], 1, pn.p, 0.9, 0.35); else if (gustNext <= 0) gust(step === 'calm' ? 2.2 : step === 'seek' ? 2.8 : 2.5, step === 'title' ? 0.6 : step === 'free' || step === 'cross' ? 1.05 : 0.95, step === 'calm' ? wl.p : h.p, 1.5, step === 'calm' ? 1.2 : 2.3);
-  const gh = gustAt(h.p.x, h.p.z, t, false), sh = windU.uShelter.value; sh.set(h.p.x, h.p.z, open > 0.7 ? ss(0.7, 1, open) : 0, 0); shake += ((gh > 0.3 ? gh * 0.6 : 0) - shake) * dt * 4;
-  // 主角
-  let sp = 0; if (air <= 0) { const run = step === 'chase', slow = open > 0.5 && !run ? 0.62 : 1, V = (hush ? 2.7 : 3.5) * slow; const halt = busy || dive > dazed, tx = halt ? 0 : i.x * V, tz = halt ? 0 : i.y * V; h.v.x += (tx - h.v.x) * Math.min(1, dt * 11); h.v.z += (tz - h.v.z) * Math.min(1, dt * 11); const push = open > 0.5 ? (run ? 1.9 : 1.0) : 0.45;      // 追旺來仔的時候，撐著傘風會推著你跑
-    let dx = h.v.x + WIND.x * gh * push, dz = h.v.z + WIND.y * gh * push; if (gh < 0.12 || busy || (step === 'calm' && open > 0.5)) { dx = h.v.x; dz = h.v.z; } move(h, dx * dt, dz * dt); const ax = run ? dx : h.v.x, az = run ? dz : h.v.z; sp = Math.min(4.6, Math.hypot(ax, az)); if (sp > 0.25) turn(h, Math.atan2(ax, az), Math.min(1, dt * 12)); else if (run && !busy) turn(h, Math.atan2(wl.p.x - h.p.x, wl.p.z - h.p.z), dt * 6); else if (open > 0.6 && !busy) turn(h, Math.atan2(-WIND.x, -WIND.y + 0.35), Math.min(1, dt * 6)); h.p.y += (L.height(h.p.x, h.p.z) - h.p.y) * Math.min(1, dt * 18);
-    if (sp > 2.6) { stepD += sp * dt; if (stepD > 0.95) { stepD = 0; sfx.step(); fx.puff(h.p, 2, 0.055, 0.35); } }
-    // 起飛：在圳邊、撐著傘、風來了
-    const cx = L.canalX(h.p.z), east = h.p.x - cx > 0 && h.p.x - cx < 2.7, okz = h.p.z > 9.6 && h.p.z < 13.2; if (open > 0.85 && gh > 0.55 && east && okz && !busy && (step === 'joined' || step === 'cross' || step === 'free')) { air = 0.001; flyT = 0; fx.puff(h.p, 10, 0.12, 1.2); sfx.lift(); if (follow) hint('旺來仔的葉子轉起來，大家一起飛過去！', 3); else hint(''); flyFrom.copy(h.p); flyTo.set(L.canalX(12.7) - 2.55, 0, 13.35); hint(''); }
-  } else { air += dt / 2.3; const k = Math.min(1, air); flyPos(k, h.p); turn(h, Math.atan2(flyTo.x - flyFrom.x, flyTo.z - flyFrom.z) * 0.55, dt * 5); if (k >= 1) { air = 0; crossed = true; fx.puff(h.p, 8, 0.10, 0.7); sfx.step(); if (step !== 'free') { go('paper'); hint('作業紙在土地公廟前面', 5); } } }
-  h.sp = sp; h.rig.root.position.copy(h.p); h.rig.root.rotation.y = h.yaw; h.rig.root.rotation.z = air > 0 ? -0.12 * Math.sin(air * 9) : 0; const against = gh > 0.3 && air <= 0 ? gh : 0; h.rig.look = air > 0 ? 'happy' : wlHappy > 0.15 && step !== 'free' ? 'happy' : step === 'finale' ? 'worry' : talking() || step === 'title' || step === 'intro' || step === 'talk0' ? 'smile' : against > 0.55 ? (open > 0.5 ? 'brave' : 'worry') : (step === 'calm' && open > 0.5) || step === 'chase' || hush ? 'brave' : 'smile'; A.human(h.rig, dt, t, sp, Math.max(open, 0), air > 0 ? 1 : 0, against * 0.8); if (hug > 0.02) { const a = h.rig.n.armL.rotation; a.x += (-1.15 - a.x) * hug; a.z += (0.35 - a.z) * hug; } { const c = Math.cos(h.yaw), s = Math.sin(h.yaw), ux = -WIND.x, uz = -WIND.y, hw = (air > 0 ? 0.5 : gh) * (1 - 0.55 * open); A.sway(h.rig, dt, t, -(ux * c - uz * s) * hw, -(ux * s + uz * c) * hw, sp, air > 0 ? 1 : 0); A.umbrella(umb, h.rig, open, t, air > 0 ? 0 : gh, { x: ux * c - uz * s, y: ux * s + uz * c }); };
-  // 貓：平常跟在後面；擋風的時候站到前面去；有了朋友就走另一邊，不擠在一起
-  if (flyT < 2) flyT += dt / 2.3; const cd = dist(cat.p, h.p), catFly = flyT < 1.07; let cs = 0; if (flyT > 1.2 && !roll && step !== 'joined') { apart(cat, wl, 0.95, dt); apart(cat, h, 0.7, dt); if (follow) apart(wl, h, 0.95, dt); if (pal) apart(pn, h, 0.85, dt); if (pal) { apart(cat, pn, 0.85, dt); apart(pn, wl, 0.9, dt); } }
-  if (catFly) trail(cat, 0.02, 0.27, 0.36, -0.20, -0.75, 0.45, dt); else { const guard = step === 'calm' && open > 0.5, slot = follow || guard, c = Math.cos(h.yaw), s = Math.sin(h.yaw); let side = step === 'joined' ? -1.1 : 0.95, gx = guard ? h.p.x - WIND.x * 1.25 : follow ? h.p.x - c * side - s * 0.35 : h.p.x, gz = guard ? h.p.z - WIND.y * 1.25 + 0.4 : follow ? h.p.z + s * side - c * 0.35 : h.p.z; { const ex = gx - wl.p.x, ez = gz - wl.p.z + 0.01, e = Math.hypot(ex, ez), m = slot ? 1.05 : 2.2; if (e < m && (follow || step === 'calm')) { gx = wl.p.x + ex / e * m; gz = wl.p.z + ez / e * m; } }      // 目標先避開旺來仔
-    const dx = gx - cat.p.x, dz = gz - cat.p.z, d = Math.hypot(dx, dz);
-    if (d > (slot ? (catIdle > 0 ? 0.7 : 0.2) : 1.25)) { cs = Math.min(4.8, (d - (slot ? 0 : 1)) * 3); move(cat, dx / d * cs * dt, dz / d * cs * dt); turn(cat, Math.atan2(dx, dz), dt * 9); } if (cd > 9) cat.p.set(h.p.x - 1, 0, h.p.z); cat.p.y += (L.height(cat.p.x, cat.p.z) - cat.p.y) * Math.min(1, dt * 16); }
-  cat.sp += (cs - cat.sp) * dt * 8; cat.rig.root.position.copy(cat.p); cat.rig.root.rotation.set(catFly ? -1.0 : 0, cat.yaw, 0, 'YXZ'); catIdle = cat.sp > 0.2 || gh > 0.2 || catFly ? 0 : catIdle + dt; cat.rig.look = catFly || gh > 0.45 || roll > 1 ? 'worry' : catIdle > 5 && catIdle % 9 > 5 ? 'grin' : 'smile'; A.cat(cat.rig, dt, t, cat.sp, gh);
-  // 旺來仔
-  const wd = dist(wl.p, h.p), gw = gustAt(wl.p.x, wl.p.z, t), raw = gustAt(wl.p.x, wl.p.z, t, false), cover = shelterAt(wl.p.x, wl.p.z), wlFly = follow && flyT < 1.17; let ws = 0;
-  if (step === 'seek' && !busy && wd < 3.6) { go('calm'); gustNext = Math.max(gustNext, 1.6); if (once('see')) say([['', '（是旺來仔。風一來，牠就縮成一團。）']], () => { hint('看牠的葉子：豎起來就撐傘，替牠擋風', 9); gustNext = 1.0; }); }
-  if (step === 'calm' && !busy) {
-    if (open > 0.6 && wd < 3.4) { const dx = h.p.x + WIND.x * 0.95 - wl.p.x, dz = h.p.z + WIND.y * 0.95 + 0.12 - wl.p.z, d = Math.hypot(dx, dz); if (d > 0.12) { ws = Math.min(4.6, d * 4.5); move(wl, dx / d * ws * dt, dz / d * ws * dt); turn(wl, Math.atan2(dx, dz + 0.4), dt * 8); } else turn(wl, 0.35, dt * 5); }      // 傘一開，牠自己躲到你背後
-    else { const nx = nest.x - wl.p.x, nz = nest.z - wl.p.z, nd = Math.hypot(nx, nz); if (raw > 0.35) { if (nd < 3) { ws = 1.5; move(wl, WIND.x * gw * 1.7 * dt, WIND.y * gw * 1.7 * dt); } } else if (raw < 0.08 && nd > 0.4) { ws = 1.3; move(wl, nx / nd * 1.3 * dt, nz / nd * 1.3 * dt); } turn(wl, Math.atan2(h.p.x - wl.p.x, h.p.z - wl.p.z + 1.6), dt * 3); }
-    if (raw > 0.3 && wasGust === 0 && cover > 0.5 && t - openAt < 1.2) { perfect = true; sfx.lift(); fx.puff(h.p, 6, 0.07, 1); }
-    if (raw > 0.3) { wasGust = raw; if (cover > 0.5) blocked += dt; }
-    if (raw < 0.1 && wasGust > 0) { if (blocked > 0.8) { trust = 1; go('chase'); roll = 1; rollT = 0; wlFear = 0.3; wlHappy = 1.4; sfx.heart(1); fx.puff(tmp.set(wl.p.x, wl.p.y + 0.9, wl.p.z).clone(), 4, 0.06, 1); hint(`${perfect ? '剛剛好' : '擋住了'}！牠高興得跳出傘外……`, 2.4); gust(2.7, 1.25, wl.p, 1.5, 9); } else hint('沒擋到：站在牠旁邊，葉子豎起來就撐傘', 6); blocked = wasGust = 0; perfect = false; }
-    if (wd > 8) go('seek');
-  }
-  if (step === 'chase' && !busy) { rollT += dt; const m = tmp.set(WIND.x, 0, WIND.y);
-    if (roll === 1) { if (rollT < 1.1) { ws = 2; move(wl, m.x * 0.9 * dt, m.z * 0.9 * dt); } turn(wl, Math.atan2(m.x, 0.6), dt * 8); wlHappy = Math.max(wlHappy, 0.5); if (raw > 0.3) { roll = 2; rollT = 0; rollV = 3; rollA = 0; shake = 1; sfx.roll(); fx.puff(wl.p, 8, 0.09, 1); hint('大風把牠吹走了！撐傘，順著風追！', 6); } }
-    else if (roll === 2) { rollV += ((raw > 0.2 ? Math.max(2.9, 5.1 - 0.9 * rollT) : 0) - rollV) * Math.min(1, dt * (raw > 0.2 ? 5 : 1.5)); const a = Math.atan2(WIND.y, WIND.x) + 0.55 * Math.sin(rollT * 2.3) + (wl.p.z - 10.6) * 0.16, dx = Math.cos(a), dz = Math.sin(a); move(wl, dx * rollV * dt, dz * rollV * dt); turn(wl, Math.atan2(dx, dz), dt * 7); if ((digD += rollV * dt) > 0.9) { digD = 0; fx.puff(wl.p, 2, 0.06, 0.5); sfx.step(); }
-      if (wl.p.x < 1.5 || (rollV < 0.6 && rollT > 1)) { roll = 3; rollT = 0; fx.puff(wl.p, 6, 0.09, 0.8); sfx.step(); hint(wl.p.x < 3 ? '差一點掉進水圳！快去看看牠' : '牠停下來了，快去看看牠', 6); } }
-    if (roll > 1 && wd < (roll === 2 ? 1.05 : 1.35)) { const c = roll === 2; roll = 0; trust = 3; follow = true; wlFear = 0; wlHappy = 1.6; shake = 0; setMood('gather', 9); sfx.join(); fx.puff(tmp.set(wl.p.x, wl.p.y + 0.8, wl.p.z).clone(), 10, 0.08, 1.1); go('joined'); hint(c ? '接住了！' : '', 2.5); say([['旺來仔', c ? '旺……旺來！旺來！' : '……旺、旺來？']], () => { hint('旺來仔跟來了。牠的葉子豎起來，就是風要來了', 6); go('cross'); gustNext = 5; }); }
-  }
-  hug += ((step === 'joined' ? 1 : 0) - hug) * Math.min(1, dt * 9);
-  if (step === 'joined') { const c = Math.cos(h.yaw), n = Math.sin(h.yaw); turn(h, 0.25, dt * 8); tmp.set(h.p.x + n * 0.34 - c * 0.42, h.p.y + 0.34 + 0.05 * Math.abs(Math.sin(t * 9)), h.p.z + c * 0.34 + n * 0.42); wl.p.lerp(tmp, 1 - Math.exp(-dt * 12)); turn(wl, h.yaw - 0.1, dt * 10); wlHappy = Math.max(wlHappy, 0.7); }      // 接住了：抱起來
-  else if (wlFly) { trail(wl, 0.17, 0.16, -0.16, 0.06, 0.95, 0.15, dt); wlHappy = 1; }
-  else if (follow) { const tgt = tmp.set(h.p.x + Math.cos(h.yaw) * 1.0 - Math.sin(h.yaw) * 0.4, 0, h.p.z - Math.sin(h.yaw) * 1.0 - Math.cos(h.yaw) * 0.4), d = dist(wl.p, tgt); if (d > 0.35) { ws = Math.min(4.2, d * 2.6); const dx = (tgt.x - wl.p.x) / d, dz = (tgt.z - wl.p.z) / d; move(wl, dx * ws * dt, dz * ws * dt); turn(wl, Math.atan2(dx, dz), dt * 8); if (d > 9) wl.p.set(h.p.x + 0.9, 0, h.p.z); } else turn(wl, h.yaw, dt * 3); }
-  if (!wlFly && step !== 'joined') wl.p.y += (L.height(wl.p.x, wl.p.z) - wl.p.y) * Math.min(1, dt * 14); wlHappy = Math.max(0, wlHappy - dt * 0.6);
-  { const o = wl.rig.root, dizzy = roll === 3 ? 0.16 * Math.sin(t * 6) : 0; if (roll === 2) rollA += rollV * dt / 0.46; else rollA += (Math.round(rollA / 6.2832) * 6.2832 - rollA) * Math.min(1, dt * 8); o.rotation.set(rollA, wl.yaw, dizzy + (wlFly ? 0.22 * Math.sin(t * 5) : 0), 'YXZ'); tmp.set(0, 0.46, 0).applyEuler(o.rotation); o.position.set(wl.p.x - tmp.x, wl.p.y + 0.46 - tmp.y + (roll === 2 ? 0.16 * Math.abs(Math.sin(rollT * 8)) : 0), wl.p.z - tmp.z); }      // 滾的時候繞著肚子轉，不是繞著腳
-  A.beast(wl.rig, dt, t, { fear: roll > 1 ? 1 : wlFear * (0.35 + 0.65 * Math.min(1, raw * 2 + 0.2)) * (1 - cover * 0.5), walk: ws / 3, happy: Math.min(1, wlHappy), wind: gw });
-  { const G = windU.uGust.value, left = G.x - t, rest = left + G.y, cr = wl.rig.n.crown, word = talking() || flyT < 1 ? '' : hush && !pal ? (dive > 0 ? '' : left > 0 && left < 1 ? '準備……' : goNow ? '走！' : left < 0 && rest > -0.6 ? '停！' : '') : tell ? '← 風！' : ''; leafEl.classList.toggle('on', !!word); if (word) { leafEl.textContent = word; leafEl.className = `paper on ${word === '走！' ? 'run' : word === '準備……' ? 'ready' : ''}`; tmp.set(wl.p.x, wl.p.y + 1.35, wl.p.z).project(cam); leafEl.style.transform = `translate(${((tmp.x + 1) / 2) * innerWidth}px,${((1 - tmp.y) / 2) * innerHeight}px) translate(-50%,-100%)`; } tell = (follow || step === 'calm') && left > 0 && left < 1.0 && step !== 'finale'; if (tell && !telling && !busy) sfx.tell(); telling = tell; if (cr) { const k = Math.min(1, dt * 14), w = wlFly ? 1.4 : tell ? 1.18 : 1; cr.scale.y += ((wlFly ? 0.75 : tell ? 2.0 + 0.12 * Math.sin(t * 40) : 1) - cr.scale.y) * k; cr.scale.x = cr.scale.z += (w - cr.scale.z) * k; cr.rotation.y = wlFly ? cr.rotation.y + dt * 26 : 0; if (tell && !roll) wl.rig.root.position.y += 0.10 * Math.abs(Math.sin(t * 16)); } }      // 風快到，葉子先豎起來
-  // 土豆仔
-  { const g = windU.uGust.value; goNow = t > g.x - 0.05 && t < g.x + g.y - 0.55; } const pd = dist(pn.p, h.p), gn = gustAt(pn.p.x, pn.p.z, t, false); let ps = 0; pnHappy = Math.max(0, pnHappy - dt * 0.6);
-  if (!pal) {
-    const can = (step === 'cross' || step === 'free') && (told.hush || stepT > 1.7) && air <= 0 && !(h.p.x < 0.95 && h.p.z > 9.4) && h.p.x > -0.6 && h.p.z > 2.6;
-    if (can && !busy && !hush && pd < 7) { hush = true; seen = 0; gustNext = 1.4; if (once('hush')) { hole = pickHole(5.4, -1); pn.p.set(HOLES[hole][0], 0, HOLES[hole][1]); pnUp = 0; hint(''); fx.puff(pn.p, 7, 0.09, 0.9); say([['', '（土裡有東西在偷看你……是土豆仔！）']], () => { hint('木頭人：牠探頭就停住，風來再靠近，摸到就贏', 9); gustNext = 0.5; }); } }
-    if (hush && (!can || pd > 9)) hush = false;
-    if (dive > 0) { dive -= dt; const [hx, hz] = HOLES[hole], d = Math.hypot(hx - pn.p.x, hz - pn.p.z); if (d <= 0.05 && pd < 2.6 && Math.hypot(h.v.x, h.v.z) > 0.55) dive = Math.max(dive, 0.2);      // 主角還在旁邊跑，牠就不出來
-      if (d > 0.05) { dive = Math.max(dive, 0.35); if (pnUp < 0.2) { const v = Math.min(d, 4.6 * dt); pn.p.x += (hx - pn.p.x) / d * v; pn.p.z += (hz - pn.p.z) / d * v; if ((digD += v) > 0.3) { digD = 0; fx.puff(pn.p, 3, 0.11, 0.9); sfx.step(); } } } }      // 在土裡鑽過去：看得到土一路拱過去
-    const upT = dive > 0 ? -0.25 : hush ? (goNow ? 0.1 : 1) : ss(2.2, 4.2, pd); pnUp += (upT - pnUp) * Math.min(1, dt * (upT > pnUp ? 6.5 : 13));
-    if (hush && !busy) {
-      const mv = Math.hypot(h.v.x, h.v.z) > 0.55; seen = dive <= 0 && pnUp > 0.85 && !goNow && mv ? seen + dt : Math.max(0, seen - dt * 2);
-      if (dive <= 0 && pd < 1.3) { pal = true; hush = false; pnHappy = 1.6; sfx.join(); fx.puff(pn.p, 10, 0.10, 1); hint(''); say([['土豆仔', '……土、土豆！']], () => { hint('水圳上的橋斷了：到圳邊撐傘，等風來', 7); gustNext = Math.max(gustNext, 2); }); }
-      else if (seen > 0.45) { caught++; seen = 0; sfx.scare(); fx.puff(pn.p, 7, 0.11, 0.9); const run = caught === 1; if (run) hole = pickHole(4.2, hole); dive = run ? 1.3 : 1.9; dazed = dive - 0.6; pnUp = Math.min(pnUp, 0.8); gustNext = run ? 0.9 : 0.6; hint(run ? '你動了！牠鑽到旁邊去，風來再靠近一次' : '又被看到了！不過牠懶得跑了', 5); }      // 只換一次洞：第四輪試玩一直換，拖了十幾秒
-    }
-  } else { pnUp += (1 - pnUp) * Math.min(1, dt * 9); if (flyT < 1.19) { trail(pn, 0.19, 0.14, -0.92, 0.12, 0.35, 0.95, dt); pnHappy = 1; } else if (!busy || step === 'finale') { const tgt = tmp.set(h.p.x - Math.sin(h.yaw) * 1.25 - Math.cos(h.yaw) * 0.2, 0, h.p.z - Math.cos(h.yaw) * 1.25 + Math.sin(h.yaw) * 0.2), d = dist(pn.p, tgt); if (d > 0.45) { ps = Math.min(4.2, d * 2.6); const dx = (tgt.x - pn.p.x) / d, dz = (tgt.z - pn.p.z) / d; move(pn, dx * ps * dt, dz * ps * dt); turn(pn, Math.atan2(dx, dz), dt * 8); if (d > 9) pn.p.set(h.p.x + 0.5, 0, h.p.z + 0.9); } else turn(pn, h.yaw, dt * 3); } }
-  { const g0 = L.height(pn.p.x, pn.p.z); if (!(pal && flyT < 1.19)) pn.p.y = pal ? pn.p.y + (g0 - pn.p.y) * Math.min(1, dt * 12) : g0 - 0.80 * (1 - pnUp) - 0.10; if (!pal && pd < 9) turn(pn, Math.atan2(h.p.x - pn.p.x, h.p.z - pn.p.z + 3.2), dt * 5); pn.rig.root.position.copy(pn.p); pn.rig.root.rotation.y = pn.yaw; A.beast(pn.rig, dt, t, { fear: pal ? 0 : dive > 0 ? 0.5 : 0.15, happy: Math.min(1, pnHappy), walk: ps / 3, wind: gn });
-    pn.rig.root.visible = pal || !!told.hush; mound.visible = !pal && !!told.hush; if (!pal) mound.position.set(pn.p.x, g0, pn.p.z); const ear = talking() ? '' : hush ? (dive > 0.45 ? '！' : pnUp > 0.6 && dive <= 0 && !goNow ? (pd < 2.6 ? '盯……？' : '盯——') : '') : roll === 2 ? '旺～～～' : roll === 3 ? '暈……' : roll === 1 && rollT < 1.2 ? '旺來！' : step === 'calm' && raw > 0.3 ? (cover > 0.5 ? '呼～' : '嗚嗚……') : ''; earEl.classList.toggle('on', !!ear); if (ear) { earEl.textContent = ear; earEl.classList.toggle('hot', hush && (dive > 0 || seen > 0.08)); const a = hush ? pn : wl; tmp.set(a.p.x, L.height(a.p.x, a.p.z) + (hush ? 1.25 : 1.45), a.p.z).project(cam); earEl.style.transform = `translate(${((tmp.x + 1) / 2) * innerWidth}px,${((1 - tmp.y) / 2) * innerHeight}px) translate(-50%,-100%)`; } }
-  // 其他人
-  for (const a of [granny, uncle]) { const d = dist(a.p, h.p); if (d < 5) turn(a, Math.atan2(h.p.x - a.p.x, h.p.z - a.p.z), dt * 2.5); a.p.y = L.height(a.p.x, a.p.z); a.rig.root.position.copy(a.p); a.rig.root.rotation.y = a.yaw; { const g1 = gustAt(a.p.x, a.p.z, t); a.rig.look = g1 > 0.4 && step !== 'talk0' ? 'worry' : d < 3 ? (Math.sin(t * 0.9 + a.p.x) > 0.72 ? 'happy' : 'smile') : 'soft'; windU.uFeet.value[a === granny ? 0 : 1].set(a.p.x, a.p.z, 0, 0); A.human(a.rig, dt, t + a.p.x, 0, 0, 0, g1 * 0.5); } if (d < 1.7 && i.a && !busy) { say(a === granny ? [['阿嬤', follow ? '哎唷，旺來仔跟你作伴喔？你幫牠擋風，牠都記得。' : '草叢裡面那個小傢伙在怕風。看牠葉子豎起來，你就撐傘替牠擋。']] : [['阿伯', follow ? '橋斷了，田埂也淹水。風大的時候撐傘，人都會飛起來，你自己小心喔。' : '這條田埂淹水了，過不去啦。你從草地那邊繞繞看。']]); } }
-  // 作業紙
-  if (paper.visible) { paper.rotation.z = 0.16 * Math.sin(t * 9) * (0.3 + gustAt(paper.position.x, paper.position.z, t)); if (!busy && dist(h.p, paper.position) < 1.0 && (step === 'paper' || step === 'free')) { if (i.a || step === 'paper') { if (step === 'free') paper.visible = false; sfx.paper(); hint('撿到作業紙了！', 2.2); if (step === 'paper') { go('finale'); setMood('storm', 3.2); gust(5.5, 0.9, h.p, 2); } } } }
-  if (step === 'finale' && paper.visible) { const k = stepT / 1.6; paper.position.set(h.p.x + 0.35, h.p.y + 1.1 + 1.0 * ss(0, 0.35, k), h.p.z + 0.25); paper.rotation.set(1.2, stepT * 2.2, 0); if (k > 1) { paper.visible = false; paper.position.set(L.SHRINE.x + 0.3, L.height(L.SHRINE.x + 0.3, L.SHRINE.z + 1.15) + 0.06, L.SHRINE.z + 1.15); paper.rotation.set(0, 0.4, 0); } }
-  if (step === 'finale') { swirl = ss(0.6, 3.4, stepT); eyes = ss(3.4, 4.1, stepT) * (stepT % 3.7 > 3.55 ? 0.1 : 1); fx.u.uRain.value = 0.75 * ss(1.0, 2.8, stepT); if (stepT > 4.7 && once('eye')) say([['', '（作業紙撿到了。可是，天上的雲……在看這邊。）'], ['旺來仔', '旺來！']], () => { el('endt').innerHTML = follow ? `你替旺來仔擋了風${pal ? '，跟土豆仔玩了木頭人' : ''}，牠${pal ? '們' : ''}就跟來了。<br>沒有打架，沒有選單。` : '作業紙撿到了。'; el('end').classList.add('on'); el('again').focus({ preventScroll: true }); }); }
-  else fx.u.uRain.value += ((mood.storm > 0.6 ? 0.6 : 0) - fx.u.uRain.value) * dt; if (step === 'cross') { const near = h.p.x < 1.4 && h.p.z > 9 && h.p.z < 14; if (near && once('edge')) { hint('按住傘：旺來仔的葉子豎起來，風就到了', 6); gustNext = Math.min(gustNext, 1.2); } else if (h.p.z < 9 && h.p.x < 2 && once('south')) hint('斷橋在下面一點', 4); else if (!hush && !pal && stepT > 9 && !busy && once('bridge')) hint('水圳上的橋斷了：到圳邊撐傘，等風來', 7); }
-  if (mood.night > 0.5 && Math.random() < dt * 0.06) flash = 0.5; flash = Math.max(0, flash - dt * 1.8);
-  const pu = windU.uPush.value; pu[0].set(h.p.x, h.p.z, 0.85, air > 0 ? 0 : 0.95); pu[1].set(cat.p.x, cat.p.z, 0.5, 0.7); pu[2].set(wl.p.x, wl.p.z + 0.25, 1.25, wlFly ? 0 : 1.15); pu[3].set(pn.p.x, pn.p.z, 0.6, 0.8); pu[4].set(wl.p.x, wl.p.z + 1.3, 1.5, step === 'calm' || step === 'chase' ? 1.1 : 0);      // 旺來仔前面的草倒下來，看得到牠
-}
-let telling = false, tell = false, lastU = false, stepD = 0; const tmp = new THREE.Vector3(), flyFrom = new THREE.Vector3(), flyTo = new THREE.Vector3(), look = new THREE.Vector3(7, 0.8, -0.5), eye = new THREE.Vector3();
-let pitch = 0.40, cdist = 10.5; 
-function camera(dt: number) {
-  const f = hero.p, wide = cam.aspect < 1 ? 1.15 : 1, fit = (o: THREE.Vector3) => Math.min(20, (Math.abs(o.x - f.x) + 2.6) / (2 * Math.tan(cam.fov * 0.00873) * cam.aspect));      // fit：兩個人都要在畫面裡（手機直式很窄）
-  let tx = f.x + hero.v.x * 0.22, ty = f.y + 0.95, tz = f.z - 0.5, p = 0.36, d = 10.2 * wide; if (step === 'calm') { tx = f.x * 0.55 + wl.p.x * 0.45; tz = f.z * 0.55 + wl.p.z * 0.45 - 0.3; d = Math.max(7.4 * wide, fit(wl.p)); p = 0.36; } if (step === 'chase') { tx = f.x * 0.5 + wl.p.x * 0.5 - 0.5; tz = f.z * 0.5 + wl.p.z * 0.5 - 0.3; d = Math.max((7.6 + 0.3 * Math.min(7, dist(f, wl.p))) * wide, fit(wl.p)); p = 0.36; } if (step === 'joined') { d = 5.4 * wide; p = 0.22; ty = f.y + 0.75; tz = f.z; } if (hush) { tx = f.x * 0.5 + pn.p.x * 0.5; tz = f.z * 0.5 + pn.p.z * 0.5 - 0.2; d = Math.max((6.2 + 0.32 * Math.min(8, dist(f, pn.p))) * wide, fit(pn.p)); p = 0.38; } if (air > 0) { p = 0.27; d = 11; ty += 0.2; } if (step === 'finale' || (step === 'free' && swirl > 0.5)) { const k = step === 'finale' ? ss(0.4, 3.2, stepT) : 0; p = 0.36 - 0.37 * k; ty += 1.30 * k; d = 10.2 + 3.2 * k; } if (step === 'talk0') { tx = 8.0; tz = -1.7; d = 7.4 * wide; p = 0.23; }
-  if (step === 'title' || step === 'intro') { const k = step === 'title' ? 0 : ss(0, INTRO, stepT); const s = Math.sin(t * 0.12) * 0.8 * (1 - k); tx = 1.4 + s + (8.0 - 1.4) * k; ty = 4.2 - 3.3 * k; tz = -4 + 2.3 * k; p = 0.03 + 0.20 * k; d = 15.5 - 8.1 * k; look.set(tx, ty, tz); pitch = p; cdist = d; }
-  const k = 1 - Math.exp(-dt * 3.6); look.x += (tx - look.x) * k; look.y += (ty - look.y) * k; look.z += (tz - look.z) * k; pitch += (p - pitch) * k * 0.7; cdist += (d - cdist) * k * 0.7; const q = calm ? 0 : shake * 0.035; eye.set(look.x + Math.sin(t * 23) * q, look.y + Math.sin(pitch) * cdist + Math.sin(t * 31) * q, look.z + Math.cos(pitch) * cdist); const gy = L.height(eye.x, eye.z) + 0.35; if (eye.y < gy) eye.y = gy; cam.position.copy(eye); cam.lookAt(look); post.comp.uniforms.focus.value = cdist; void camK;
-}
+const tmp = new THREE.Vector3();
 function frame(dt: number) {
-  t += dt; windU.uTime.value = t; windU.uBreeze.value = 0.17 + mood.storm * 0.16; if (!(window as any).__freeze) logic(dt); if (cv) { cam.position.set(cv[0], cv[1], cv[2]); cam.lookAt(cv[3], cv[4], cv[5]); post.comp.uniforms.focus.value = Math.hypot(cv[0] - cv[3], cv[1] - cv[4], cv[2] - cv[5]); look.set(cv[3], cv[4], cv[5]); } else camera(dt); applyMood(dt);
-  const kx = look.x + 5.5 + 1.8 * Math.sin(t * 0.42), kz = look.z - 7 + Math.cos(t * 0.33), g = gustAt(kx, kz, t); kite.root.position.set(kx, 5.1 + 0.5 * Math.sin(t * 0.9) + g * 0.7, kz); kite.root.rotation.set(-0.25 + 0.1 * Math.sin(t * 1.3), 0.35 + 0.25 * Math.sin(t * 0.5), 0.22 * Math.sin(t * 1.1) + g * 0.2); kite.root.scale.setScalar(1.25); A.blink(kite, dt); tmp.set(0, -0.52, 0).applyEuler(kite.root.rotation).multiplyScalar(1.25).add(kite.root.position); tail.update(tmp, t, dt, g);
-  sign.rotation.x = 0.05 * Math.sin(t * 2.6) + 0.22 * gustAt(-10, -3, t); const gu = Math.max(gustAt(look.x, look.z, t, false), 0); fx.eye.copy(cam.position); fx.tgt.set(hero.p.x, hero.p.y + 1, hero.p.z); fx.update(dt, t, tmp.set(look.x, 0, look.z), Math.max(gu, mood.storm * 0.35), calm, L.height); windSound(gu, open > 0.7 ? 1 : 0, fx.u.uRain.value);
-  const lp = lightU.uLamps.value, n = mood.night, st = Math.max(n, mood.storm * 0.25); lp[0].set(-10.2, 1.5, -2.6, st); lp[1].set(10.2, 1.5, -2.8, st); lp[2].set(L.SHRINE.x, 1.1, L.SHRINE.z + 0.9, n * 0.8); lp[3].set(hero.p.x, hero.p.y + 1, hero.p.z + 0.5, n * 0.45);
-  const S = 34 / SH, cx = Math.round(look.x / S / 8) * S * 8, cz = Math.round(look.z / S / 8) * S * 8; sun.target.position.set(cx, 0, cz - 1); sun.position.copy(sun.target.position).addScaledVector(mood.d, 36); post.comp.uniforms.fade.value.w = Math.max(0, post.comp.uniforms.fade.value.w - dt * 1.4); R.info.reset(); post.render(scene, cam);
+  S.t += dt; windU.uTime.value = S.t; windU.uBreeze.value = 0.17 + mood.storm * 0.16; if (!(window as any).__freeze) logic(dt); camera(dt); applyMood(dt); scenery(dt); render(look, dt);
 }
-let last = 0, slow = 0, cv: number[] | null = Q.has('cam') ? Q.get('cam')!.split(',').map(Number) : null; const man = Q.has('manual');
-function loop(now: number) { const raw = (now - last) / 1000; last = now; const dt = Math.min(0.05, raw); if (document.visibilityState === 'visible') { frame(dt); if (raw > 0.026 && raw < 0.2) slow++; else slow = Math.max(0, slow - 0.5); if (slow > 45 && quality > 0.45) { quality *= 0.78; slow = -60; resize(); } } requestAnimationFrame(loop); }
+/** 不用玩也會動的東西：風箏、招牌、燈、雨、風聲 */
+function scenery(dt: number) {
+  const { hero, kite, tail, sign, fx } = cast, t = S.t, k = kite.root, x = look.x + 5.5 + 1.8 * Math.sin(t * 0.42), z = look.z - 7 + Math.cos(t * 0.33), g = gustAt(x, z, t);
+  k.position.set(x, 5.1 + 0.5 * Math.sin(t * 0.9) + g * 0.7, z); k.rotation.set(-0.25 + 0.1 * Math.sin(t * 1.3), 0.35 + 0.25 * Math.sin(t * 0.5), 0.22 * Math.sin(t * 1.1) + g * 0.2); k.scale.setScalar(1.25); A.blink(kite, dt);
+  tail.update(tmp.set(0, -0.52, 0).applyEuler(k.rotation).multiplyScalar(1.25).add(k.position), t, dt, g);
+  sign.rotation.x = 0.05 * Math.sin(t * 2.6) + 0.22 * gustAt(-10, -3, t); const gu = Math.max(gustAt(look.x, look.z, t, false), 0);
+  fx.eye.copy(cam.position); fx.tgt.set(hero.p.x, hero.p.y + 1, hero.p.z); fx.update(dt, t, tmp.set(look.x, 0, look.z), Math.max(gu, mood.storm * 0.35), calm, L.height); windSound(gu, S.open > 0.7 ? 1 : 0, fx.u.uRain.value);
+  const lp = lightU.uLamps.value, n = mood.night, st = Math.max(n, mood.storm * 0.25); lp[0].set(-10.2, 1.5, -2.6, st); lp[1].set(10.2, 1.5, -2.8, st); lp[2].set(L.SHRINE.x, 1.1, L.SHRINE.z + 0.9, n * 0.8); lp[3].set(hero.p.x, hero.p.y + 1, hero.p.z + 0.5, n * 0.45);
+}
+let last = 0;
+function loop(now: number) { const raw = (now - last) / 1000; last = now; if (document.visibilityState === 'visible') { frame(Math.min(0.05, raw)); watchSpeed(raw); } requestAnimationFrame(loop); }
+
 void (async () => {
-  performance.mark('程式開始'); initInput(); resize(); await build(); performance.mark('世界蓋好'); post.comp.uniforms.fade.value.w = 1; setMood(Q.get('mood') ?? 'morning'); const b = el('go') as HTMLButtonElement; b.disabled = false; b.textContent = '開始'; b.onclick = begin; addEventListener('keydown', (e) => { if (step === 'title' && ['Enter', 'Space', 'KeyZ'].includes(e.code)) { e.preventDefault(); begin(); } }); el('bM').onclick = () => { const o = ['morning', 'gather', 'dusk', 'storm', 'night']; swirl = eyes = 0; setMood(o[(o.indexOf(cur) + 1) % 5], 1.6); }; let mu = false; el('bS').onclick = () => { mu = !mu; setMuted(mu); el('bS').setAttribute('aria-pressed', String(mu)); }; el('again').onclick = () => { reset(); talk0(); }; el('roam').onclick = () => { el('end').classList.remove('on'); setMood('morning', 2); swirl = eyes = 0; go('free'); hint('右上角可以換時段', 5); };
-  // 頁面換新版時不要讓人從頭玩
-  const hot = (self as any).claude?.hot; hot?.snapshot?.(() => (step === 'title' ? {} : { s: step, x: hero.p.x, z: hero.p.z, tr: trust, f: follow, pal, c: crossed, m: cur, mu })); const back = (d: any) => { if (!d?.s) return; begin(); go(['intro', 'talk0', 'calm', 'chase', 'joined'].includes(d.s) ? (d.f ? 'cross' : 'seek') : d.s === 'finale' ? 'paper' : d.s); hero.p.set(d.x, L.height(d.x, d.z), d.z); cat.p.set(d.x - 0.8, 0, d.z); trust = d.tr; follow = d.f; crossed = d.c; pal = !!d.pal; if (follow) { wlFear = 0; wl.p.set(d.x + 0.8, 0, d.z); } setMood(d.m); if (d.mu) el('bS').click(); }; if (hot?.ready) hot.ready(back); else back(hot?.data);
-  if (Q.has('step')) { begin(); go(Q.get('step') as Step); if (Q.has('at')) { const [x, z] = Q.get('at')!.split(',').map(Number); hero.p.set(x, L.height(x, z), z); cat.p.set(x - 0.8, 0, z + 0.3); look.set(x, 1, z); } if (Q.has('friend')) { follow = true; wlFear = 0; wl.p.set(hero.p.x + 0.8, 0, hero.p.z); } }
-  (window as any).__p = { pn, get tell() { return tell; }, get roll() { return roll; }, get follow() { return follow; }, get busy() { return talking(); }, get fx() { return fx; }, get hush() { return hush; }, get pal() { return pal; }, get pnUp() { return pnUp; }, get caught() { return caught; }, frame, sim: (dt: number) => { t += dt; windU.uTime.value = t; logic(dt); camera(dt); }, walk, R, scene, cam, hero, wl, cat, input, windU, setMood, gust: (l: number, p: number, ld = 0) => gust(l, p, hero.p, ld), get step() { return step; }, get trust() { return trust; }, get open() { return open; }, get air() { return air; }, get talking() { return talking(); }, get q() { return quality; }, setCam: (v: number[] | null) => { cv = v; } }; if (!man) requestAnimationFrame((n) => { last = n; loop(n); }); else { frame(0.016); performance.mark('第一張畫面'); }
+  performance.mark('程式開始'); initInput(); resize(); await build(); performance.mark('世界蓋好'); post.comp.uniforms.fade.value.w = 1; setMood(Q.get('mood') ?? 'morning');
+  const b = el('go') as HTMLButtonElement; b.disabled = false; b.textContent = '開始'; b.onclick = begin;
+  addEventListener('keydown', (e) => { if (S.step === 'title' && ['Enter', 'Space', 'KeyZ'].includes(e.code)) { e.preventDefault(); begin(); } });
+  el('bM').onclick = () => { const o = ['morning', 'gather', 'dusk', 'storm', 'night']; S.swirl = S.eyes = 0; setMood(o[(o.indexOf(getMood()) + 1) % 5], 1.6); };
+  let mu = false; el('bS').onclick = () => { mu = !mu; setMuted(mu); el('bS').setAttribute('aria-pressed', String(mu)); };
+  el('again').onclick = () => { reset(); talk0(); }; el('roam').onclick = () => { el('end').classList.remove('on'); setMood('morning', 2); S.swirl = S.eyes = 0; go('free'); hint('右上角可以換時段', 5); };
+  // 截圖和測試用：?step=段落&at=x,z&friend&cam=…
+  if (Q.has('cam')) setCam(Q.get('cam')!.split(',').map(Number));
+  if (Q.has('step')) {
+    begin(); go(Q.get('step') as Step); const { hero, cat } = cast;
+    if (Q.has('at')) { const [x, z] = Q.get('at')!.split(',').map(Number); hero.p.set(x, L.height(x, z), z); cat.p.set(x - 0.8, 0, z + 0.3); look.set(x, 1, z); }
+    if (Q.has('friend')) joinWanglai(hero.p.x + 0.8, hero.p.z); if (Q.has('friend2')) joinPeanut(hero.p.x + 0.4, hero.p.z - 1);
+  }
+  (window as any).__p = {
+    S, wang, nut, cast, R, scene, cam, input, windU, walk, frame, setMood, setCam, hero: cast.hero, wl: cast.wl, cat: cast.cat, pn: cast.pn, fx: cast.fx, gust: (l: number, p: number, ld = 0) => gust(l, p, cast.hero.p, ld),
+    sim: (dt: number) => { S.t += dt; windU.uTime.value = S.t; logic(dt); follow(dt); },                                     // 只算不畫，測試跑得快
+    get step() { return S.step; }, get open() { return S.open; }, get air() { return S.air; }, get talking() { return talking(); }, get busy() { return talking(); }, get q() { return getQuality(); },
+    get tell() { return wang.tell; }, get roll() { return wang.roll; }, get follow() { return wang.follow; }, get trust() { return wang.trust; }, get hush() { return nut.hush; }, get pal() { return nut.pal; }, get pnUp() { return nut.up; }, get caught() { return nut.caught; },
+  };
+  if (Q.has('manual')) { frame(0.016); performance.mark('第一張畫面'); } else requestAnimationFrame((n) => { last = n; loop(n); });
 })();
-void paint; void FRONT;
