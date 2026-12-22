@@ -13,13 +13,14 @@ import { HOLES } from './beasts/peanut';
 import { NEST, waxU } from './beasts/wax';
 import { THICKET, buildKite } from './beasts/kite';
 import { Water } from './water';
+import { fetchRetry } from './load';
 import { paint } from './paint';
 
 const T: W.Tex = {};
 const actor = (rig: A.Rig, x: number, z: number, yaw = 0): Actor => { scene.add(rig.root); return { rig, p: new THREE.Vector3(x, L.height(x, z), z), yaw, v: new THREE.Vector3(), sp: 0 }; };
 export async function build() {
   const tl = new THREE.TextureLoader(), names = ['blades', 'leaves', 'plants', 'bamboo', 'bits', 'shop_wall', 'shop_roof', 'house_wall', 'house_roof', 'brick', 'plaster', 'ground', 'road', 'sky', 'hills'];
-  const tj = Promise.all(names.map(async (n) => { const t = await tl.loadAsync(`./tex/${n}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (n === 'ground' || n === 'road') t.wrapS = t.wrapT = THREE.RepeatWrapping; T[n] = t; }));
+  const tj = Promise.all(names.map(async (n) => { const t = await fetchRetry(() => tl.loadAsync(`./tex/${n}.webp`)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (n === 'ground' || n === 'road') t.wrapS = t.wrapT = THREE.RepeatWrapping; T[n] = t; }));
   const cm = A.charMat(), pm = A.propMat(), C = (n: string) => A.load(n, cm), P = (n: string) => A.load(n, pm); const wm = paint({ vertexColors: true, ao: true, kind: 'char', brush: 0.10, brushScale: 1.7, line: 0.32, uniforms: waxU, extraFragPars: 'uniform float uDry;', extraFrag: '{ float g=dot(diffuseColor.rgb,vec3(.36,.46,.18)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(g)*vec3(1.30,.90,.86)+vec3(.10,.045,.045),uDry*.62); }' }); const [h, c, g, u, w, p, wx, k, um, ban, shr, pole, bench, bridge, stones, farm, pap, bj] = await Promise.all([C('hero'), C('cat'), C('grandma'), C('uncle'), C('wanglai'), C('peanut'), A.load('wax', wm), C('kite'), C('umbrella'), P('banyan'), P('shrine'), P('pole'), P('bench'), P('bridge'), P('stones'), P('farmhouse'), P('paper'), fetch('./models/banyan.json').then((r) => r.json()), tj, document.fonts.load('40px Huninn', '颱風假柑仔店').catch(() => {})]);
   performance.mark('檔案到齊'); cast.sky = W.sky(T); scene.add(cast.sky, W.terrain(T), W.water(T), W.canalWall(), W.plants(T)); const H = W.houses(T); scene.add(H.group); cast.sign = H.sign; const put = (o: THREE.Object3D, x: number, z: number, y = 0, ry = 0, s = 1) => { o.position.set(x, L.height(x, z) + y, z); o.rotation.y = ry; o.scale.setScalar(s); scene.add(o); return o; };
   const tr = new THREE.Group(); tr.add(ban.root, W.banyanCrown(T, bj.tips)); put(tr, L.TREE.x, L.TREE.z, -0.02, 0, 1); put(shr.root, L.SHRINE.x, L.SHRINE.z, 0, 0.12, 1); put(bench.root, 2.6, -4.6, 0, -0.15); scene.add(W.shed(), W.bamboo(T)); blocks.push([L.SHED.x - 1.0, L.SHED.z - 0.45, 0.5], [L.SHED.x + 0.9, L.SHED.z - 0.6, 0.4], [L.SHED.x - 1.3, L.SHED.z + 0.93, 0.12], [L.SHED.x + 1.3, L.SHED.z + 0.93, 0.12]); put(farm.root, -17.5, -16, 0, 0.5, 1.5);

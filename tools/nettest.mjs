@@ -1,0 +1,6 @@
+// 網路不穩：node tools/nettest.mjs   檔案斷兩次要自己接回來；一直斷要請人點一下重來
+import { chromium } from 'playwright'; import { launchQuiet } from './quiet.mjs';
+const URL_=`${process.env.URL ?? 'http://127.0.0.1:5291/'}?mute`, b=await launchQuiet(chromium,{args:['--use-angle=metal']}); 
+{const p=await b.newPage(); let n=0; await p.route(/hero\.glb|sky\.webp/,r=>{ if(n++<4) return r.abort(); return r.continue(); }); const seen=new Set(); await p.goto(URL_); for(let i=0;i<80;i++){const t=await p.locator('#go').textContent(); seen.add(t); if(t==='開始')break; await p.waitForTimeout(100);} console.log('斷兩次再通：',await p.locator('#go').textContent(),'｜途中',[...seen].slice(0,8).join(' ')); await p.close();}
+{const p=await b.newPage(); let block=true; await p.route(/hero\.glb/,r=>block?r.abort():r.continue()); await p.goto(URL_); await p.waitForFunction(()=>document.getElementById('go').textContent.includes('重來'),null,{timeout:30000}); console.log('一直斷：',await p.locator('#go').textContent(),'可以按',await p.locator('#go').isEnabled()); block=false; await p.locator('#go').click(); await p.waitForFunction(()=>document.getElementById('go').textContent==='開始',null,{timeout:30000}); console.log('點一下重來之後：',await p.locator('#go').textContent());}
+await b.close();

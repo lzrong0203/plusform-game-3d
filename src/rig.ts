@@ -1,4 +1,5 @@
 // 人物與島獸：載入 Blender 建的模型，用程式擺動關節（走路、撐傘、發抖、翻滾、眨眼）。
+import { fetchRetry } from './load';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -15,7 +16,7 @@ let fm: THREE.Material | null = null;
 export interface Rig { root: THREE.Group; n: Record<string, THREE.Object3D>; blink: number; phase: number; lean: THREE.Vector2; look: Look }
 export type Look = 'soft' | 'smile' | 'happy' | 'worry' | 'brave' | 'grin';   // grin：瞇著眼笑，嘴巴閉著
 export async function load(name: string, mat: THREE.Material, merge = true): Promise<Rig> {
-  const g = await loader.loadAsync(`./models/${name}.glb`), root = new THREE.Group(), n: Record<string, THREE.Object3D> = {}; root.add(g.scene);
+  const g = await fetchRetry(() => loader.loadAsync(`./models/${name}.glb`)), root = new THREE.Group(), n: Record<string, THREE.Object3D> = {}; root.add(g.scene);
   if (merge) {
     const visit = (o: THREE.Object3D) => {
       const ms = o.children.filter((c): c is THREE.Mesh => (c as THREE.Mesh).isMesh && !KEEP.test(c.name) && !c.children.length);
