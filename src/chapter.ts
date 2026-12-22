@@ -8,7 +8,7 @@ import { hint, say, talking, uiTick } from './ui';
 import { dist, turn, uncleBlock } from './actors';
 import { mood, setMood } from './stage';
 import { INTRO } from './camera';
-import { input, readInput } from './input';
+import { input, readInput, umbKey } from './input';
 import { sfx, startSound } from './sound';
 import { hero } from './hero';
 import { cat } from './cat';
@@ -106,7 +106,7 @@ function finale(dt: number) {
   if (S.step !== 'finale' && S.step !== 'free') { const n = Number(wang.follow) + Number(nut.pal) + Number(wax.follow), want = S.step === 'lift' ? 0.26 : n * 0.05; S.swirl += (want - S.swirl) * Math.min(1, dt * 0.5); }          // 每多一個夥伴，天上的雲就多轉一點
   if (S.step === 'cross') {
     if (!nut.pal) { if (!nut.hush && !S.busy && h.p.x < 1.4 && h.p.z > 9 && h.p.z < 14 && once('wait')) say([['旺來仔', '旺來！旺來！'], ['', '（牠一直回頭看草地。那邊的土在動……）']], () => hint('草地上的土在動，回去看看', 6)); }
-    else if (h.p.x < 1.4 && h.p.z > 9 && h.p.z < 14 && once('edge')) { hint('按住傘：旺來仔的葉子豎起來，風就到了', 6); S.gustNext = Math.min(S.gustNext, 1.2); }
+    else if (h.p.x < 1.4 && h.p.z > 9 && h.p.z < 14 && once('edge')) { hint(`按住${umbKey()}：旺來仔的葉子豎起來，風就到了`, 6); S.gustNext = Math.min(S.gustNext, 1.2); }
     else if (h.p.z < 9 && h.p.x < 2 && once('south')) hint('斷橋在下面一點', 4);
     
   }

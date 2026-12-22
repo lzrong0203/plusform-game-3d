@@ -1,4 +1,6 @@
 // 鍵盤、觸控、手把。傘是「按住」，放開就收。
+/** 撐傘的鍵叫什麼：手機是畫面上的「傘」，電腦是空白鍵 */
+export const umbKey = () => (input.touch ? '傘' : '空白鍵');
 export const input = { x: 0, y: 0, umb: false, a: false, touch: false };
 const keys = new Set<string>(); let sx = 0, sy = 0, sid = -1, ox = 0, oy = 0, tu = false, ta = false, ku = false, ka = false, ga = false;
 const el = (i: string) => document.getElementById(i)!;

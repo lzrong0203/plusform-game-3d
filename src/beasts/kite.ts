@@ -1,6 +1,7 @@
 // 風吹仔：一開始就在天上飛；颱風快來的時候被大風吹走，線打了三個結，卡在竹林裡。
 // 風來時撐傘跳起來，順風飛過去碰結。第一個照飛就碰得到；第二個比較低，飛到上面要收傘掉下去；第三個埋在泥巴裡，蓮霧仔吐水沖掉
 // 解開以後牠拉著大家飛起來
+import { umbKey } from '../input';
 import * as THREE from 'three';
 import * as L from '../land';
 import * as A from '../rig';
@@ -60,7 +61,7 @@ function untie(i: number) {
   const { fx } = cast, k = KNOTS[i]; kite.knots = i + 1; kite.pop = 1; kite.happy = 1; kite.miss = 0; gone[i] = 0.001; sfx.heart(i); fx.puff(tmp.copy(k), 10, 0.07, 1); S.shake = 0.6; S.vy = i === 2 ? 1.6 : Math.max(S.vy, 4.7);                    // 線一鬆把人彈上去：一直撐著傘會從第二個結上面飛過去，放開傘才接得到
  
   if (i === 0) hint('解開一個了！下一個比較低，放開傘就會掉下去', 5); else if (i === 1) hint('兩個了！前面有一條溝，撐著傘滑過去', 7); else if (i === 2) hint('三個了！最後一個在路的盡頭', 6);
-  else { S.gustNext = 6; sfx.join(); kite.mode = 'free'; kite.t = 0; say([['風吹仔', '呼……呼～～！']], () => { go('lift'); hint('按住傘，抓緊風吹仔', 8); S.gustNext = 2.4; }); }
+  else { S.gustNext = 6; sfx.join(); kite.mode = 'free'; kite.t = 0; say([['風吹仔', '呼……呼～～！']], () => { go('lift'); hint(`按住${umbKey()}，抓緊風吹仔`, 8); S.gustNext = 2.4; }); }
 }
 
 export function kiteTick(dt: number) {

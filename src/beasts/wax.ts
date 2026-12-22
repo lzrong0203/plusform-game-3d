@@ -2,6 +2,7 @@
 // 站到屋簷的水柱下，傘自己翻過來接水；端去倒進土豆仔挖的小溝。風來時按住傘，把傘口收起來護住水，沒護住就灑掉
 // 加入以後：會吐水
 import { called } from '../call';
+import { umbKey } from '../input';
 import * as THREE from 'three';
 import * as L from '../land';
 import * as A from '../rig';
@@ -59,12 +60,12 @@ function carry(dt: number, atSpout: boolean, atHead: boolean) {
   const { hero: h, water } = cast, gh = S.gh;
   if (atSpout && wax.wet < 0.76) {
     if (!S.carry) { S.carry = true; sfx.open(); if (windU.uGust.value.x > S.t) windU.uGust.value.x = -99; }                    // 還沒吹到的風先取消：不要一接滿就被吹灑
-    if (S.bowl > 0.8 && S.water < 1) { const o = S.water; S.water = Math.min(1, S.water + dt / 1.7); S.gustNext = Math.max(S.gustNext, 0.5); if (Math.floor(S.water * 7) > Math.floor(o * 7)) sfx.drip(S.water); if (S.water >= 1) { S.gustNext = 0.12; sfx.heart(0); hint(wax.trips ? '滿了！風來一樣要護住' : '滿了！端到左邊的小溝。風來就按住傘，護住水', 7); } }
+    if (S.bowl > 0.8 && S.water < 1) { const o = S.water; S.water = Math.min(1, S.water + dt / 1.7); S.gustNext = Math.max(S.gustNext, 0.5); if (Math.floor(S.water * 7) > Math.floor(o * 7)) sfx.drip(S.water); if (S.water >= 1) { S.gustNext = 0.12; sfx.heart(0); hint(wax.trips ? '滿了！風來一樣要護住' : `滿了！端到左邊的小溝。風來就按住${umbKey()}，護住水`, 7); } }
   }
   if (!S.carry) return;
   if (gh > 0.3 && S.guard < 0.5 && !atSpout && !atHead && S.water > keep()) {                       // 沒護住：被風吹灑
     S.water = Math.max(keep(), S.water - dt * 0.75 * gh); if (Math.random() < dt * 40) water.splash(h.p.x, h.p.y + 1.5, h.p.z, 2, 0.5, 0.9, 0.04, WIND.x * 2.6, WIND.y * 2.6);
-    if (S.t - spillAt > 0.35) { spillAt = S.t; sfx.splash(); } if (S.water < 0.85 && once(`spill${wax.trips}`)) hint('水灑出來了！風來的時候按住傘', 4);
+    if (S.t - spillAt > 0.35) { spillAt = S.t; sfx.splash(); } if (S.water < 0.85 && once(`spill${wax.trips}`)) hint(`水灑出來了！風來的時候按住${umbKey()}`, 4);
   }
   if (gh > 0.5 && S.guard > 0.7) held = true; else if (held && gh < 0.1) { held = false; if (S.water > 0.9 && once('held')) hint('護住了！一滴都沒灑', 3); }
   pouring = atHead && S.water > 0.02;

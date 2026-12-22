@@ -5,7 +5,7 @@ import { S, cast, el, go, gust, once } from './state';
 import { bubble, hint, say, talking } from './ui';
 import { dist, path, turn } from './actors';
 import { cam, setMood } from './stage';
-import { input } from './input';
+import { input, umbKey } from './input';
 import { sfx } from './sound';
 import { resetRings, ringTick, throughRing } from './rings';
 import { type At, END, LAST, START, fly, resetFly, route } from './route';
@@ -20,7 +20,7 @@ export function soar(dt: number, i: { x: number; y: number; umb: boolean }) {
   S.soar += dt; const s = S.soar, fly_ = S.step === 'lift' && !sheet.got, free = fly_ && !S.busy && s > 1.8, s0 = fly.s; dashT -= dt;
   if (free && i.umb && !held && dashT < -0.15) { dashT = 0.75; sfx.lift(); cast.fx.puff(h.p, 12, 0.13, 1.6); S.shake = 0.5; } held = i.umb;                    // 按一下衝一次，不用一直按著
   sheet.dash += ((fly_ && dashT > 0 ? 1 : 0) - sheet.dash) * Math.min(1, dt * (dashT > 0 ? 12 : 5)); boost = Math.max(0, boost - dt * 1.1);
-  if (free && once('steer')) hint(input.touch ? '拖左邊：上下左右飛。穿過風圈會變快' : '方向鍵：上下左右飛。穿過風圈會變快', 4.5); if (free && s > 7 && !sheet.out && once('dash')) hint('按一下傘，風吹仔就往前衝一次', 5);
+  if (free && once('steer')) hint(input.touch ? '拖左邊：上下左右飛。穿過風圈會變快' : '方向鍵：上下左右飛。穿過風圈會變快', 4.5); if (free && s > 7 && !sheet.out && once('dash')) hint(`按一下${umbKey()}，風吹仔就往前衝一次`, 5);
   speed += ((fly_ ? 4.9 * ss(0.8, 3.6, s) + 6.5 * sheet.dash + 3.4 * Math.min(1, boost) : 0) - speed) * Math.min(1, dt * (sheet.dash > 0.1 || boost > 0.2 ? 7 : 2));
   fv.x += ((free ? i.x * 3.7 : 0) - fv.x) * Math.min(1, dt * 3.6); fv.y += ((free ? -i.y * 2.6 : 0) - fv.y) * Math.min(1, dt * 3.6);
   off.x = clamp(off.x + fv.x * dt, -4.6, 4.6); off.y = clamp(off.y + fv.y * dt, -1.9, 2.4);
@@ -39,7 +39,7 @@ export function chaseSheet(dt: number) {
   if (!ring) { ring = new THREE.Mesh(new THREE.RingGeometry(0.98, 1.09, 48), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); ring.renderOrder = 5; o.parent!.add(ring); }
   ring.visible = o.visible && !sheet.got; if (!o.visible) return; sheet.t += dt;
   if (!sheet.got) {
-    if (once('sheet')) { pl = fly.lat + 3; p.set(h.p.x + 9, h.p.y + 3, h.p.z + 3); hint('另一張作業！圈圈變綠，就按一下傘衝過去抓', 9); }
+    if (once('sheet')) { pl = fly.lat + 3; p.set(h.p.x + 9, h.p.y + 3, h.p.z + 3); hint(`另一張作業！圈圈變綠，就按一下${umbKey()}衝過去抓`, 9); }
     if ((sheet.spot += dt) > 21) sheet.spot = 0; const n = Math.floor(sheet.spot / 7), help = Math.max(ss(9, 15, sheet.t), sheet.miss > 2 ? 0.7 : 0), z = SIDE[n] + 0.7 * Math.sin(S.t * 0.8), y = c.y + HI + UP[n] + 0.25 * Math.sin(S.t * 1.7);      // 每 7 秒換一個位置；追太久、錯過太多次，紙自己飄過來
     pl += (z + (fly.lat - z) * help - pl) * Math.min(1, dt * 1.5); p.y += (y + (h.p.y + HI - y) * help - p.y) * Math.min(1, dt * 1.5);
     const miss = Math.hypot(pl - fly.lat, (p.y - h.p.y - HI) * 0.8), wasOn = sheet.on; sheet.push = Math.max(0, sheet.push - dt); sheet.on = !sheet.push && miss < 1.15 + 0.25 * sheet.miss; if (sheet.on && !wasOn) sfx.drip(0.8);
