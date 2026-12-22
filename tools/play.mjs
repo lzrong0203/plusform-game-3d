@@ -1,5 +1,5 @@
 // 自動試玩：node tools/play.mjs <輸出資料夾> <模式…>（模式見 bot.mjs）   印出每一段的時間、提示、旺來仔滾多遠、怎麼追到的
-import { chromium } from 'playwright'; import { launchQuiet } from '../../tools/play/quiet.mjs'; import { installBot } from './bot.mjs';
+import { chromium } from 'playwright'; import { launchQuiet } from './quiet.mjs'; import { installBot } from './bot.mjs';
 const [out, ...modes] = process.argv.slice(2), b = await launchQuiet(chromium, { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 await Promise.all(modes.map(async (mode) => { const c = await b.newContext({ viewport: { width: 480, height: 222 }, deviceScaleFactor: 1 }), p = await c.newPage(); p.on('pageerror', (e) => console.log(mode, 'PAGEERROR', e.message)); p.on('console', (m) => m.type() === 'error' && console.log(mode, m.text().slice(0, 400))); await p.goto(`${process.env.URL ?? 'http://127.0.0.1:5291/'}?mute&manual`); await p.waitForFunction('window.__p', null, { timeout: 40000 });
   await p.evaluate(installBot, { mode, wait: 0 }); const log = await p.evaluate(() => {

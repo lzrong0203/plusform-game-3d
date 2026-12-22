@@ -1,5 +1,5 @@
 // 錄一段自動試玩：node tools/rec.mjs <輸出資料夾> <起秒> <迄秒> [寬x高]   亂數固定，所以可以分段同時錄
-import { chromium } from 'playwright'; import { launchQuiet } from '../../tools/play/quiet.mjs'; import { installBot } from './bot.mjs'; import { writeFileSync, mkdirSync } from 'node:fs';
+import { chromium } from 'playwright'; import { launchQuiet } from './quiet.mjs'; import { installBot } from './bot.mjs'; import { writeFileSync, mkdirSync } from 'node:fs';
 const [out, a, z, size = '1280x720'] = process.argv.slice(2), [W, H] = size.split('x').map(Number), FPS = 30; mkdirSync(out, { recursive: true });
 const b = await launchQuiet(chromium, { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), c = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 }), p = await c.newPage();
 await p.addInitScript(() => { let s = 20261222; Math.random = () => ((s = (s * 48271) % 2147483647) / 2147483647); }); await p.goto(`${process.env.URL ?? 'http://127.0.0.1:5291/'}?mute&manual`); await p.waitForFunction('window.__p', null, { timeout: 40000 }); await p.addStyleTag({ content: '*{transition:none!important}' });

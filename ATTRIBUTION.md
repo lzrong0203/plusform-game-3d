@@ -1,6 +1,6 @@
-# 立體試作的素材來源（2026-12-22）
+# 素材來源
 
-跟遊戲本體同一套原則：全部自己發想、自己做，不用素材包，不用同人或拆出來的素材。這份只記試作用到的；正式採用時搬進根目錄的 ATTRIBUTION.md。
+跟遊戲本體同一套原則：全部自己發想、自己做，不用素材包，不用同人或拆出來的素材。「原始圖在 plusform-game-media」指作者電腦上的資料夾，沒有公開。
 
 | 檔案 | 內容 | 怎麼做的 | 提示詞或程式 | 誰挑的 |
 |---|---|---|---|---|
@@ -13,8 +13,8 @@
 | （不進遊戲）hero_target_1222、cat_target_1222.png | 主角和貓「修好後該長怎樣」的目標圖 | Codex 拿遊戲截圖改畫，用來量比例，不拿來當貼圖 | 2026-12-22 的對話紀錄（plusform-game-media/transcripts/） | Claude |
 | public/models/banyan、shrine、pole、bench、bridge、stones、farmhouse、paper.glb | 老榕樹、土地公廟、電線桿、長椅、斷橋、石頭、農舍、作業紙 | 同上 | tools/common.py、tools/props.py | Claude |
 | public/tex/*.webp | 草、稻子、樹葉、盆栽、柑仔店與阿嬤家的牆和屋頂、地面、路、天空、遠山 | Codex 生圖，用遊戲標題畫面當畫風參考，再用 tools/process_art.py 去背、切圖、做成無縫 | prompts/*.txt、art_raw/*.prompt.txt（原始圖在 plusform-game-media/art/proto3d/） | Claude（每張只生一次，沒有淘汰的） |
-| public/audio/bgm_village.mp3 | 村子配樂 | 遊戲原本的 bgm_village（Lyria）轉檔 | 見根目錄 ATTRIBUTION.md | — |
+| public/audio/bgm_village.mp3 | 村子配樂 | 遊戲原本的 bgm_village（Lyria）轉檔 | Google Lyria 生成，提示詞在 2D 版的 repo：https://github.com/lzrong0203/plusform-game（art/music/v01/bgm_village.txt） | — |
 | （沒有檔案） | 風聲、撐傘聲、音效 | 程式合成 | src/sound.ts | — |
-| public/fonts/huninn.woff2 | 介面字型 | jf open 粉圓 2.1 的子集 | 授權見 art/fonts/jf-openhuninn-LICENSE.txt | — |
+| public/fonts/huninn.woff2 | 介面字型 | jf open 粉圓 2.1 的子集 | 授權見 public/fonts/jf-openhuninn-LICENSE.txt | — |
 
 程式庫：three.js 0.188（MIT）。

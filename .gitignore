@@ -1,3 +1,19 @@
+node_modules/
 dist/
+.env
+.env.*
+*.key
+*.pem
+.DS_Store
+__pycache__/
+test-results/
+# 影音檔和原始大圖不進 git，放 ~/Projects/plusform-game-media/
+*.mp4
+*.mov
+*.wav
 art_raw/*.png
 art_raw/*.log
+# 本機工作設定，不公開
+CLAUDE.md
+HANDOFF.md
+.claude/

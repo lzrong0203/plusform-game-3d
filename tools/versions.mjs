@@ -1,5 +1,5 @@
 // 各版主角、同一個鏡頭：node tools/versions.mjs <輸出資料夾> <pose|turn> <模型.glb…>   ONE=1 只拍一格；把遊戲要的 hero.glb 換成指定的版本，打光和場景都是現在的
-import { chromium } from 'playwright'; import { launchQuiet } from '../../tools/play/quiet.mjs'; import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'; import { basename } from 'node:path';
+import { chromium } from 'playwright'; import { launchQuiet } from './quiet.mjs'; import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'; import { basename } from 'node:path';
 const [out, mode, ...glbs] = process.argv.slice(2), b = await launchQuiet(chromium, { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), one = !!process.env.ONE, N = one ? 1 : mode === 'turn' ? 180 : 120;
 for (const g of glbs) {
   const name = basename(g, '.glb'), dir = `${out}/${mode}_${name}`; mkdirSync(dir, { recursive: true }); const c = await b.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 }), p = await c.newPage(); p.on('pageerror', (e) => console.log(name, 'ERR', e.message));

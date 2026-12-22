@@ -1,0 +1,26 @@
+{
+  "name": "plusform-game-3d",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "《颱風假》3D 版：颱風來之前，撐著紙傘跟台灣鄉下的島獸交朋友。開發中。",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 5292 --strictPort --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "play": "node tools/play.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65",
+    "@types/three": "^0.188.0",
+    "typescript": "5.9",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

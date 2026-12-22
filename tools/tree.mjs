@@ -1,6 +1,6 @@
 // 大榕樹下、固定鏡頭：女孩抬頭、笑、撐開紅傘（5 秒，畫面上沒有按鈕和提示）
 // node tools/tree.mjs <輸出資料夾> <morning|dusk|night> <模型.glb…>   STILL=0,60,149 只拍那幾格；CAM、AT 可以換鏡頭和站的位置
-import { chromium } from 'playwright'; import { launchQuiet } from '../../tools/play/quiet.mjs'; import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'; import { basename } from 'node:path';
+import { chromium } from 'playwright'; import { launchQuiet } from './quiet.mjs'; import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'; import { basename } from 'node:path';
 const [out, mood, ...glbs] = process.argv.slice(2), N = 150, still = process.env.STILL?.split(',').map(Number), AT = process.env.AT ?? '1.9,-4.0', CAM = process.env.CAM ?? '1.75,0.8,0.75,1.5,1.02,-4.0';
 const b = await launchQuiet(chromium, { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 for (const g of glbs) {
