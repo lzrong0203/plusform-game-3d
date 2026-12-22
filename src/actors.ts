@@ -10,7 +10,7 @@ export const blocks: [number, number, number][] = [[L.TREE.x, L.TREE.z, 1.15], [
 export const uncleBlock: [number, number, number] = [-9.9, 2.75, 0.45];
 /** 走得到嗎 */
 export function walk(x: number, z: number) {
-  if (x < (S.grove ? -50.2 : -21) || x > 20 || z < -3.4 || z > 17) return false;
+  if (x < (S.grove ? -62 : -21) || x > 20 || z < -3.4 || z > 17) return false;
   if (x < -21.5) { const d = z - L.groveZ(x); if (d < -2.1 || d > 3.0 || L.gully(x, z) > 0.3) return false; }
   if (z < -2.35 && !(x > 2 && x < 5.6) && L.HOUSES.some((h) => Math.abs(x - h.x) < h.w / 2 + 0.3)) return false;
   if (z > 2.3 && Math.abs(x - L.canalX(z)) < L.CANAL_W + 0.32) return false;

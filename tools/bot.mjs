@@ -1,5 +1,5 @@
 // 自動玩的人：play.mjs（試玩檢查）和 rec.mjs（錄影）共用。用鍵盤事件玩，走真的遊戲邏輯；反應時間照人的 0.25–0.35 秒
-// 模式：good 照規則玩｜stay 站著不撐傘等｜noumb 從頭到尾不撐傘｜late 風到了 1.5 秒才撐傘｜walk 追旺來仔不撐傘｜greedy 木頭人一直衝｜skip 不理土豆仔｜spill 端水時不護住｜hold 端水和竹林裡一直按著傘｜slow 竹林裡飛起來都不放傘｜nocall 不叫夥伴幫忙｜still 飛在天上不動
+// 模式：good 照規則玩｜stay 站著不撐傘等｜noumb 從頭到尾不撐傘｜late 風到了 1.5 秒才撐傘｜walk 追旺來仔不撐傘｜greedy 木頭人一直衝｜skip 不理土豆仔｜spill 端水時不護住｜hold 端水和竹林裡一直按著傘｜slow 竹林裡飛起來都不放傘｜nocall 不叫夥伴幫忙｜still 飛在天上不動｜rush 飛在天上一直衝、不對準
 export function installBot({ mode, wait }) {
   const P = window.__p, held = new Set(), key = (c, on) => { if (on === held.has(c)) return; on ? held.add(c) : held.delete(c); dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: c })); }, tap = (c) => { dispatchEvent(new KeyboardEvent('keydown', { code: c })); dispatchEvent(new KeyboardEvent('keyup', { code: c })); };
   const to = (x, z, r = 0.25) => { const dx = x - P.hero.p.x, dz = z - P.hero.p.z; key('ArrowRight', dx > r); key('ArrowLeft', dx < -r); key('ArrowDown', dz > r); key('ArrowUp', dz < -r); return Math.abs(dx) <= r && Math.abs(dz) <= r; }, stop = () => ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].forEach((k) => key(k, false)), umb = (on) => key('Space', on && mode !== 'noumb');
@@ -18,13 +18,13 @@ export function installBot({ mode, wait }) {
     else if (st === 'water') { const S = P.S, h = P.hero.p, windy = S.gh > 0.2 || (P.tell && T() - tellAt > 0.3);
       umb(mode === 'hold' ? S.carry : mode === 'spill' ? false : S.carry && S.water > 0.9 && windy && h.x > -12.4);
       if (!S.carry || S.water < 0.1 || (S.water < 0.99 && Math.hypot(h.x + 6.05, h.z + 2.78) < 0.8)) { if (h.z > 1.6) to(h.x < -10 || h.z > 2 ? -9.0 : h.x, 1.0); else if (P.wax.flowing) stop(); else to(-6.05, h.x > -7 ? -2.5 : -1.4); } else if (h.x > -7 && h.z < -1.9) to(h.x, -1.4); else to(-13.1, -1.15); }
-    else if (st === 'grove') { const S = P.S, h = P.hero.p, n = P.kite.knots, z = 0.9 * Math.sin(h.x * 0.11 + 0.4) + 0.2, start = [-28.6, -32.7, -38.6][n], tie = [-31.2, -35.4, -45.4][n], windy = S.gh > 0.5;
-      if (P.air > 0) { const off = n === 1 && mode !== 'slow' && h.x < tie + 0.75; umb(!off); key('ArrowLeft', false); key('ArrowRight', false); const dz = tie && n < 2 ? 0.9 * Math.sin(tie * 0.11 + 0.4) + 0.2 + [-0.35, -0.75][n] - h.z : 0; key('ArrowUp', dz < -0.2); key('ArrowDown', dz > 0.2); }
-      else if (mode === 'hold') { umb(true); const back = n < 2 && h.x < tie - 1.2; if (back) window.__back = true; if (h.x > start + 1.5) window.__back = false; to(window.__back && n < 2 ? 0 : -50, z + (n < 2 && h.x < -33.2 && h.x > -38 ? 1.5 : 0), 0.3); }
-      else if (n === 2 && h.x < -42) { umb(false); if (to(-43.6, z, 0.4)) stop(); }
+    else if (st === 'grove') { const S = P.S, h = P.hero.p, n = P.kite.knots, z = 0.9 * Math.sin(h.x * 0.11 + 0.4) + 0.2, start = n === 2 && h.x < -42 ? -44.6 : [-28.6, -32.7, -38.6, -53.6][n], tie = [-31.2, -35.4, -50.0, -56.4][n], windy = S.gh > 0.5;
+      if (P.air > 0) { const off = n === 1 && mode !== 'slow' && h.x < tie + 0.75; umb(!off); key('ArrowLeft', false); key('ArrowRight', false); const dz = n < 3 ? 0.9 * Math.sin(tie * 0.11 + 0.4) + 0.2 + [-0.35, -0.75, -0.3][n] - h.z : 0; key('ArrowUp', dz < -0.2); key('ArrowDown', dz > 0.2); }
+      else if (mode === 'hold') { umb(true); const back = n < 3 && h.x < tie - 1.2; if (back) window.__back = true; if (h.x > start + 1.5) window.__back = false; to(window.__back && n < 3 ? 0 : n === 3 && P.kite.wash >= 1 ? -56.2 : n === 3 ? -54.6 : -60, z + (n < 2 && h.x < -33.2 && h.x > -38 ? 1.5 : 0), 0.3); }
+      else if (n === 3) { umb(false); if (P.kite.wash >= 1 ? to(-56.2, z + 0.2, 0.3) : to(-54.6, z, 0.4)) stop(); }
       else if (h.x < -33.2 && h.x > -39.5 && n < 2) { umb(false); to(start, z + 1.4, 0.3); }
       else if (to(start, z, 0.3)) { stop(); umb(windy && T() - (window.__w ??= T()) > 0.27); if (!windy) window.__w = undefined; } else umb(false); }
-    else if (st === 'lift') { const s = P.cast.sheet; umb(P.S.soar <= 0); if (P.S.soar < 3.4 || P.sheet.got || mode === 'still') stop(); else { const dz = s.position.z - P.hero.p.z, dy = s.position.y - P.hero.p.y - 1.1; key('ArrowRight', dz > 0.35); key('ArrowLeft', dz < -0.35); key('ArrowUp', dy > 0.4); key('ArrowDown', dy < -0.4); } }
+    else if (st === 'lift') { const s = P.cast.sheet; umb(P.S.soar <= 0 || (P.sheet.out && P.sheet.on && mode !== 'still') || (P.S.soar > 5.4 && P.S.soar < 7 && mode !== 'still') || (mode === 'rush' && P.S.soar > 2.2)); if (!P.sheet.out || P.sheet.got || mode === 'still' || mode === 'rush') stop(); else { const dz = s.position.z - P.hero.p.z, dy = s.position.y - P.hero.p.y - 2.1; key('ArrowRight', dz > 0.35); key('ArrowLeft', dz < -0.35); key('ArrowUp', dy > 0.4); key('ArrowDown', dy < -0.4); } }
     else { stop(); umb(false); }
     i++; draw ? P.frame(1 / 30) : P.sim(1 / 30); return st; };
 }

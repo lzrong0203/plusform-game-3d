@@ -1,6 +1,7 @@
 // 蓮霧仔：離水太久，縮在鐵皮棚裡，乾得走不動。
 // 站到屋簷的水柱下，傘自己翻過來接水；端去倒進土豆仔挖的小溝。風來時按住傘，把傘口收起來護住水，沒護住就灑掉
 // 加入以後：會吐水
+import { called } from '../call';
 import * as THREE from 'three';
 import * as L from '../land';
 import * as A from '../rig';
@@ -15,17 +16,19 @@ import { cuddle, nuzzle } from '../cuddle';
 
 export const NEST = { x: -17.35, z: -2.62 };                              // 鐵皮棚底下
 export const waxU = { uDry: { value: 1 } };                                // 1 乾掉（顏色灰灰的）→ 0 水噹噹
-export const wax = { job: null as { x: number; z: number; face: number } | null, near: false, follow: false, wet: 0, show: 0, happy: 0, pop: 0, trips: 0, spit: 0 };
+export const wax = { digging: false, job: null as { x: number; z: number; face: number } | null, near: false, follow: false, wet: 0, show: 0, happy: 0, pop: 0, trips: 0, spit: 0 };
 let flow = 0, tail = 0, amt = 0, pouring = false, spillAt = 0, dig = 0, dripT = 0, lastV = new THREE.Vector2(); const HEAD = DITCH[0], tipEl = el('tip'), earEl = el('sip'), cupEl = el('cup'); let held = false;
 
-export function resetWax() { Object.assign(wax, { job: null, follow: false, wet: 0, show: 0, happy: 0, pop: 0, trips: 0, spit: 0 }); flow = tail = amt = dig = 0; pouring = false; S.carry = false; S.water = 0; cast.wax.p.set(NEST.x, L.height(NEST.x, NEST.z), NEST.z); cast.wax.yaw = 0.35; }
+export function resetWax() { Object.assign(wax, { job: null, digging: false, follow: false, wet: 0, show: 0, happy: 0, pop: 0, trips: 0, spit: 0 }); flow = tail = amt = dig = 0; pouring = false; S.carry = false; S.water = 0; cast.wax.p.set(NEST.x, L.height(NEST.x, NEST.z), NEST.z); cast.wax.yaw = 0.35; }
 export function joinWax(x: number, z: number) { Object.assign(wax, { follow: true, wet: 1, show: 1 }); dig = 1; cast.wax.p.set(x, L.height(x, z), z); }
-/** 阿伯講完：土豆仔先把溝挖好 */
-export function startWater() { go('water'); S.gustNext = 4; if (dig < 1) { hint('土豆仔跑去挖小溝了，一路挖到蓮霧仔旁邊', 0); job([[cast.pn.p.x, cast.pn.p.z], ...DITCH], 2.6, (k) => { dig = Math.max(dig, ss(0.25, 1, k)); if (k >= 1) hint(SPOUTHINT, 9); }); } else hint(SPOUTHINT, 9); }
-const SPOUTHINT = '柑仔店右邊的屋簷在流水，把傘倒過來接';
+/** 阿伯講完：先叫土豆仔把溝挖好 */
+export function startWater() { go('water'); S.gustNext = 4; hint(dig < 1 ? '蓮霧仔走不過來。叫土豆仔挖一條小溝過去' : SPOUTHINT, 9); }
+const SPOUTHINT = '走到右邊滴水的屋簷下，傘會自己翻過來接水';
+function ditch() { hint('土豆仔挖過去了……', 0); wax.digging = true; job([[cast.pn.p.x, cast.pn.p.z], ...DITCH], 2.6, (k) => { dig = Math.max(dig, ss(0.25, 1, k)); if (k >= 1) { wax.digging = false; hint(SPOUTHINT, 9); } }); }
 
 export function waxTick(dt: number) {
-  const { hero: h, wax: w, water, umb } = cast, rig = w.rig, play = S.step === 'water' && !S.busy, atSpout = Math.hypot(h.p.x - SPOUT.x, h.p.z - SPOUT.z) < 0.8, atHead = Math.hypot(h.p.x - HEAD[0], h.p.z - HEAD[1]) < 1.0; let ws = 0;
+  const { hero: h, wax: w, water, umb } = cast, rig = w.rig, play = S.step === 'water' && !S.busy && dig >= 1, atSpout = Math.hypot(h.p.x - SPOUT.x, h.p.z - SPOUT.z) < 0.8, atHead = Math.hypot(h.p.x - HEAD[0], h.p.z - HEAD[1]) < 1.0; let ws = 0;
+  if (S.step === 'water' && !S.busy && dig < 1 && !wax.digging && called(cast.pn, '叫土豆仔挖小溝')) ditch();
   wax.near = atHead; if (play) carry(dt, atSpout, atHead); else if (S.step !== 'water') { S.carry = false; S.water = 0; }
   if (amt > 0 && flow < 1) { flow = Math.min(1, flow + dt / 1.3); if (flow >= 1) drink(); } if (!pouring && flow >= 1) { tail = Math.min(1, tail + dt / 1.1); if (tail >= 1) flow = tail = 0; }
 
@@ -40,7 +43,7 @@ export function waxTick(dt: number) {
   else if (wax.follow) { ws = heel(w, 0.95, 1.35, 0.45, [0.9, 1.1], dt); w.p.y += (L.height(w.p.x, w.p.z) - w.p.y) * Math.min(1, dt * 12); }
   else { turn(w, dist(h.p, w.p) < 7 && q > 0.2 ? Math.atan2(h.p.x - w.p.x, h.p.z - w.p.z + 1.5) : 0.35, dt * 3); if (q < 0.2) rig.blink = 0.06; }
   rig.root.position.copy(w.p); rig.root.rotation.y = w.yaw; const dry = q < 0.5, n = rig.n; if (n.crown) n.crown.visible = !dry; if (n.crowndry) { n.crowndry.visible = dry; n.crowndry.rotation.z = 0.05 * Math.sin(S.t * 1.3); } if (n.drop) n.drop.visible = !dry;
-  A.beast(rig, dt, S.t, { fear: wax.follow ? 0 : q < 0.2 ? 0.1 : q < 0.8 ? 0.35 : 0, happy: Math.min(1, wax.happy), walk: ws / 3, wind: wax.follow ? gustAt(w.p.x, w.p.z, S.t) : 0 });
+  A.beast(rig, dt, S.t, { fear: S.step === 'finale' ? 0.6 : wax.follow ? 0 : q < 0.2 ? 0.1 : q < 0.8 ? 0.35 : 0, happy: S.step === 'finale' ? 0 : Math.min(1, wax.happy), walk: ws / 3, wind: wax.follow ? gustAt(w.p.x, w.p.z, S.t) : 0 });
   if (wax.spit > 0) { wax.spit -= dt; if (Math.random() < dt * 60) water.splash(w.p.x, w.p.y + 0.72, w.p.z, 2, 0.7, 3.4, 0.04); }
 
   const rain = cast.fx.u.uRain.value, bowlY = S.bowl > 0.6 ? h.p.y + 1.36 : 0; water.update(dt, { flood: S.flood, dig, head: flow, tail, rain, under: atSpout ? bowlY : 0 });

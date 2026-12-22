@@ -15,8 +15,10 @@ export const HOUSES = [{ x: -10.2, z: -5.0, w: 7.2, d: 3.4 }, { x: 10.2, z: -5.2
 export const TREE = { x: 0.2, z: -6.2 };
 export const SHED = { x: -17.5, z: -3.2 };                 // 鐵皮棚
 /** 竹林：路往左一直走進去，慢慢上坡；中間有一條溝 */
-export const GROVE = { x0: -24, x1: -51 };
+export const GROVE = { x0: -24, x1: -64 };
 export const GULLY = { x: -41.0, w: 1.35 }, THICKET_X = -35.4;
+/** 往上吹的風：撐著傘飄進去會被往上帶 */
+export const UPDRAFT = { x: -47.4, w: 1.15, top: 4.4 };
 export const groveZ = (x: number) => roadZ(x) + 0.2;
 export const gully = (x: number, z: number) => (1 - ss(GULLY.w - 0.15, GULLY.w + 0.45, Math.abs(x - GULLY.x - 0.25 * Math.sin(z * 0.6)))) * (1 - ss(6, 9, z));
 /** 不長草的地方：棚子底下 */

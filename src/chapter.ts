@@ -47,7 +47,7 @@ function weather(dt: number) {
   const { hero: h, wl, pn } = cast, st = S.step; if ((!S.busy || st === 'title') && st !== 'chase') S.gustNext -= dt; if (S.gustNext > 0) return;
   if (nut.hush) gust(nutGust(), 1, pn.p, 0.9, 0.35);
   else if (inGrove() || st === 'lift') gust(2.0, 1.15, h.p, 1.1, 1.7);
-  else if (S.carry) gust(1.8, 1.05, ahead.set(h.p.x - 2.6, 0, h.p.z), 1.0, 2.6);                       // 端著水走到一半，風剛好到
+  else if (S.carry) gust(1.2, 1.05, ahead.set(h.p.x - 2.6, 0, h.p.z), 0.9, 0);                       // 端著水走到一半，風剛好到
   else gust(st === 'calm' ? 2.2 + 0.6 * Math.min(4, wang.miss) : st === 'seek' ? 2.8 : 2.5, st === 'title' ? 0.6 : st === 'free' || st === 'cross' ? 1.05 : 0.95, st === 'calm' ? wl.p : h.p, 1.5, st === 'calm' ? 1.2 : 2.3);
 }
 

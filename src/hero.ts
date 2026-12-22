@@ -2,10 +2,10 @@
 import * as L from './land';
 import * as A from './rig';
 import { windU, WIND, gustAt, smooth as ss } from './wind';
-import { S, cast, go } from './state';
+import { S, cast, go, once } from './state';
 import { hint, talking } from './ui';
 import { GLIDE, flyFrom, flyPos, flyTo, move, path, turn, walk } from './actors';
-import { KNOTS, inGrove, kite } from './beasts/kite';
+import { KNOTS, MUD, inGrove, kite } from './beasts/kite';
 import { cuddle } from './cuddle';
 import { sfx } from './sound';
 import { wang } from './beasts/wanglai';
@@ -14,12 +14,12 @@ import { soar } from './soar';
 import { wax } from './beasts/wax';
 
 let stepD = 0;
-export function hero(dt: number, i: { x: number; y: number }) {
+export function hero(dt: number, i: { x: number; y: number; umb: boolean }) {
   const { hero: h, wl, umb, fx } = cast, busy = S.busy, gh = (S.gh = gustAt(h.p.x, h.p.z, S.t, false)), sh = windU.uShelter.value;
   sh.set(h.p.x, h.p.z, S.open > 0.7 ? ss(0.7, 1, S.open) : 0, 0); S.shake += ((gh > 0.3 ? gh * 0.6 : 0) - S.shake) * dt * 4;
   let sp = 0;
   if (S.air <= 0) {
-    const run = S.step === 'chase', slow = S.open > 0.5 && !run ? 0.62 : 1, V = (nut.hush ? 2.7 : S.carry ? (S.guard > 0.4 ? 0.9 : 2.9) : 3.5) * slow, halt = busy || nut.dive > nut.dazed, tx = halt ? 0 : i.x * V, tz = halt ? 0 : i.y * V;
+    const run = S.step === 'chase', slow = S.open > 0.5 && !run ? 0.62 : 1, V = (nut.hush ? 2.7 : S.carry ? (S.guard > 0.4 ? 0.9 : 2.4) : 3.5) * slow, halt = busy || nut.dive > nut.dazed, tx = halt ? 0 : i.x * V, tz = halt ? 0 : i.y * V;
     h.v.x += (tx - h.v.x) * Math.min(1, dt * 11); h.v.z += (tz - h.v.z) * Math.min(1, dt * 11);
     const push = S.open > 0.5 ? (run ? 1.9 : 1.0) : 0.45;                                 // 追旺來仔的時候，撐著傘風會推著你跑
     let dx = h.v.x + WIND.x * gh * push, dz = h.v.z + WIND.y * gh * push; if (gh < 0.12 || busy || (S.step === 'calm' && S.open > 0.5)) { dx = h.v.x; dz = h.v.z; }
@@ -32,7 +32,7 @@ export function hero(dt: number, i: { x: number; y: number }) {
     if (S.open > 0.85 && gh > 0.55 && edge && !busy && ((S.step === 'cross' && nut.pal) || S.step === 'free')) {
       path.on = false; S.air = 0.001; S.flyT = 0; fx.puff(h.p, 10, 0.12, 1.2); sfx.lift(); hint(''); flyFrom.copy(h.p); flyTo.set(L.canalX(12.7) - 2.55, 0, 13.35);
     }
-    if (S.open > 0.85 && gh > 0.5 && inGrove() && kite.knots < 3 && !busy && (kite.knots > 1 ? h.p.x > L.GULLY.x : h.p.x > KNOTS[kite.knots].x - 1.2)) {                 // 竹林裡風大，撐傘就飛得起來
+    if (S.open > 0.85 && gh > 0.5 && inGrove() && kite.knots < MUD && !busy && h.p.x > KNOTS[kite.knots].x - 1.2) {                 // 竹林裡風大，撐傘就飛得起來
       S.air = 0.5; S.glide = true; S.flyT = 0; S.vy = 5.0; glideT = 0; Object.assign(path, { on: true, t: [0], p: [h.p.clone()] }); h.v.set(WIND.x * 2.2, 0, 0); fx.puff(h.p, 10, 0.12, 1.2); sfx.lift();
     }
   } else if (S.soar > 0) soar(dt, i);
@@ -54,18 +54,19 @@ let glideT = 0;
 function glide(dt: number, i: { x: number; y: number }) {
   const { hero: h, fx, water } = cast, open = S.open > 0.5; glideT += dt; S.flyT = Math.min(0.92, glideT / GLIDE); path.now = glideT;
   h.v.x += (WIND.x * (open ? 2.75 : 1.2) + i.x * 1.3 - h.v.x) * Math.min(1, dt * 4); h.v.z += (WIND.y * 0.3 + i.y * 1.5 - h.v.z) * Math.min(1, dt * 4);
-  S.vy = open ? Math.max(-1.6, S.vy - 4.6 * dt) : Math.max(-8, S.vy - 17 * dt); h.p.x = Math.max(kite.knots < 2 ? L.GULLY.x + 2.3 : -50, h.p.x + h.v.x * dt);   // 前兩個結沒解開之前飛不過溝，不然會回不來
+  const up = open && kite.knots === 2 && Math.abs(h.p.x - L.UPDRAFT.x) < L.UPDRAFT.w && h.p.y - L.height(h.p.x, h.p.z) < L.UPDRAFT.top; if (up) { h.v.x *= 1 - 2.2 * dt; if (once('upd')) sfx.lift(); }          // 往上吹的風
+  S.vy = up ? S.vy + (3.8 - S.vy) * Math.min(1, dt * 6) : open ? Math.max(-1.6, S.vy - 4.6 * dt) : Math.max(-8, S.vy - 17 * dt); h.p.x = Math.max(kite.knots < 2 ? L.GULLY.x + 2.3 : -61, h.p.x + h.v.x * dt);   // 前兩個結沒解開之前飛不過溝，不然會回不來
   h.p.z += h.v.z * dt; h.p.y += S.vy * dt; const c = L.groveZ(h.p.x); h.p.z = Math.min(c + 2.9, Math.max(c - 1.9, h.p.z));
   turn(h, Math.atan2(h.v.x, h.v.z) * 0.6, dt * 5); path.t.push(glideT); path.p.push(h.p.clone()); const gy = L.height(h.p.x, h.p.z); if (h.p.y > gy || S.vy > 0) return;
   S.air = 0; S.glide = false; S.gustNext = Math.max(S.gustNext, 1.0); sfx.step();
   if (L.gully(h.p.x, h.p.z) > 0.3) { water.splash(h.p.x, gy + 0.3, h.p.z, 26, 1.8, 3.2, 0.05); sfx.splash(); h.p.x = h.p.x > L.GULLY.x - 0.9 ? L.GULLY.x + 2.4 : L.GULLY.x - 2.4; path.p.push(h.p.clone()); path.t.push(glideT + 0.01); hint('掉進溝裡了！在溝邊起跳，傘撐到底', 5); }
   else if (!walk(h.p.x, h.p.z)) { for (let d = 0.1; d < 4; d += 0.1) { const z = h.p.z + d; if (walk(h.p.x, z)) { h.p.z = z; break; } } if (kite.knots === 1) hint('差一點！再早一點放開傘', 5); }
-  else { fx.puff(h.p, 8, 0.10, 0.7); if (kite.knots < 2 && h.p.x < KNOTS[kite.knots].x - 1.2) { if (kite.knots) kite.miss++; hint(!kite.knots ? '飛過頭了。結在右邊，往回走再飛一次' : kite.miss > 2 ? '風吹仔把線拉高了！往右走回去，再飛一次' : '飛過頭了。往右走回去，飛到結的上面就放開傘', 7); } }
+  else { fx.puff(h.p, 8, 0.10, 0.7); if (kite.knots === 2 && h.p.x < KNOTS[2].x - 1.2) { kite.miss++; hint(kite.miss > 2 ? '風吹仔把線放低了！往右走回去，再飛一次' : '飛過頭了。往右走回去，從葉子打轉的地方飛上去', 7); } else if (kite.knots < 2 && h.p.x < KNOTS[kite.knots].x - 1.2) { if (kite.knots) kite.miss++; hint(!kite.knots ? '飛過頭了。結在右邊，往回走再飛一次' : kite.miss > 2 ? '風吹仔把線拉高了！往右走回去，再飛一次' : '飛過頭了。往右走回去，飛到結的上面就放開傘', 7); } }
   h.p.y = L.height(h.p.x, h.p.z); h.v.set(0, 0, 0);
 }
 function face(against: number): A.Look {
-  if (S.air > 0 || (wang.happy > 0.15 && S.step !== 'free')) return 'happy';
   if (S.step === 'finale') return 'worry';
+  if (S.air > 0 || (wang.happy > 0.15 && S.step !== 'free')) return 'happy';
   if (kite.happy > 0.2 || (cuddle.who && cuddle.t > 0.7)) return 'happy';
   if (talking() || S.step === 'title' || S.step === 'intro' || S.step === 'talk0') return 'smile';
   if (S.carry) return against > 0.3 ? (S.guard > 0.5 ? 'brave' : 'worry') : 'smile';

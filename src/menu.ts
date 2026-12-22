@@ -11,7 +11,7 @@ import { setMuted } from './sound';
 import { joinWanglai, wang } from './beasts/wanglai';
 import { joinPeanut, nut } from './beasts/peanut';
 import { joinWax, wax } from './beasts/wax';
-import { kite, placeKite } from './beasts/kite';
+import { ALL, kite, placeKite } from './beasts/kite';
 
 const menu = el('menu') as HTMLDialogElement, btn = (i: string) => el(i) as HTMLButtonElement, set = loadSettings(); let sure = 0;
 export const paused = () => menu.open;
@@ -30,9 +30,9 @@ let timer = 0; function flashSaved() { const e = el('saved'); e.classList.add('o
 /** 從存檔接著玩 */
 export function resume(s: Save) {
   begin(); const { hero, cat } = cast; let { x, z } = s; S.drained = s.drained; S.grove = s.grove; if (!walk(x, z)) [x, z] = s.grove ? [-25, 0.6] : s.drained ? [-9, 0.5] : s.crossed ? [-5.0, 13.2] : [7.6, -0.9];
-  hero.p.set(x, L.height(x, z), z); cat.p.set(x - 0.8, 0, z); look.set(x, 1, z); S.crossed = s.crossed; S.paper = s.paper; S.drained = s.drained; S.flood = s.drained ? 0 : 1; S.rain = s.paper && !s.grove ? 0.5 : 0; if (s.grove) placeKite(s.knots, s.knots === 3); S.done = s.done; cast.paper.visible = !s.paper; if (s.wax) joinWax(x - 0.6, z + 0.9); if (s.follow) joinWanglai(x + 0.9, z); if (s.pal) joinPeanut(x + 0.3, z - 1);
-  setMood(s.mood); go(s.done ? 'free' : s.knots === 3 ? 'lift' : s.grove ? 'grove' : s.wax ? 'waxed' : s.drained ? 'shop' : s.paper ? 'drain' : s.crossed ? 'paper' : s.follow ? 'cross' : 'seek'); S.gustNext = 3; lastKey = keyOf(s);
-  hint(s.done ? '可以到處走走，選單裡能換時段' : s.knots === 3 ? '按住傘，抓緊風吹仔' : s.grove ? '風來的時候撐傘，飛起來碰結' : s.wax ? '' : s.drained ? '去柑仔店找阿伯' : s.paper ? '去左邊的田埂看看' : s.crossed ? '作業紙在土地公廟前面' : s.pal ? '水圳上的橋斷了：到圳邊撐傘，等風來' : s.follow ? '草地上的土在動，去看看' : '草叢裡好像有什麼在發抖，去看看', 6);
+  hero.p.set(x, L.height(x, z), z); cat.p.set(x - 0.8, 0, z); look.set(x, 1, z); S.crossed = s.crossed; S.paper = s.paper; S.drained = s.drained; S.flood = s.drained ? 0 : 1; S.rain = s.paper && !s.grove ? 0.5 : 0; if (s.grove) placeKite(s.knots, s.knots === ALL); S.done = s.done; cast.paper.visible = !s.paper; if (s.wax) joinWax(x - 0.6, z + 0.9); if (s.follow) joinWanglai(x + 0.9, z); if (s.pal) joinPeanut(x + 0.3, z - 1);
+  setMood(s.mood); go(s.done ? 'free' : s.knots === ALL ? 'lift' : s.grove ? 'grove' : s.wax ? 'waxed' : s.drained ? 'shop' : s.paper ? 'drain' : s.crossed ? 'paper' : s.follow ? 'cross' : 'seek'); S.gustNext = 3; lastKey = keyOf(s);
+  hint(s.done ? '可以到處走走，選單裡能換時段' : s.knots === ALL ? '按住傘，抓緊風吹仔' : s.grove ? '風來的時候撐傘，飛起來碰結' : s.wax ? '' : s.drained ? '去柑仔店找阿伯' : s.paper ? '去左邊的田埂看看' : s.crossed ? '作業紙在土地公廟前面' : s.pal ? '水圳上的橋斷了：到圳邊撐傘，等風來' : s.follow ? '草地上的土在動，去看看' : '草叢裡好像有什麼在發抖，去看看', 6);
 }
 function restart() { clearSave(); lastKey = ''; reset(); talk0(); }
 

@@ -66,7 +66,7 @@ export function wanglai(dt: number) {
   if (!fly && S.step !== 'joined') wl.p.y += (L.height(wl.p.x, wl.p.z) - wl.p.y) * Math.min(1, dt * 14);
   wang.happy = Math.max(0, wang.happy - dt * 0.6);
 
-  pose(dt, fly); A.beast(wl.rig, dt, S.t, { fear: wang.roll > 1 ? 1 : wang.fear * (0.35 + 0.65 * Math.min(1, raw * 2 + 0.2)) * (1 - cover * 0.5), walk: ws / 3, happy: Math.min(1, wang.happy), wind: gw });
+  pose(dt, fly); A.beast(wl.rig, dt, S.t, { fear: S.step === 'finale' ? 0.6 : wang.roll > 1 ? 1 : wang.fear * (0.35 + 0.65 * Math.min(1, raw * 2 + 0.2)) * (1 - cover * 0.5), walk: ws / 3, happy: S.step === 'finale' ? 0 : Math.min(1, wang.happy), wind: gw });
   leaves(dt, fly);
 }
 

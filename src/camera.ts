@@ -7,7 +7,7 @@ import { cam, post } from './stage';
 import { dist } from './actors';
 import { nut } from './beasts/peanut';
 import { wax } from './beasts/wax';
-import { KNOTS, kite, kitePos } from './beasts/kite';
+import { KNOTS, MUD, kite, kitePos } from './beasts/kite';
 import { cuddle } from './cuddle';
 import { sheet } from './soar';
 
@@ -29,20 +29,20 @@ export function follow(dt: number) {
   if (S.step === 'joined') { d = 5.4 * wide; p = 0.22; ty = f.y + 0.75; tz = f.z; }
   if (nut.hush) { tx = f.x * 0.5 + pn.p.x * 0.5; tz = f.z * 0.5 + pn.p.z * 0.5 - 0.2; d = Math.max((6.2 + 0.32 * Math.min(8, dist(f, pn.p))) * wide, fit(pn.p)); p = 0.38; }
   if (S.step === 'water') { const w = cast.wax.p, k = ss(-10.5, -13.5, f.x); tx = f.x - 1.6 * (1 - k) + (w.x * 0.5 + f.x * 0.5 - f.x) * k; tz = f.z - 0.5 + 0.2 * k; ty += 0.25 * S.bowl; d = (9.6 - 2.2 * k) * wide; p = 0.34; if (wax.follow) { tx = w.x * 0.72 + f.x * 0.28; ty = w.y + 0.75; tz = w.z + 0.3; d = Math.max(4.6 * wide, fit(w) * 0.62); p = 0.22; } else if (wax.pop > 0.12 && f.x < -9) { tx = w.x * 0.65 + f.x * 0.35; d = 6.0 * wide; p = 0.28; } }
-  if (S.step === 'water' && S.stepT < 2.8 && !wax.follow && f.x > -12) { tx = -12.6; tz = -0.6; d = 10.4 * wide; }                       // 看土豆仔挖小溝
+  if (wax.digging) { tx = -12.6; tz = -0.6; d = 10.4 * wide; }                       // 看土豆仔挖小溝
   if (S.step === 'drain' && S.told.dig) { tx = f.x * 0.4 - 6.1; tz = f.z * 0.4 + 4.2; ty = 0.5; d = 11 * wide; p = 0.46; }           // 看水退掉
   if (S.step === 'waxed') { d = 6.4 * wide; p = 0.24; ty = f.y + 0.8; }
   if (S.step === 'waxed' && kite.mode === 'blown') { tx = f.x * 0.45 + Math.max(kitePos.x, f.x - 9) * 0.55; ty = f.y + 1.9; p = 0.14; d = 10.5; }
-  if (S.step === 'grove' && f.x < -24) { const n = KNOTS[Math.min(2, kite.knots)], a = ss(9, 4, Math.abs(f.x - n.x)); tx = f.x - 0.9 + 0.4 * a; ty = f.y + (kite.knots ? 1.35 : 1.35 + 0.35 * a); d = (10.4 + (kite.knots ? 0 : 1.6 * a)) * wide; p = 0.27; if (S.busy) { tx = f.x - 3.2; ty = f.y + 2.0; p = 0.16; } }
+  if (S.step === 'grove' && f.x < -24) { const n = KNOTS[Math.min(MUD, kite.knots)], a = ss(9, 4, Math.abs(f.x - n.x)); tx = f.x - 0.9 + 0.4 * a; const up = kite.knots === 2 && f.x < L.GULLY.x ? ss(9, 4, Math.abs(f.x - n.x)) : 0; ty = f.y + 1.35 + (kite.knots ? 0 : 0.35 * a) + up * (S.air > 0 ? 1.1 : 2.0); d = (10.4 + (kite.knots ? 0 : 1.6 * a) + 3.2 * up) * wide; p = 0.27; if (S.busy) { tx = f.x - 3.2; ty = f.y + 2.0; p = 0.16; } }
   if (kite.mode === 'free' && S.step === 'grove') { d = 7.0 * wide; p = 0.20; ty = f.y + 1.3; tx = f.x; }
   if (cuddle.who && !calm && S.step !== 'grove') { tx = f.x; ty = f.y + (cuddle.who === 'kite' ? 1.25 : 0.85); tz = f.z; d = 6.4 * wide; p = 0.24; }          // 撒嬌：靠近一點看
-  if (S.air > 0) { p = 0.27; d = 11; ty += 0.2; }
+  if (S.air > 0) { p = 0.27; d = Math.max(d, 11); ty += 0.2; }
   if (S.step === 'finale' || (S.step === 'free' && S.swirl > 0.5)) { const k = S.step === 'finale' ? ss(0.4, 3.2, S.stepT) : 0; p = 0.36 - 0.37 * k; if (S.soar > 0) p = 0.10 - 0.12 * k; ty += 1.30 * k; d = 10.2 + 3.2 * k; }
   if (S.step === 'talk0') { tx = 8.0; tz = -1.7; d = 7.4 * wide; p = 0.23; }
   if (S.step === 'title' || S.step === 'intro') {
     const k = S.step === 'title' ? 0 : ss(0, INTRO, S.stepT), s = Math.sin(S.t * 0.12) * 0.8 * (1 - k); tx = 1.4 + s + (8.0 - 1.4) * k; ty = 4.2 - 3.3 * k; tz = -4 + 2.3 * k; p = 0.03 + 0.20 * k; d = 15.5 - 8.1 * k; look.set(tx, ty, tz); pitch = p; cdist = d;
   }
-  yawT = S.step === 'lift' && S.soar > 0 ? -1.38 * ss(0.4, 3.6, S.soar) : 0; if (yawT) { tx = f.x + 3.6; ty = f.y + 0.3; tz = f.z * 0.7 + 0.5; d = 9.6 * wide; p = 0.24; if (sheet.got) { tx = f.x + 1.6; ty = f.y + 0.8; tz = f.z + 0.75; d = 7.0 * wide; p = 0.16; } } yaw += (yawT - yaw) * (1 - Math.exp(-dt * 1.8));
+  yawT = S.step === 'lift' && S.soar > 0 ? -1.38 * ss(0.4, 3.6, S.soar) : 0; if (yawT) { tx = f.x + 3.6; ty = f.y + 1.45; tz = f.z * 0.7 + 0.5; d = (9.6 - 1.2 * sheet.dash) * wide; p = 0.24; if (sheet.got) { tx = f.x + 1.6; ty = f.y + 0.8; tz = f.z + 0.75; d = 7.0 * wide; p = 0.16; } } yaw += (yawT - yaw) * (1 - Math.exp(-dt * 1.8));
   const k = 1 - Math.exp(-dt * 3.6), q = calm ? 0 : S.shake * 0.035; look.x += (tx - look.x) * k; look.y += (ty - look.y) * k; look.z += (tz - look.z) * k; pitch += (p - pitch) * k * 0.7; cdist += (d - cdist) * k * 0.7;
   eye.set(look.x + Math.sin(yaw) * Math.cos(pitch) * cdist + Math.sin(S.t * 23) * q, look.y + Math.sin(pitch) * cdist + Math.sin(S.t * 31) * q, look.z + Math.cos(yaw) * Math.cos(pitch) * cdist); cast.sky.rotation.y = yaw; const gy = L.height(eye.x, eye.z) + 0.35; if (eye.y < gy) eye.y = gy;
   cam.position.copy(eye); cam.lookAt(look); post.comp.uniforms.focus.value = cdist;

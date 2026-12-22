@@ -47,7 +47,7 @@ export function peanut(dt: number) {
   }
   const g0 = L.height(pn.p.x, pn.p.z); const deep = !nut.pal || !!task || nut.up < 0.98; if (!(nut.pal && S.flyT < 1.19)) pn.p.y = !deep ? pn.p.y + (g0 - pn.p.y) * Math.min(1, dt * 12) : g0 - 0.80 * (1 - nut.up) - 0.10;
   if (!nut.pal && pd < 9) turn(pn, Math.atan2(h.p.x - pn.p.x, h.p.z - pn.p.z + 3.2), dt * 5);
-  pn.rig.root.position.copy(pn.p); pn.rig.root.rotation.y = pn.yaw; A.beast(pn.rig, dt, S.t, { fear: nut.pal ? 0 : nut.dive > 0 ? 0.5 : 0.15, happy: Math.min(1, nut.happy), walk: ps / 3, wind: gn });
+  pn.rig.root.position.copy(pn.p); pn.rig.root.rotation.y = pn.yaw; A.beast(pn.rig, dt, S.t, { fear: S.step === 'finale' ? 0.6 : nut.pal ? 0 : nut.dive > 0 ? 0.5 : 0.15, happy: S.step === 'finale' ? 0 : Math.min(1, nut.happy), walk: ps / 3, wind: gn });
   pn.rig.root.visible = nut.pal || !!S.told.hush; mound.visible = (!nut.pal && !!S.told.hush) || !!task; if (mound.visible) mound.position.set(pn.p.x, g0, pn.p.z);
   ears(pd);
 }
