@@ -24,8 +24,9 @@ def arc(g, c, r, yaw0, yaw1, pf, th, col, n=9, out=.004, f=None):
 
 from girl2 import hero
 
-from elders import grandma, uncle
-from critters import cat, wanglai, peanut, kite
+from elders2 import grandma, uncle
+from critters import wanglai, peanut, kite
+from cat2 import cat
 def umbrella():
     reset(); root = empty('root'); R0, Hh, N = .86, .30, 20; can = empty('canopy', (0, 0, 0), root)
     def prof(u): return Hh * (1 - u ** 1.75)
