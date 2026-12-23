@@ -1,5 +1,5 @@
 // 標題畫面、選單、設定、存檔的時機
-import { umbKey } from './input';
+import { keyHelp, umbKey } from './input';
 import * as L from './land';
 import { S, cast, el, go, setCalm, systemCalm } from './state';
 import { hint, talking } from './ui';
@@ -33,12 +33,13 @@ export function resume(s: Save) {
   begin(); const { hero, cat } = cast; let { x, z } = s; S.drained = s.drained; S.grove = s.grove; if (!walk(x, z)) [x, z] = s.grove ? [-25, 0.6] : s.drained ? [-9, 0.5] : s.crossed ? [-5.0, 13.2] : [7.6, -0.9];
   hero.p.set(x, L.height(x, z), z); cat.p.set(x - 0.8, 0, z); look.set(x, 1, z); S.crossed = s.crossed; S.paper = s.paper; S.drained = s.drained; S.flood = s.drained ? 0 : 1; S.rain = s.paper && !s.grove ? 0.5 : 0; if (s.grove) placeKite(s.knots, s.knots === ALL); S.done = s.done; cast.paper.visible = !s.paper; if (s.wax) joinWax(x - 0.6, z + 0.9); if (s.follow) joinWanglai(x + 0.9, z); if (s.pal) joinPeanut(x + 0.3, z - 1);
   setMood(s.mood); go(s.done ? 'free' : s.knots === ALL ? 'lift' : s.grove ? 'grove' : s.wax ? 'waxed' : s.drained ? 'shop' : s.paper ? 'drain' : s.crossed ? 'paper' : s.follow ? 'cross' : 'seek'); S.gustNext = 3; lastKey = keyOf(s);
-  hint(s.done ? '可以到處走走，選單裡能換時段' : s.knots === ALL ? `按住${umbKey()}，抓緊風吹仔` : s.grove ? '風來的時候撐傘，飛起來碰結' : s.wax ? '' : s.drained ? '去柑仔店找阿伯' : s.paper ? '去左邊的田埂看看' : s.crossed ? '作業紙在土地公廟前面' : s.pal ? '水圳上的橋斷了：到圳邊撐傘，等風來' : s.follow ? '草地上的土在動，去看看' : '草叢裡好像有什麼在發抖，去看看', 6);
+  hint(s.done ? '可以到處走走，選單裡能換時段' : s.knots === ALL ? `按${umbKey()}撐傘，抓緊風吹仔` : s.grove ? '風來的時候撐傘，飛起來碰結' : s.wax ? '' : s.drained ? '去柑仔店找阿伯' : s.paper ? '去左邊的田埂看看' : s.crossed ? '作業紙在土地公廟前面' : s.pal ? '水圳上的橋斷了：到圳邊撐傘，等風來' : s.follow ? '草地上的土在動，去看看' : '草叢裡好像有什麼在發抖，去看看', 6);
 }
 function restart() { clearSave(); lastKey = ''; reset(); talk0(); }
 
 function openMenu() { if (menu.open || S.step === 'title') return; sure = 0; btn('mNew').textContent = '從頭開始'; el('mMood').hidden = !S.done; paint(); autosave(true); menu.showModal(); }
 function paint() {
+  el('mKeys').textContent = keyHelp();
   btn('mSound').textContent = `聲音：${set.muted ? '關' : '開'}`; btn('mCalm').textContent = `減少動態：${set.reduce || systemCalm ? '開' : '關'}`; btn('mCalm').disabled = systemCalm; btn('mMood').textContent = `時段：${MOOD_NAMES[getMood()]}`;
 }
 function apply() { setMuted(set.muted); setCalm(set.reduce); document.body.classList.toggle('calm', set.reduce); }

@@ -8,6 +8,7 @@ import { hint, say, talking, uiTick } from './ui';
 import { dist, turn, uncleBlock } from './actors';
 import { mood, setMood } from './stage';
 import { INTRO } from './camera';
+import { Brella } from './brella';
 import { input, readInput, umbKey } from './input';
 import { sfx, startSound } from './sound';
 import { hero } from './hero';
@@ -16,12 +17,13 @@ import { resetWanglai, wang, wanglai } from './beasts/wanglai';
 import { job, nut, nutGust, peanut, resetPeanut } from './beasts/peanut';
 import { resetWax, startWater, wax, waxTick } from './beasts/wax';
 import { cuddleTick, resetCuddle } from './cuddle';
-import { called, callTick } from './call';
+import { asking, called, callTick } from './call';
 import { chaseSheet } from './soar';
 import { taroTick } from './taro';
+import { goalTick } from './goal';
 import { MUD, groveStory, inGrove, kite, kiteTick, resetKite } from './beasts/kite';
 
-let ring = 0, umbWas = false; const ahead = new THREE.Vector3();
+let ring = 0, umbWas = false, openWas = false, airWas = false, carryWas = false; export const brella = new Brella(); const ahead = new THREE.Vector3();
 
 export function reset() {
   const { hero: h, cat: c, paper } = cast; S.told = {}; S.openAt = -9; S.flyT = 9; S.air = 0; S.crossed = S.done = false; S.swirl = S.eyes = 0; S.paper = S.drained = false; S.flood = 1; S.rain = 0; S.grove = S.glide = false; S.soar = 0; resetKite(); resetCuddle(); resetWanglai(); resetPeanut(); resetWax(); setMood('morning');
@@ -30,17 +32,18 @@ export function reset() {
 export function begin() { startSound(); document.body.classList.add('play'); el('title').classList.add('hide'); el('top').classList.remove('hide'); (document.activeElement as HTMLElement)?.blur(); go('intro'); }
 export function talk0() {
   go('talk0');
-  say([['阿嬤', '你有兩張作業被風吹走了喔！一張飛過水圳，往土地公那邊去了。'], ['阿嬤', '傘帶著。草叢裡好像有什麼在發抖，你順路去看看。']], () => { go('seek'); hint(input.touch ? '拖左邊走路・按住「傘」撐傘' : '方向鍵走路・按住空白鍵撐傘', 7); S.gustNext = 3; });
+  say([['阿嬤', '你有兩張作業被風吹走了喔！一張飛過水圳，往土地公那邊去了。'], ['阿嬤', '傘帶著。草叢裡好像有什麼在發抖，你順路去看看。']], () => { go('seek'); hint(input.touch ? '拖左邊走路・按「傘」撐傘，再按收傘' : '方向鍵走路・按空白鍵撐傘，再按收傘', 8); S.gustNext = 3; });
 }
 
 export function logic(dt: number) {
-  const i = readInput(); S.stepT += dt; uiTick(dt, i, umbWas); S.press = i.a;
-  const busy = (S.busy = talking() || S.step === 'title' || S.step === 'intro' || S.step === 'finale'), grip = i.umb && !busy, want = (grip && !S.carry) || (S.step === 'joined' && talking());
-  if (want && !umbWas) { sfx.open(); S.openAt = S.t; } if (!want && umbWas && !busy) sfx.close(); umbWas = i.umb;
+  const i = readInput(), busyWas = S.busy; S.stepT += dt; uiTick(dt, i, umbWas); S.press = i.a;
+  const busy = (S.busy = talking() || S.step === 'title' || S.step === 'intro' || S.step === 'finale'), air = S.air > 0; if ((airWas && !air) || carryWas !== S.carry) brella.release(); airWas = air; carryWas = S.carry;
+  const grip = brella.step(i.umb, dt, busy || busyWas, !air), want = (grip && !S.carry) || (S.step === 'joined' && talking());
+  if (want && !openWas) { sfx.open(); S.openAt = S.t; } if (!want && openWas && !busy) sfx.close(); openWas = want; umbWas = i.umb; el('bU').classList.toggle('lock', brella.lock);
   S.open += ((want || (S.air > 0 && !S.glide) ? 1 : 0) - S.open) * Math.min(1, dt * 11); S.bowl += ((S.carry ? 1 : 0) - S.bowl) * Math.min(1, dt * 9); S.guard += ((S.carry && grip && !wax.near ? 1 : 0) - S.guard) * Math.min(1, dt * 13);
   if (S.step === 'intro' && S.stepT > (calm ? 0.2 : INTRO)) talk0();
   ring += ((S.open > 0.7 && S.step === 'calm' ? 1 : 0) - ring) * Math.min(1, dt * 8); windU.uShow.value = ring;
-  weather(dt); cuddleTick(dt); hero(dt, i); cat(dt); wanglai(dt); peanut(dt); waxTick(dt); folks(dt, i.a); paper(i.a); road(dt); groveStory(); chaseSheet(dt); kiteTick(dt); callTick(); taroTick(dt); finale(dt); push();
+  weather(dt); cuddleTick(dt); hero(dt, i); cat(dt); wanglai(dt); peanut(dt); waxTick(dt); folks(dt); paper(i.a); road(dt); groveStory(); chaseSheet(dt); kiteTick(dt); callTick(); taroTick(dt); finale(dt); push(); goalTick();
 }
 
 /** 陣風什麼時候來、多長多強，看現在演到哪 */
@@ -53,7 +56,7 @@ function weather(dt: number) {
   else gust(st === 'calm' ? 2.2 + 0.6 * Math.min(4, wang.miss) : st === 'seek' ? 2.8 : 2.5, st === 'title' ? 0.6 : st === 'free' || st === 'cross' ? 1.05 : 0.95, st === 'calm' ? wl.p : h.p, 1.5, st === 'calm' ? 1.2 : 2.3);
 }
 
-function folks(dt: number, press: boolean) {
+function folks(dt: number) {
   const { hero: h, granny, uncle } = cast; let walkV = 0;
   if (S.told.uncle && !S.busy || S.step === 'water' || wax.follow) {                                    // 阿伯講完也去屋簷下躲雨，不站在路中間擋鏡頭
     const dx = AWNING.x - uncle.p.x, dz = AWNING.z - uncle.p.z, d = Math.hypot(dx, dz); if (d > 0.1) { walkV = Math.min(2.2, d * 3); const sx = d > 1.6 && uncle.p.z > -1 && Math.abs(uncle.p.x - h.p.x) < 0.8 && uncle.p.z > h.p.z ? -0.6 : 0; uncle.p.x += (dx / d * walkV + sx) * dt; uncle.p.z += dz / d * walkV * dt; turn(uncle, Math.atan2(dx, dz), dt * 7); uncleBlock[0] = uncle.p.x; uncleBlock[1] = uncle.p.z; }
@@ -62,7 +65,8 @@ function folks(dt: number, press: boolean) {
     const d = dist(a.p, h.p), g = gustAt(a.p.x, a.p.z, S.t); const v = a === uncle ? walkV : 0; if (d < 5 && v < 0.2) turn(a, Math.atan2(h.p.x - a.p.x, h.p.z - a.p.z), dt * 2.5);
     a.p.y = L.height(a.p.x, a.p.z); a.rig.root.position.copy(a.p); a.rig.root.rotation.y = a.yaw; windU.uFeet.value[a === granny ? 0 : 1].set(a.p.x, a.p.z, 0, 0);
     a.rig.look = g > 0.4 && S.step !== 'talk0' ? 'worry' : d < 3 ? (Math.sin(S.t * 0.9 + a.p.x) > 0.72 ? 'happy' : 'smile') : 'soft'; A.human(a.rig, dt, S.t + (a === uncle ? -9.9 : a.p.x), v, 0, 0, g * 0.5);
-    if (d < 1.7 && press && !S.busy) say(a === granny ? [['阿嬤', wang.follow ? '哎唷，旺來仔跟你作伴喔？你幫牠擋風，牠都記得。' : '草叢裡面那個小傢伙在怕風。看牠葉子豎起來，你就撐傘替牠擋。']]
+    const chat = d < 1.7 && !S.busy && !S.carry && S.air <= 0 && !nut.hush && S.step !== 'chase' && S.step !== 'calm' && !asking();
+    if (chat && called(a, '說話', 1.62)) say(a === granny ? [['阿嬤', wang.follow ? '哎唷，旺來仔跟你作伴喔？你幫牠擋風，牠都記得。' : '草叢裡面那個小傢伙在怕風。看牠葉子豎起來，你就撐傘替牠擋。']]
       : [['阿伯', S.step === 'water' ? '屋簷那邊有水。傘倒過來接，端去左邊的小溝倒，牠就喝得到。' : wax.follow ? '蓮霧仔胖回來了！你們幾個，早點回家喔。' : '這條田埂淹水了，過不去啦。你從草地那邊繞繞看。']]);
   }
 }
@@ -106,7 +110,7 @@ function finale(dt: number) {
   if (S.step !== 'finale' && S.step !== 'free') { const n = Number(wang.follow) + Number(nut.pal) + Number(wax.follow), want = S.step === 'lift' ? 0.26 : n * 0.05; S.swirl += (want - S.swirl) * Math.min(1, dt * 0.5); }          // 每多一個夥伴，天上的雲就多轉一點
   if (S.step === 'cross') {
     if (!nut.pal) { if (!nut.hush && !S.busy && h.p.x < 1.4 && h.p.z > 9 && h.p.z < 14 && once('wait')) say([['旺來仔', '旺來！旺來！'], ['', '（牠一直回頭看草地。那邊的土在動……）']], () => hint('草地上的土在動，回去看看', 6)); }
-    else if (h.p.x < 1.4 && h.p.z > 9 && h.p.z < 14 && once('edge')) { hint(`按住${umbKey()}：旺來仔的葉子豎起來，風就到了`, 6); S.gustNext = Math.min(S.gustNext, 1.2); }
+    else if (h.p.x < 1.4 && h.p.z > 9 && h.p.z < 14 && once('edge')) { hint(`按${umbKey()}撐傘：旺來仔的葉子豎起來，風就到了`, 6); S.gustNext = Math.min(S.gustNext, 1.2); }
     else if (h.p.z < 9 && h.p.x < 2 && once('south')) hint('斷橋在下面一點', 4);
     
   }

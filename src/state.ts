@@ -6,7 +6,7 @@ import type { Water } from './water';
 import { windU, WIND } from './wind';
 
 export type Step = 'title' | 'intro' | 'talk0' | 'seek' | 'calm' | 'chase' | 'joined' | 'cross' | 'paper' | 'drain' | 'shop' | 'water' | 'waxed' | 'grove' | 'lift' | 'finale' | 'free';
-export interface Actor { rig: Rig; p: THREE.Vector3; yaw: number; v: THREE.Vector3; sp: number }
+export interface Actor { rig: Rig; p: THREE.Vector3; yaw: number; v: THREE.Vector3; sp: number; stuck?: number; hop?: number }
 
 export const Q = new URLSearchParams(location.search);
 export const el = (i: string) => document.getElementById(i)!;

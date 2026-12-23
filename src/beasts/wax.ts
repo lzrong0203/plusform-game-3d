@@ -20,6 +20,8 @@ export const waxU = { uDry: { value: 1 } };                                // 1 
 export const wax = { digging: false, job: null as { x: number; z: number; face: number } | null, near: false, follow: false, wet: 0, show: 0, happy: 0, pop: 0, trips: 0, spit: 0 };
 let flow = 0, tail = 0, amt = 0, pouring = false, spillAt = 0, dig = 0, dripT = 0, lastV = new THREE.Vector2(); const HEAD = DITCH[0], tipEl = el('tip'), earEl = el('sip'), cupEl = el('cup'); let held = false;
 
+/** 小溝挖好了沒 */
+export const dug = () => dig >= 1;
 export function resetWax() { Object.assign(wax, { job: null, digging: false, follow: false, wet: 0, show: 0, happy: 0, pop: 0, trips: 0, spit: 0 }); flow = tail = amt = dig = 0; pouring = false; S.carry = false; S.water = 0; cast.wax.p.set(NEST.x, L.height(NEST.x, NEST.z), NEST.z); cast.wax.yaw = 0.35; }
 export function joinWax(x: number, z: number) { Object.assign(wax, { follow: true, wet: 1, show: 1 }); dig = 1; cast.wax.p.set(x, L.height(x, z), z); }
 /** 阿伯講完：先叫土豆仔把溝挖好 */

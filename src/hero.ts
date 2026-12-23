@@ -61,8 +61,8 @@ function glide(dt: number, i: { x: number; y: number }) {
   turn(h, Math.atan2(h.v.x, h.v.z) * 0.6, dt * 5); path.t.push(glideT); path.p.push(h.p.clone()); const gy = L.height(h.p.x, h.p.z); if (h.p.y > gy || S.vy > 0) return;
   S.air = 0; S.glide = false; S.gustNext = Math.max(S.gustNext, 1.0); sfx.step();
   if (L.gully(h.p.x, h.p.z) > 0.3) { water.splash(h.p.x, gy + 0.3, h.p.z, 26, 1.8, 3.2, 0.05); sfx.splash(); h.p.x = h.p.x > L.GULLY.x - 0.9 ? L.GULLY.x + 2.4 : L.GULLY.x - 2.4; path.p.push(h.p.clone()); path.t.push(glideT + 0.01); hint('掉進溝裡了！在溝邊起跳，傘撐到底', 5); }
-  else if (!walk(h.p.x, h.p.z)) { for (let d = 0.1; d < 4; d += 0.1) { const z = h.p.z + d; if (walk(h.p.x, z)) { h.p.z = z; break; } } if (kite.knots === 1) hint('差一點！再早一點放開傘', 5); }
-  else { fx.puff(h.p, 8, 0.10, 0.7); if (kite.knots === 2 && h.p.x < KNOTS[2].x - 1.2) { kite.miss++; hint(kite.miss > 2 ? '風吹仔把線放低了！往右走回去，再飛一次' : '飛過頭了。往右走回去，從葉子打轉的地方飛上去', 7); } else if (kite.knots < 2 && h.p.x < KNOTS[kite.knots].x - 1.2) { if (kite.knots) kite.miss++; hint(!kite.knots ? '飛過頭了。結在右邊，往回走再飛一次' : kite.miss > 2 ? '風吹仔把線拉高了！往右走回去，再飛一次' : '飛過頭了。往右走回去，飛到結的上面就放開傘', 7); } }
+  else if (!walk(h.p.x, h.p.z)) { for (let d = 0.1; d < 4; d += 0.1) { const z = h.p.z + d; if (walk(h.p.x, z)) { h.p.z = z; break; } } if (kite.knots === 1) hint('差一點！再早一點收傘', 5); }
+  else { fx.puff(h.p, 8, 0.10, 0.7); if (kite.knots === 2 && h.p.x < KNOTS[2].x - 1.2) { kite.miss++; hint(kite.miss > 2 ? '風吹仔把線放低了！往右走回去，再飛一次' : '飛過頭了。往右走回去，從葉子打轉的地方飛上去', 7); } else if (kite.knots < 2 && h.p.x < KNOTS[kite.knots].x - 1.2) { if (kite.knots) kite.miss++; hint(!kite.knots ? '飛過頭了。結在右邊，往回走再飛一次' : kite.miss > 2 ? '風吹仔把線拉高了！往右走回去，再飛一次' : '飛過頭了。往右走回去，飛到結的上面就收傘', 7); } }
   h.p.y = L.height(h.p.x, h.p.z); h.v.set(0, 0, 0);
 }
 function face(against: number): A.Look {

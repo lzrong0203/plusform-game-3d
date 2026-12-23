@@ -60,8 +60,8 @@ export function blowAway() { kite.mode = 'blown'; kite.t = 0; p.set(cast.hero.p.
 function untie(i: number) {
   const { fx } = cast, k = KNOTS[i]; kite.knots = i + 1; kite.pop = 1; kite.happy = 1; kite.miss = 0; gone[i] = 0.001; sfx.heart(i); fx.puff(tmp.copy(k), 10, 0.07, 1); S.shake = 0.6; S.vy = i === 2 ? 1.6 : Math.max(S.vy, 4.7);                    // 線一鬆把人彈上去：一直撐著傘會從第二個結上面飛過去，放開傘才接得到
  
-  if (i === 0) hint('解開一個了！下一個比較低，放開傘就會掉下去', 5); else if (i === 1) hint('兩個了！前面有一條溝，撐著傘滑過去', 7); else if (i === 2) hint('三個了！最後一個在路的盡頭', 6);
-  else { S.gustNext = 6; sfx.join(); kite.mode = 'free'; kite.t = 0; say([['風吹仔', '呼……呼～～！']], () => { go('lift'); hint(`按住${umbKey()}，抓緊風吹仔`, 8); S.gustNext = 2.4; }); }
+  if (i === 0) hint('解開一個了！下一個比較低，收傘就會掉下去', 5); else if (i === 1) hint('兩個了！前面有一條溝，撐著傘滑過去', 7); else if (i === 2) hint('三個了！最後一個在路的盡頭', 6);
+  else { S.gustNext = 6; sfx.join(); kite.mode = 'free'; kite.t = 0; say([['風吹仔', '呼……呼～～！']], () => { go('lift'); hint(`按${umbKey()}撐傘，抓緊風吹仔`, 8); S.gustNext = 2.4; }); }
 }
 
 export function kiteTick(dt: number) {
@@ -111,7 +111,7 @@ export function groveStory() {
   if (S.step === 'grove' && !busy) {
     if (h.p.x < -23 && once('dusk')) { setMood('dusk', 9); S.rain = 0; }
     if (h.p.x < -26.4 && kite.knots === 0 && once('string')) say([['', '（風吹仔的線打了四個結，纏在竹子上。）']], () => { hint('風來的時候撐傘，會飛起來。去碰那個結', 9); S.gustNext = 1.2; });
-    if (kite.knots === 1 && h.p.x < -31 && S.air <= 0 && once('low')) hint('這個結比較低：飛到上面，放開傘掉下去', 9);
+    if (kite.knots === 1 && h.p.x < -31 && S.air <= 0 && once('low')) hint('這個結比較低：飛到上面，收傘掉下去', 9);
     if (kite.knots === 2 && h.p.x < L.GULLY.x - 1.5 && S.air <= 0 && once('high')) hint('葉子在打轉的地方，風是往上吹的。撐著傘飄進去', 9);
   }
 }

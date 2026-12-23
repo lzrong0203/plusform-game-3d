@@ -3,7 +3,7 @@ import * as L from './land';
 import * as A from './rig';
 import { WIND } from './wind';
 import { S, cast } from './state';
-import { apart, dist, move, path, trail, turn } from './actors';
+import { apart, beside, dist, path, toward, trail, turn, walk } from './actors';
 import { wang } from './beasts/wanglai';
 import { nut } from './beasts/peanut';
 import { wax } from './beasts/wax';
@@ -22,9 +22,10 @@ export function cat(dt: number) {
     const guard = S.step === 'calm' && S.open > 0.5, slot = wang.follow || guard, cs = Math.cos(h.yaw), sn = Math.sin(h.yaw), side = S.step === 'joined' ? -1.1 : 0.95;
     let gx = guard ? h.p.x - WIND.x * 1.25 : wang.follow ? h.p.x - cs * side - sn * 0.35 : h.p.x, gz = guard ? h.p.z - WIND.y * 1.25 + 0.4 : wang.follow ? h.p.z + sn * side - cs * 0.35 : h.p.z;
     const ex = gx - wl.p.x, ez = gz - wl.p.z + 0.01, e = Math.hypot(ex, ez), m = slot ? 1.05 : 2.2; if (e < m && (wang.follow || S.step === 'calm')) { gx = wl.p.x + ex / e * m; gz = wl.p.z + ez / e * m; }      // 目標先避開旺來仔
-    const dx = gx - c.p.x, dz = gz - c.p.z, d = Math.hypot(dx, dz);
-    if (d > (slot ? (idle > 0 ? 0.7 : 0.2) : 1.25)) { v = Math.min(4.8, (d - (slot ? 0 : 1)) * 3); move(c, dx / d * v * dt, dz / d * v * dt); turn(c, Math.atan2(dx, dz), dt * 9); }
-    if (far) c.p.set(h.p.x - 1, 0, h.p.z); c.p.y += (L.height(c.p.x, c.p.z) - c.p.y) * Math.min(1, dt * 16);
+    const wet = !walk(gx, gz); if (wet) { gx = h.p.x; gz = h.p.z; }                       // 位子在水田或水圳裡：改成靠到主角身邊
+    const dx = gx - c.p.x, dz = gz - c.p.z, d = Math.hypot(dx, dz) || 1e-3, bad = !walk(c.p.x, c.p.z);
+    if (bad || d > (wet ? 1.0 : slot ? (idle > 0 ? 0.7 : 0.2) : 1.25)) { v = toward(c, dx, dz, d, Math.min(4.8, (d - (slot && !wet ? 0 : 0.8)) * 3), dt); turn(c, Math.atan2(dx, dz), dt * 9); }
+    if (far) beside(c, -1, 0); c.p.y += (L.height(c.p.x, c.p.z) + (walk(c.p.x, c.p.z) ? 0 : 0.5) - c.p.y) * Math.min(1, dt * 16);      // 從水田跳回來的時候在半空中
   }
   c.sp += (v - c.sp) * dt * 8; c.rig.root.position.copy(c.p); c.rig.root.rotation.set(fly ? -1.0 : 0, c.yaw, 0, 'YXZ'); idle = c.sp > 0.2 || gh > 0.2 || fly ? 0 : idle + dt;
   c.rig.look = fly || gh > 0.45 || wang.roll > 1 ? 'worry' : idle > 5 && idle % 9 > 5 ? 'grin' : 'smile'; A.cat(c.rig, dt, S.t, c.sp, gh);

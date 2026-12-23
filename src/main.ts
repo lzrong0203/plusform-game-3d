@@ -10,7 +10,7 @@ import { talking } from './ui';
 import { walk } from './actors';
 import { build } from './build';
 import { camera, follow, look, setCam } from './camera';
-import { begin, logic } from './chapter';
+import { begin, brella, logic } from './chapter';
 import { autosave, initMenu, paused } from './menu';
 import { initInput, input } from './input';
 import { windSound } from './sound';
@@ -55,7 +55,7 @@ void (async () => {
     if (['drain', 'shop', 'water', 'waxed', 'grove', 'lift'].includes(S.step)) { S.crossed = S.paper = true; S.rain = ['grove', 'lift'].includes(S.step) ? 0 : 0.5; cast.paper.visible = false; } if (['shop', 'water', 'waxed', 'grove', 'lift'].includes(S.step)) { S.drained = true; S.flood = 0; } if (S.step === 'water') startWater(); if (S.step === 'grove') placeKite(Number(Q.get('knots') ?? 0)); if (S.step === 'lift') placeKite(3, true);
   }
   (window as any).__p = {
-    S, wang, nut, wax, kite, cast, R, scene, cam, input, windU, walk, frame, setMood, setCam, hero: cast.hero, wl: cast.wl, cat: cast.cat, pn: cast.pn, fx: cast.fx, gust: (l: number, p: number, ld = 0) => gust(l, p, cast.hero.p, ld),
+    S, brella, wang, nut, wax, kite, cast, R, scene, cam, input, windU, walk, frame, setMood, setCam, hero: cast.hero, wl: cast.wl, cat: cast.cat, pn: cast.pn, fx: cast.fx, gust: (l: number, p: number, ld = 0) => gust(l, p, cast.hero.p, ld),
     sim: (dt: number) => { S.t += dt; windU.uTime.value = S.t; logic(dt); follow(dt); },                                     // 只算不畫，測試跑得快
     get step() { return S.step; }, get open() { return S.open; }, get air() { return S.air; }, get talking() { return talking(); }, get busy() { return talking(); }, get q() { return getQuality(); },
     get call() { return calling.on; }, sheet, fly, get rings() { return ringSpots(); }, get tell() { return wang.tell; }, get roll() { return wang.roll; }, get follow() { return wang.follow; }, get trust() { return wang.trust; }, get hush() { return nut.hush; }, get pal() { return nut.pal; }, get pnUp() { return nut.up; }, get caught() { return nut.caught; },
