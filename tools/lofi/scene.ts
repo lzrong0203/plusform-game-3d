@@ -161,14 +161,14 @@ let fanM: THREE.Mesh, trayM: THREE.Mesh;
 export const P = {
   // 雨：n 幾條、a 多濃、len 多長、w 多粗、v 落多快（公尺／秒）、pats 地上水花幾個、drip 屋簷滴水快慢。12/23 Steve：「雨水會不會太大？」第一次錄的是 1150／1／1／1／8.3／210／1，現在是小雨
   rain: { n: 560, a: 0.78, len: 0.72, w: 0.88, v: 7, pats: 120, drip: 0.7 },
-  hero: { x: 0.78, z: FZ + 0.22, yaw: -0.34, seat: 0.22, leg: [-1.50, 0, 0.10], shin: [0.80, 0, 0] }, uncle: { x: -1.42, z: FZ + 0.26, yaw: -0.06, seat: 0.27, hem: -0.175, leg: [-1.22, -0.05, 0.14], shin: [1.12, 0, 0] }, cat: { x: 0.17, z: FZ + 0.34, yaw: -1.05, dark: 0.80, lift: 0.052, tail: [-0.12, -1.12, 0], curl: -0.40 }, wl: { x: 1.38, z: FZ + 0.26, yaw: -0.30 }, pn: { x: -2.12, z: FZ + 0.36, yaw: 0.20, tilt: [-0.12, 0, 0.42], y: 0.02, dx: 0.02 }, wax: { x: 3.40, z: FZ + 0.42, yaw: -0.70 },
+  hero: { x: 0.78, z: FZ + 0.22, yaw: -0.34, seat: 0.22, leg: [-1.50, 0, 0.10], shin: [0.80, 0, 0], arm: [-0.62, 0, -0.02], fore: [-0.30, 0, 0.42] }, uncle: { x: -1.42, z: FZ + 0.14, yaw: -0.06, seat: 0.27, hem: -0.175, leg: [-1.22, -0.05, 0.14], shin: [1.12, 0, 0] }, cat: { x: 0.17, z: FZ + 0.34, yaw: -1.05, dark: 0.80, lift: 0.052, tail: [-0.12, -1.12, 0], curl: -0.40 }, wl: { x: 1.38, z: FZ + 0.26, yaw: -0.30 }, pn: { x: -2.12, z: FZ + 0.36, yaw: 0.20, tilt: [-0.12, 0, 0.42], y: 0.02, dx: 0.02 }, wax: { x: 3.40, z: FZ + 0.42, yaw: -0.70 },
   gran: { x: -0.62, z: FZ + 0.02, yaw: 0.26, seat: 0.24, arm: [-0.657, 0.065, 0.432, -0.316, 0.015, 0.578], dip: [-0.826, 0.097, 0.733, -0.057, -0.069, 0.184], snap: [-0.779, 0.080, 0.572, -0.314, 0.009, 0.618], tray: [0, 0.092, 0.225] },
 };
 function people() {
   const { hero, uncle, granny, cat, wl, pn, wax } = cast, br = wave(16), slow = wave(4), sl2 = wave(3, 1.1);
   { const n = hero.rig.n, q = P.hero, V1 = take === 1, up = V1 ? 0.55 * once(6, 3, 12, 4) + 0.5 * once(38, 3, 9, 4) : take === 2 ? 0.60 * once(9, 3, 9, 3) + 0.4 * once(44, 3, 7, 4) : 0.15 * once(5, 4, 44, 5), side = V1 ? once(27, 2.4, 5, 3) : 0, nudge = take === 2 ? once(28, 2.2, 7, 3) : 0, hush = take === 3 && u * LOOP > 6.5 && u * LOOP < 55, glad = take === 2 && u * LOOP > 31 && u * LOOP < 36.5; put(hero, q.x, STEP, q.z, q.yaw); n.body.position.y = q.seat + 0.045 + 0.002 * br; rot(n.body, [0.05 + 0.008 * br, 0, 0]);
     const sw = 0.10 * wave(20) * (take === 3 ? 0.35 * (1 - once(4, 3, 48, 4)) : take === 2 ? 0.35 + 1.0 * once(10, 3, 12, 4) : 0.35 + 0.65 * once(9, 3, 20, 5)); const [a, b, c] = q.leg, [d, e, f] = q.shin; rot(n.legL, [a, b, c]); rot(n.legR, [a, -b, -c]); rot(n.shinL, [d + sw, e, f]); rot(n.shinR, [d - sw, -e, -f]);
-    rot(n.armL, [-0.42, 0, 0.02]); rot(n.foreL, [-0.50, 0, -0.55]); rot(n.armR, [-0.42, 0, -0.02]); rot(n.foreR, [-0.50, 0, 0.55]);
+    { const [a, b, c] = q.arm, [d, e, f] = q.fore; rot(n.armL, [a, b, c]); rot(n.foreL, [d, -e, -f]); rot(n.armR, [a, -b, -c]); rot(n.foreR, [d, e, f]); }
     rot(n.head, [-0.04 - 0.20 * up + 0.26 * side + 0.012 * br, 0.07 * slow - 0.10 * up - 0.22 * side - 0.55 * nudge, 0.05 * sl2 + 0.05 * side + (take === 3 ? 0.10 * once(8, 5, 36, 6) : 0)]); face(n, BLINK.some((b) => { const t = u * LOOP - b; return t > 0 && t < 0.14; }) ? 'eyesShut' : hush ? 'eyesShut' : glad ? 'eyesHappy' : 'eyes', 'mouthSoft');
     rot(n.hairL, [0.012 * wave(9), 0, 0.02 * wave(7)]); rot(n.hairR, [0.012 * wave(9, 1), 0, 0.02 * wave(7, 0.6)]); rot(n.hairB, [0.015 * wave(8), 0, 0]); rot(n.ahoge, [0.06 * wave(11), 0, 0.08 * wave(9, 2)]); }
   { const n = uncle.rig.n, q = P.uncle, nap = take === 2 ? once(12, 5, 27, 1.2) : 0, dip = take === 2 ? 0.16 * once(19, 2.4, 0.2, 0.5) + 0.20 * once(26, 2.8, 0.3, 0.5) + 0.22 * once(34.5, 3.2, 0.4, 0.5) : 0, calm = take === 3 ? once(3, 4, 46, 5) : 0, f = (take === 1 ? 0.25 + 0.75 * Math.max(once(2, 2, 14, 3), once(34, 2, 12, 3)) : take === 2 ? 0.25 + 0.75 * Math.max(once(2, 2, 5, 4), once(47, 2, 7, 3)) : 0.25) * (1 - nap) * (1 - calm), w = wave(52) * f; put(uncle, q.x, STEP, q.z, q.yaw); n.body.position.y = q.seat + 0.09 + 0.002 * br; rot(n.body, [0.06 + 0.008 * br, 0, 0]);
@@ -186,6 +186,15 @@ function people() {
   { doze(wax, P.wax, 16, 3.1, [0, 0, 0]); put(wax, P.wax.x, STEP, P.wax.z, P.wax.yaw); face(wax.rig.n, 'eyesHappy', 'mouthSoft'); }
 }
 
+/** 屋簷最前排的圓瓦：遊戲裡是單色的，固定鏡頭看久了像塑膠管。加上跟後排屋瓦一樣的斑駁、白斑和一圈圈的瓦痕（只染磚紅色、只在屋簷那個高度） */
+const TFN = `float tH(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
+  float tN(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(tH(i),tH(i+vec3(1,0,0)),f.x),mix(tH(i+vec3(0,1,0)),tH(i+vec3(1,1,0)),f.x),f.y),mix(mix(tH(i+vec3(0,0,1)),tH(i+vec3(1,0,1)),f.x),mix(tH(i+vec3(0,1,1)),tH(i+vec3(1,1,1)),f.x),f.y),f.z); }
+  float tFbm(vec3 p){ return tN(p)*.55+tN(p*2.1+5.)*.29+tN(p*4.3+11.)*.16; }`;
+const TILE = `#if defined( USE_COLOR_ALPHA )
+  { float hot=step(vColor.g*2.6,vColor.r)*step(vColor.b*3.4,vColor.r)*smoothstep(1.86,1.92,vWP.y)*smoothstep(2.64,2.58,vWP.y)*step(-3.35,vWP.z)*smoothstep(-14.6,-14.5,vWP.x)*smoothstep(-5.8,-5.9,vWP.x);
+    if(hot>.01){ vec3 q=vWP*vec3(1.,1.,1.); float a=tFbm(q*4.6+3.), b=tFbm(q*11.+9.), c=tFbm(q*23.), len=(vWP.z-vWP.y)*3.1+a*.35, ring=smoothstep(.055,.015,abs(fract(len)-.5));
+      vec3 t=vec3(1.10+.55*(b-.5)); t=mix(t,vec3(1.45,2.30,2.90),smoothstep(.50,.66,a*.6+b*.4)*.42); t=mix(t,vec3(1.75,3.1,4.2),smoothstep(.62,.72,c)*.30); t*=1.-.32*smoothstep(.40,.28,c*.5+b*.5); t*=1.-.34*ring; diffuseColor.rgb*=mix(vec3(1.),t,hot); } }
+#endif`;
 /** 坐著、躺著的東西底下壓一圈軟軟的影子，才不會像浮著 */
 function contact() {
   const m = new THREE.ShaderMaterial({ ...KEEP, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: 'varying vec2 q; void main(){ q=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 q; void main(){ float a=smoothstep(1.,.25,length(q)); gl_FragColor=vec4(.07,.045,.07,a*.50); }' });
@@ -216,7 +225,7 @@ export function setup(name: string, view: number[], SS = 2, ver = 1) {
   // 收起來的紅傘靠在門邊
   const um = cast.umb.root; shop.add(um); for (const [k, v] of [['canopy', false], ['furled', true]] as const) if (cast.umb.n[k]) cast.umb.n[k].visible = v; um.scale.setScalar(0.62); um.position.set(1.30, 0.60, FZ + 0.12); um.rotation.set(Math.PI - 0.14, 0, 0.10);
   void charMat; contact(); rain(); water(); wet(); hideInMirror.push(wetM, dropM, crownM, ringM); scene.traverse((o) => { const g = (o as THREE.Mesh).geometry; if (g?.getAttribute?.('aM')) hideInMirror.push(o); });
-  const done = new Set<THREE.Material>(); scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (!m || o === cast.sign || done.has(m) || !(m as THREE.MeshLambertMaterial).isMeshLambertMaterial) return; done.add(m); const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m); m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace('L.w*pow', 'L.w*(1.-.90*smoothstep(1.98,2.40,vWP.y))*pow'); }; m.customProgramCacheKey = () => key() + 'L5'; m.needsUpdate = true; });
+  const done = new Set<THREE.Material>(); scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (!m || o === cast.sign || done.has(m) || !(m as THREE.MeshLambertMaterial).isMeshLambertMaterial) return; done.add(m); const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m); m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace('L.w*pow', 'L.w*(1.-.90*smoothstep(1.98,2.40,vWP.y))*pow').replace('float gAO; vec3 gGlow;', `float gAO; vec3 gGlow;\n${TFN}`).replace('gAO=1.; gGlow=vec3(0.);', `gAO=1.; gGlow=vec3(0.);\n${TILE}`); }; m.customProgramCacheKey = () => key() + 'L7'; m.needsUpdate = true; });
   R.setPixelRatio(SS); R.setSize(1920, 1080, false); post.size(1920 * SS, 1080 * SS); cam.aspect = 16 / 9; cam.updateProjectionMatrix();
   scene.traverse((o) => { const l = o as THREE.DirectionalLight; if (l.isDirectionalLight) { l.shadow.mapSize.set(4096, 4096); l.shadow.map?.dispose(); l.shadow.map = null; Object.assign(l.shadow.camera, { left: -10, right: 10, top: 9, bottom: -8 }); l.shadow.camera.updateProjectionMatrix(); l.shadow.radius = 4; } });
 }
