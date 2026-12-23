@@ -43,6 +43,7 @@ export interface PaintOpt {
   ao?: boolean;             // 頂點顏色的 alpha 是環境遮蔽
   extraVert?: string; extraVertPars?: string; extraFrag?: string; extraFragPars?: string; uniforms?: Record<string, { value: unknown }>;
   glow?: number;            // 晚上會亮
+  push?: boolean;           // false：人走過去不會被撥開（雨棚在頭上）
   face?: boolean;           // 眼睛、眉毛、嘴巴：不加筆觸，暗處也看得清楚
 }
 let uid = 0;
@@ -52,6 +53,7 @@ const flexVert = /* glsl */`
     vec2 off=wv*f*1.05+pv*f*.85; float ol=length(off); off*=1./(1.+ol*.55);
     wpos.xz+=off; wpos.y-=min(ol*.52,.75)*f*.62; wpos.y-=tr*f*.34; vGust=m+frontAt(wpos.xz)*1.7; }`;
 
+const noPush = (s: string, push?: boolean) => (push === false ? s.replace('i<5', 'i<0') : s);
 export function paint(o: PaintOpt) {
   const kind = o.kind ?? 'solid', m = new THREE.MeshLambertMaterial({ map: o.map ?? null, color: o.color ?? 0xffffff, vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide, alphaTest: o.alphaTest ?? 0 });
   const flex = kind === 'foliage', id = `p${uid++}`;
@@ -65,7 +67,7 @@ export function paint(o: PaintOpt) {
           wpos=instanceMatrix*wpos;
         #endif
         wpos=modelMatrix*wpos; vGust=0.;
-        ${flex ? flexVert : ''} ${o.extraVert ?? ''}
+        ${flex ? noPush(flexVert, o.push) : ''} ${o.extraVert ?? ''}
         vWP=wpos.xyz; vWN=normalize(inverseTransformDirection(transformedNormal,viewMatrix));
         vec4 mvPosition=viewMatrix*wpos; gl_Position=projectionMatrix*mvPosition;`)
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition=wpos;');
@@ -121,7 +123,7 @@ export function paint(o: PaintOpt) {
   return m;
 }
 /** 投影子用的材質：草、葉要跟著風動，貼圖要鏤空 */
-export function shadowMat(o: { map?: THREE.Texture | null; alphaTest?: number; flex?: boolean; extraVert?: string; extraVertPars?: string }) {
+export function shadowMat(o: { map?: THREE.Texture | null; alphaTest?: number; flex?: boolean; push?: boolean; extraVert?: string; extraVertPars?: string }) {
   const m = new THREE.MeshDepthMaterial({ map: o.map ?? null, alphaTest: o.alphaTest ?? 0, side: THREE.DoubleSide }), id = `d${uid++}`;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, windU);
@@ -130,7 +132,7 @@ export function shadowMat(o: { map?: THREE.Texture | null; alphaTest?: number; f
       #ifdef USE_INSTANCING
         wpos=instanceMatrix*wpos;
       #endif
-      wpos=modelMatrix*wpos; ${o.flex ? flexVert : 'vGust=0.;'} ${o.extraVert ?? ''} vec4 mvPosition=viewMatrix*wpos; gl_Position=projectionMatrix*mvPosition;`);
+      wpos=modelMatrix*wpos; ${o.flex ? noPush(flexVert, o.push) : 'vGust=0.;'} ${o.extraVert ?? ''} vec4 mvPosition=viewMatrix*wpos; gl_Position=projectionMatrix*mvPosition;`);
   };
   m.customProgramCacheKey = () => id; return m;
 }

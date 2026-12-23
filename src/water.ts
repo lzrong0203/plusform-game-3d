@@ -7,7 +7,9 @@ import { lightU, paint } from './paint';
 export const SPOUT = { x: -6.05, z: -2.78, top: 2.12 };                    // 柑仔店右邊屋簷的水柱
 export const DITCH: [number, number][] = [[-13.2, -1.30], [-14.2, -1.45], [-15.2, -1.42], [-16.2, -1.72], [-17.0, -2.12]];   // 小溝：最前面倒水，最後面是蓮霧仔
 const LIGHT = 'uniform vec3 uSun,uShade; vec3 lit(vec3 c){ return c*(uSun*.62+uShade*.55); }';
-const mat = (vert: string, frag: string, uniforms: Record<string, { value: unknown }>, o: Partial<THREE.ShaderMaterialParameters> = {}) => new THREE.ShaderMaterial({ uniforms: { uTime: windU.uTime, uSun: lightU.uSun, uShade: lightU.uShade, ...uniforms }, vertexShader: `varying vec2 vU; varying vec3 vP; ${vert}`, fragmentShader: `varying vec2 vU; varying vec3 vP; uniform float uTime; ${LIGHT} ${frag}`, ...o });
+/** 畫布的 alpha 存的是鉛筆線濃度：半透明的水蓋上去要把線一起蓋淡，不能把後面的線加濃 */
+const KEEP_LINE = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor } as const;
+const mat = (vert: string, frag: string, uniforms: Record<string, { value: unknown }>, o: Partial<THREE.ShaderMaterialParameters> = {}) => new THREE.ShaderMaterial({ uniforms: { uTime: windU.uTime, uSun: lightU.uSun, uShade: lightU.uShade, ...uniforms }, vertexShader: `varying vec2 vU; varying vec3 vP; ${vert}`, fragmentShader: `varying vec2 vU; varying vec3 vP; uniform float uTime; ${LIGHT} ${frag}`, ...(o.transparent ? KEEP_LINE : {}), ...o });
 const FLAT = 'void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }';
 
 /** 沿著一串點的帶子，貼在地上。uv.x 0–1 是從頭走到尾 */
