@@ -21,9 +21,9 @@ let seed = 5; const rnd = () => ((seed = (seed * 48271) % 2147483647) / 21474836
 // ---- 三種天色 ----  lamp：店裡的燈多亮；glass：窗戶透出來的光
 const base = MOODS.rain;
 const SKY: Record<string, { m: typeof base; lamp: number; out: number; glass: number; wet: number; rain: [number, number, number, number] }> = {
-  day: { m: { ...base, sun: '#a9b7bf', shade: '#8798b2', haze: '#b4c3cf', sky: '#aebccc', dir: [-0.30, 0.90, 0.36], storm: 0.95, sat: 0.96, exp: 1.10, hazeAmt: 1.35, cloud: 0 }, lamp: 0.50, out: 0.06, glass: 0.22, wet: 0.9, rain: [0.90, 0.95, 1.0, 0.50] },
-  dusk: { m: { ...base, sun: '#b98a96', shade: '#6d6a9f', haze: '#c79aa6', sky: '#dba6a8', dir: [-0.42, 0.80, 0.42], storm: 0.55, sat: 1.0, exp: 1.02, hazeAmt: 1.35, cloud: 0 }, lamp: 0.85, out: 0.50, glass: 0.70, wet: 1, rain: [1.0, 0.88, 0.84, 0.44] },
-  night: { m: { ...MOODS.night, sun: '#40569a', shade: '#1f2b56', haze: '#25335a', sky: '#35466f', dir: [-0.35, 0.86, 0.38], storm: 0.7, night: 1, sat: 0.94, exp: 0.98, hazeAmt: 1.1, cloud: 0 }, lamp: 1.25, out: 0.95, glass: 1, wet: 1, rain: [0.66, 0.76, 1.0, 0.36] },
+  day: { m: { ...base, sun: '#a9b7bf', shade: '#8798b2', haze: '#b4c3cf', sky: '#aebccc', dir: [-0.30, 0.90, 0.36], storm: 0.95, sat: 0.96, exp: 1.10, hazeAmt: 1.35, cloud: 0 }, lamp: 0.50, out: 0.06, glass: 0.22, wet: 0.9, rain: [0.92, 0.96, 1.0, 0.60] },
+  dusk: { m: { ...base, sun: '#b98a96', shade: '#6d6a9f', haze: '#c79aa6', sky: '#dba6a8', dir: [-0.42, 0.80, 0.42], storm: 0.55, sat: 1.0, exp: 1.02, hazeAmt: 1.35, cloud: 0 }, lamp: 0.85, out: 0.50, glass: 0.70, wet: 1, rain: [1.0, 0.92, 0.90, 0.60] },
+  night: { m: { ...MOODS.night, sun: '#40569a', shade: '#1f2b56', haze: '#25335a', sky: '#35466f', dir: [-0.35, 0.86, 0.38], storm: 0.7, night: 1, sat: 0.94, exp: 0.98, hazeAmt: 1.1, cloud: 0 }, lamp: 1.18, out: 0.76, glass: 1, wet: 1, rain: [0.66, 0.76, 1.0, 0.36] },
 };
 let sky = SKY.day;
 
@@ -96,12 +96,14 @@ interface Drip { p: THREE.Vector3; y1: number; n: number; ph: number; s: number 
 const drips: Drip[] = [], pats: { x: number; z: number; y: number; n: number; ph: number }[] = []; let dropM: THREE.InstancedMesh, ringM: THREE.InstancedMesh, crownM: THREE.InstancedMesh, ringA: THREE.InstancedBufferAttribute;
 const hash = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, G = 9.8;
 function water() {
+  // 從鏡頭看，雨棚這滴水會不會落在誰的身上
+  camera(0); cam.updateMatrixWorld(); const sx = (p: THREE.Vector3) => p.clone().project(cam).x * 960, who = [[P.uncle, 0.36], [P.gran, 0.34], [P.cat, 0.52], [P.hero, 0.36], [P.wl, 0.40]].map(([q, w]) => { const c = q as { x: number; z: number }; return [sx(at(c.x - (w as number), 0.5, c.z)), sx(at(c.x + (w as number), 0.5, c.z))]; });
   const ex = H0.w / 2 + 0.30, ey = 2.42 - 0.42 * 1.25 / FZ + 0.06, ez = FZ + 0.42, AX = 2.95 / 2 + 0.06;
   for (let k = 0; k < 26; k++) { const x = -ex + 0.14 + (k + 0.5) * (ex * 2 - 0.28) / 26; if (Math.abs(x) < AX) continue; const q = at(x, ey - 0.03, ez + 0.03); drips.push({ p: q, y1: Math.abs(x) < W2 ? 0.10 : L.height(q.x, q.z), n: Math.round(rr(16, 40) * P.rain.drip), ph: rnd(), s: rr(0.45, 0.68) }); }
-  for (let k = 0; k <= 12; k++) { if (rnd() < 0.15) continue; const q = at(-1.475 + k * 2.95 / 12, 2.42 * 0.93 - 0.42 - 0.19, FZ + 0.99); drips.push({ p: q, y1: L.height(q.x, q.z), n: Math.round(rr(14, 34) * P.rain.drip), ph: rnd(), s: rr(0.42, 0.62) }); }
+  for (let k = 0; k <= 12; k++) { if (rnd() < 0.15) continue; const q = at(-1.475 + k * 2.95 / 12, 2.42 * 0.93 - 0.42 - 0.19, FZ + 0.99), X = sx(V(q.x, 0.5, q.z)); if (who.some(([a, b]) => X > a && X < b)) continue; drips.push({ p: q, y1: L.height(q.x, q.z), n: Math.round(rr(14, 34) * P.rain.drip), ph: rnd(), s: rr(0.42, 0.62) }); }
   for (let i = 0; i < P.rain.pats; i++) pats.push({ x: 0, z: 0, y: 0, n: Math.round(rr(46, 84)), ph: rnd() });
   const light = 'uniform vec3 uSun,uShade; uniform float uNight;', un = { uSun: lightU.uSun, uShade: lightU.uShade, uNight: lightU.uNight };
-  dropM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 10), new THREE.ShaderMaterial({ ...KEEP, uniforms: un, vertexShader: 'varying vec3 vN; void main(){ vN=normalize(mat3(modelViewMatrix)*mat3(instanceMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: `${light} varying vec3 vN; void main(){ float f=1.-abs(normalize(vN).z), h=smoothstep(.55,.95,dot(normalize(vN),normalize(vec3(-.4,.7,.6)))); gl_FragColor=vec4(mix(uShade,uSun,.6)*(1.05+.5*f)+h*1.0,.34+.4*f+.5*h); }` }), drips.length);
+  dropM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 10), new THREE.ShaderMaterial({ ...KEEP, uniforms: un, vertexShader: 'varying vec3 vN; void main(){ vN=normalize(mat3(modelViewMatrix)*mat3(instanceMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: `${light} varying vec3 vN; void main(){ float f=1.-abs(normalize(vN).z), h=smoothstep(.55,.95,dot(normalize(vN),normalize(vec3(-.4,.7,.6)))); gl_FragColor=vec4(mix(uShade,uSun,.6)*(1.0+.3*f)+h*.4,.30+.30*f+.22*h); }` }), drips.length);
   crownM = new THREE.InstancedMesh(dropM.geometry, dropM.material, drips.length * 4 + pats.length * 2);
   const rg = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); ringA = new THREE.InstancedBufferAttribute(new Float32Array(drips.length + pats.length), 1); rg.setAttribute('aK', ringA);
   ringM = new THREE.InstancedMesh(rg, new THREE.ShaderMaterial({ ...KEEP, uniforms: un, vertexShader: 'attribute float aK; varying float vK; varying vec2 q; void main(){ q=uv*2.-1.; vK=aK; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: `${light} varying float vK; varying vec2 q; void main(){ float l=length(q), w=.10+.10*vK, r=smoothstep(w,0.,abs(l-(1.-w)))+.45*smoothstep(w*.8,0.,abs(l-.52)); gl_FragColor=vec4(mix(uShade,uSun,.65)*1.25+.12,r*(1.-vK)*(1.-vK)*mix(.62,.50,uNight)); }` }), drips.length + pats.length);
@@ -112,7 +114,7 @@ function moveWater() {
   let c = 0; const T = u * LOOP;
   drips.forEach((d, i) => {
     const per = LOOP / d.n, a = ((d.ph + d.n * u) % 1) * per, fall = Math.sqrt(2 * Math.max(0.05, d.p.y - d.y1) / G), hang = per - fall; let s = 0.017 * d.s, y = d.p.y, st = 1, thin = 1;
-    if (a < hang) { const g = ss(hang * 0.15, hang, a); s *= 0.25 + 0.75 * g; st = 1 + 0.45 * ss(hang * 0.8, hang, a); y -= 0.02 * g; } else { const f = a - hang; y -= 0.5 * G * f * f; st = 1.4 + 11 * f; thin = 1 - 0.55 * ss(0, 0.2, f); }
+    if (a < hang) { const g = ss(hang * 0.15, hang, a); s *= 0.10 + 0.90 * ss(hang * 0.72, hang, a); st = 1 + 0.45 * ss(hang * 0.8, hang, a); y -= 0.02 * g; } else { const f = a - hang; y -= 0.5 * G * f * f; st = 1.4 + 11 * f; thin = 1 - 0.55 * ss(0, 0.2, f); }
     dropM.setMatrixAt(i, M.compose(V(d.p.x, y, d.p.z), QI, V(s * thin, s * st, s * thin))); const k = a / 0.62, ok = k < 1 && d.y1 >= 0; ringA.setX(i, Math.min(1, k)); ringM.setMatrixAt(i, ok ? M.compose(V(d.p.x, d.y1 + 0.014, d.p.z), QI, V(0.03 + 0.17 * k, 1, 0.03 + 0.17 * k)) : Z0);
     for (let j = 0; j < 4; j++) { const an = j * 1.57 + d.ph * 9, q = a / 0.30, r = 0.02 + 0.10 * q; crownM.setMatrixAt(c++, q < 1 ? M.compose(V(d.p.x + Math.cos(an) * r, d.y1 + 0.01 + 0.34 * q * (1 - q), d.p.z + Math.sin(an) * r), QI, V(1, 1, 1).multiplyScalar(0.007 * (1.2 - q))) : Z0); }
   });
@@ -151,7 +153,7 @@ type Rot = [number, number?, number?]; const rot = (o: THREE.Object3D | undefine
 const face = (n: Record<string, THREE.Object3D>, eyes: 'eyes' | 'eyesShut' | 'eyesHappy', mouth: 'mouthSoft' | 'mouthOpen' | 'mouthOh' | '') => { for (const k of ['eyes', 'eyesShut', 'eyesHappy']) if (n[k]) n[k].visible = k === eyes; for (const k of ['mouthSoft', 'mouthOpen', 'mouthOh']) if (n[k]) n[k].visible = k === mouth; };
 const put = (a: { rig: { root: THREE.Object3D } }, x: number, y: number, z: number, yaw: number, s = 1) => { const r = a.rig.root; r.position.copy(at(x, y, z)); r.rotation.set(0, yaw + 0.05, 0); r.scale.setScalar(s); r.visible = true; };
 /** 第幾版小動作：1＝一般；2＝阿伯打瞌睡、貓伸懶腰；3＝最安靜，女孩閉眼聽雨。三版第 0 格的姿勢一樣，可以互相接 */
-let take = 1;
+let take = 1, hid = 0;
 const BLINK = [3.1, 7.4, 11.9, 12.4, 17.8, 23.0, 28.6, 33.1, 37.9, 38.4, 44.2, 49.7, 55.3, 60.1];
 const PICK: Record<number, number[]> = { 1: [3.5, 9, 14.5, 20, 33, 38.5, 45, 51], 2: [4, 10, 16, 22, 40, 46, 52], 3: [6, 13, 53] };
 let fanM: THREE.Mesh, trayM: THREE.Mesh;
@@ -159,7 +161,7 @@ let fanM: THREE.Mesh, trayM: THREE.Mesh;
 export const P = {
   // 雨：n 幾條、a 多濃、len 多長、w 多粗、v 落多快（公尺／秒）、pats 地上水花幾個、drip 屋簷滴水快慢。12/23 Steve：「雨水會不會太大？」第一次錄的是 1150／1／1／1／8.3／210／1，現在是小雨
   rain: { n: 560, a: 0.78, len: 0.72, w: 0.88, v: 7, pats: 120, drip: 0.7 },
-  hero: { x: 0.78, z: FZ + 0.20, yaw: -0.40, seat: 0.05 }, uncle: { x: -1.42, z: FZ + 0.26, yaw: -0.06, seat: 0.27 }, cat: { x: 0.17, z: FZ + 0.34, yaw: -1.05, dark: 0.80, lift: 0.052 }, wl: { x: 1.38, z: FZ + 0.26, yaw: -0.30 }, pn: { x: -2.12, z: FZ + 0.36, yaw: 0.10 }, wax: { x: 3.30, z: FZ + 0.44, yaw: -0.70 },
+  hero: { x: 0.78, z: FZ + 0.20, yaw: -0.40, seat: 0.05 }, uncle: { x: -1.42, z: FZ + 0.26, yaw: -0.06, seat: 0.27, hem: -0.175 }, cat: { x: 0.17, z: FZ + 0.34, yaw: -1.05, dark: 0.80, lift: 0.052, tail: [-0.12, -1.12, 0], curl: -0.40 }, wl: { x: 1.38, z: FZ + 0.26, yaw: -0.30 }, pn: { x: -2.12, z: FZ + 0.36, yaw: 0.20, tilt: [-0.12, 0, 0.42], y: 0.02, dx: 0.02 }, wax: { x: 3.40, z: FZ + 0.35, yaw: -0.70 },
   gran: { x: -0.62, z: FZ + 0.02, yaw: 0.26, seat: 0.24, arm: [-0.657, 0.065, 0.432, -0.316, 0.015, 0.578], dip: [-0.826, 0.097, 0.733, -0.057, -0.069, 0.184], snap: [-0.779, 0.080, 0.572, -0.314, 0.009, 0.618], tray: [0, 0.092, 0.225] },
 };
 function people() {
@@ -178,9 +180,9 @@ function people() {
     rot(n.head, [0.26 - 0.20 * see - 0.12 * look2 - 0.22 * rest + 0.05 * pick + 0.010 * wave(15, 1), 0.04 * wave(3, 2) + 0.42 * see - 0.62 * look2 + 0.10 * rest, 0.03 * wave(4, 0.6)]); face(n, 'eyesHappy', 'mouthSoft'); }
   { const n = cat.rig.n, q = P.cat, st = take === 2 ? once(39, 1.6, 1.8, 2.2) : 0; put(cat, q.x, STEP + q.lift, q.z, q.yaw); n.body.position.y = 0.105; rot(n.body, [0, 0, 0.06]); (n.torso ?? n.body_m)?.scale.set(1.03 + 0.012 * br, 1 + 0.022 * br, 1); for (const k of ['legFL', 'legFR']) rot(n[k], [-1.35 - 0.20 * st]); for (const k of ['legBL', 'legBR']) rot(n[k], [1.25]);
     rot(n.head, [0.22 - 0.42 * st, 0.45 - 0.2 * st, 0.06]); n.head.position.y = (n.head.userData.y ??= n.head.position.y) - 0.075 + 0.035 * st + 0.003 * br; face(n, 'eyesShut', ''); const tw = (take === 2 ? [15, 15.6, 33] : take === 3 ? [30] : [21, 21.6, 50]).reduce((k, t) => k + once(t, 0.08, 0.05, 0.12), 0); rot(n.earL, [0, 0, -0.35 * tw]); rot(n.earR, [0, 0, 0]);
-    rot(n.tail0, [-0.30, -0.75, 0]); for (let i = 1; i < 6; i++) rot(n[`tail${i}`], [0.03, -0.44 + (0.05 * wave(6, -i * 0.7) + 0.10 * (take === 3 ? 0 : take === 2 ? once(20, 1.5, 0.5, 2) + once(41, 1.2, 0.6, 2) : once(30, 1.5, 0.5, 2))) * (i / 5), 0.0]); }
+    rot(n.tail0, q.tail as Rot); for (let i = 1; i < 6; i++) rot(n[`tail${i}`], [0.03, q.curl + (0.05 * wave(6, -i * 0.7) + 0.10 * (take === 3 ? 0 : take === 2 ? once(20, 1.5, 0.5, 2) + once(41, 1.2, 0.6, 2) : once(30, 1.5, 0.5, 2))) * (i / 5), 0.0]); }
   const doze = (a: typeof wl, q: { x: number; z: number; yaw: number }, k: number, ph: number, tilt: Rot) => { const n = a.rig.n, b = wave(k, ph); put(a, q.x, STEP, q.z, q.yaw); n.body.position.y = (n.body.userData.y ??= n.body.position.y) - 0.03; rot(n.body, tilt); n.body.rotation.z += 0.012 * wave(4, ph); n.body.scale.set(1.02 + 0.014 * b, 0.985 + 0.024 * b, 1.02 + 0.014 * b); if (n.crown) rot(n.crown, [0.05 + 0.03 * wave(5, ph), 0, 0.04 * wave(6, ph)]); face(n, 'eyesShut', 'mouthSoft'); };
-  doze(wl, P.wl, 15, 0.8, [0.02, 0, 0.17]); doze(pn, P.pn, 17, 2.0, [-0.22, 0, 1.36]); pn.rig.n.body.position.y = 0.185; pn.rig.root.position.copy(at(P.pn.x + 0.34, STEP, P.pn.z));
+  doze(wl, P.wl, 15, 0.8, [0.02, 0, 0.17]); doze(pn, P.pn, 17, 2.0, P.pn.tilt as Rot); pn.rig.n.body.position.y = P.pn.y; pn.rig.root.position.copy(at(P.pn.x + P.pn.dx, STEP, P.pn.z));
   { doze(wax, P.wax, 16, 3.1, [0, 0, 0]); put(wax, P.wax.x, STEP, P.wax.z, P.wax.yaw); face(wax.rig.n, 'eyesHappy', 'mouthSoft'); }
 }
 
@@ -195,6 +197,8 @@ export function setup(name: string, view: number[], SS = 2, ver = 1) {
   (window as any).__freeze = true; sky = SKY[name]; MOODS.lofi = sky.m; setMood('lofi'); setCam(view); S.flash = S.swirl = S.eyes = 0; S.rain = 0;
   for (const o of [cast.kite.root, cast.tail.mesh, ...cast.tail.bows, cast.paper, cast.sheet, cast.mound, cast.fx.group, cast.water.group]) o.visible = false;
   scene.traverse((o) => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh) { const q = new THREE.Matrix4(), p = V(0, 0, 0); for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, q); p.setFromMatrixPosition(q); if ((Math.abs(p.x + 11.95) < 0.01 && Math.abs(p.z + 2.72) < 0.01) || (Math.abs(p.x + 12.55) < 0.01 && Math.abs(p.z + 2.45) < 0.01)) { m.setMatrixAt(i, Z0); m.instanceMatrix.needsUpdate = true; } } } });
+  // 電線剛好橫過屋頂像一條裂縫，隔壁鐵皮棚只露一角像破洞：都收起來（12/23 Codex 檢查）
+  scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh) return; m.geometry.computeBoundingBox(); const q = m.geometry.boundingBox!.getSize(V(0, 0, 0)); if ((q.x > 40 && q.y < 6 && q.y > 3 && q.z < 4 && !m.frustumCulled) || (Math.abs(m.position.x - L.SHED.x) < 0.01 && Math.abs(m.position.z - L.SHED.z) < 0.01)) { m.visible = false; hid++; } }); if (hid !== 2) console.error('要收起來的東西數量不對', hid);
   for (let i = 0; i < 5; i++) windU.uPush.value[i].set(0, 0, 0, 0); for (const f of windU.uFeet.value) f.set(0, -99, 0, 0); windU.uShow.value = 0; windU.uShelter.value.set(0, 0, 0, 0);
   // 天空的雲停住，循環才接得起來
   cast.sky.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m?.uniforms?.uTime) m.uniforms.uTime = { value: 40 }; });
@@ -204,7 +208,7 @@ export function setup(name: string, view: number[], SS = 2, ver = 1) {
   fanM = fan(); const hr = cast.uncle.rig.n.foreR; hr.add(fanM); fanM.position.set(-0.01, -0.20, 0.05); fanM.rotation.set(1.42, 0, -0.25);
   const s3 = stool(P.gran.seat, 0.28, '#4f86c6', '#3f72ad'); s3.position.set(P.gran.x, STEP, P.gran.z - 0.02); s3.rotation.y = P.gran.yaw; shop.add(s3);
   for (const k of ['L', 'R']) { const b = new Batch(); b.add(new THREE.SphereGeometry(0.093, 32, 22).scale(0.98, 0.90, 0.98), '#7a4c58', undefined, (p) => 0.86 + 0.14 * Math.min(1, Math.max(0, p.y / 0.09 + 0.6))); const m = b.mesh(paint({ vertexColors: true, ao: true, kind: 'char', line: 0.4, brush: 0.08 })); m.position.set(0, -0.004, -0.012); cast.granny.rig.n['shin' + k].add(m); }
-  for (const k of ['L', 'R']) { const b = new Batch(); b.add(new THREE.SphereGeometry(0.088, 32, 16).scale(1, 0.22, 1), '#4c4a2c'); const m = b.mesh(paint({ vertexColors: true, ao: true, kind: 'char', line: 0.2, brush: 0.08 })); m.position.set(0, -0.125, 0); cast.uncle.rig.n['leg' + k].add(m); }   // 短褲的褲管裡面
+  for (const k of ['L', 'R']) { const b = new Batch(); b.add(new THREE.SphereGeometry(0.108, 32, 16).scale(1, 0.30, 1), '#6b6638'); const m = b.mesh(paint({ vertexColors: true, ao: true, kind: 'char', line: 0.2, brush: 0.08 })); m.position.set(0, P.uncle.hem, 0); cast.uncle.rig.n['leg' + k].add(m); }   // 短褲的褲管裡面
   trayM = basket(); cast.granny.rig.n.body.add(trayM); trayM.position.set(...(P.gran.tray as [number, number, number])); trayM.rotation.x = 0.06;
   const pad = cushion(0.37, 0.205, 0.10); pad.position.set(P.cat.x + 0.02, STEP + 0.040, P.cat.z + 0.02); pad.rotation.y = 0.03; shop.add(pad);
   // 收起來的紅傘靠在門邊
@@ -220,4 +224,9 @@ export function tick(f: number) {
   const fl = 1 + 0.015 * wave(37) + 0.012 * wave(61, 1); glowU.uLamp.value = sky.lamp * fl; glowU.uGlass.value = sky.glass * fl; bulbU.value = sky.out + 0.15; wetU.uWetK.value = sky.wet; rainU.uCol.value.set(sky.rain[0], sky.rain[1], sky.rain[2], sky.rain[3] * P.rain.a);
   const a = at(-0.1, 1.05, FZ - 0.40), b = at(0.05, 1.62, FZ + 0.62); lp[0].set(a.x, a.y, a.z, sky.lamp * 0.95 * fl); lp[1].set(b.x, b.y, b.z, sky.out * 0.95 * fl); const c = at(-2.3, 1.45, FZ + 0.35), d = at(2.4, 1.45, FZ + 0.35); lp[2].set(c.x, c.y, c.z, sky.glass * 0.26); lp[3].set(d.x, d.y, d.z, sky.glass * 0.26); void mood;
   post.comp.uniforms.fade.value.w = 0; mirror(); render(look, 0);
+}
+/** 查畫面上某一點是什麼東西（除錯用） */
+export function pick(pts: number[][]) {
+  const r = new THREE.Raycaster(); (r.params as any).Line = { threshold: 0.03 };
+  return pts.map(([x, y]) => { r.setFromCamera(new THREE.Vector2(x / 960 - 1, 1 - y / 540), cam); return `${x},${y}: ` + r.intersectObjects(scene.children, true).filter((h) => { let o: THREE.Object3D | null = h.object; while (o) { if (!o.visible) return false; o = o.parent; } return !((h.object as THREE.Mesh).material as any)?.blendSrc || true; }).slice(0, 5).map((h) => { const o = h.object as THREE.Mesh, path: string[] = []; let q: THREE.Object3D | null = o; while (q && q !== scene) { path.unshift(q.name || q.type); q = q.parent; } o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox!; return `${path.join('/')}#${o.id} d${h.distance.toFixed(2)} (${h.point.toArray().map((v) => v.toFixed(2))}) 大小(${bb.getSize(new THREE.Vector3()).toArray().map((v) => v.toFixed(1))})`; }).join(' | '); }).join('\n');
 }
