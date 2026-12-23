@@ -75,11 +75,11 @@ function glows(tex: THREE.Texture) {
 
 // ---- 雨、屋簷滴水、水花、水漥倒影 ----
 const rainU = { uL: { value: 0 }, uCol: { value: new THREE.Vector4(1, 1, 1, .4) } };
-function rain(n = 1150) {
+function rain() { const K = P.rain, n = K.n;
   const p: number[] = [], a: number[] = [], b: number[] = [], id: number[] = [], HH = 9;
-  for (let i = 0; i < n; i++) { const far = i % 3 === 0, z = far ? rr(-13, -3.2) : rr(-2.35, 3.7), x = far ? rr(-22, 0) : rr(-15.5, -4.6), q = [x, z, rnd(), Math.round(LOOP * rr(7.2, 9.4) / HH)], w = [rr(0.55, 1), rr(0.26, 0.46)]; for (const s of [0, 1, 2, 3]) { p.push(s & 1, s >> 1, 0); a.push(...q); b.push(...w); } const k = i * 4; id.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
+  for (let i = 0; i < n; i++) { const far = i % 3 === 0, z = far ? rr(-13, -3.2) : rr(-2.35, 3.7), x = far ? rr(-22, 0) : rr(-15.5, -4.6), q = [x, z, rnd(), Math.round(LOOP * K.v * rr(0.87, 1.13) / HH)], w = [rr(0.55, 1), rr(0.26, 0.46) * K.len]; for (const s of [0, 1, 2, 3]) { p.push(s & 1, s >> 1, 0); a.push(...q); b.push(...w); } const k = i * 4; id.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aA', new THREE.Float32BufferAttribute(a, 4)); g.setAttribute('aB', new THREE.Float32BufferAttribute(b, 2)); g.setIndex(id);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...KEEP, blendDstAlpha: THREE.OneFactor, side: THREE.DoubleSide, uniforms: rainU, vertexShader: `attribute vec4 aA; attribute vec2 aB; uniform float uL; varying float vA; varying vec2 vQ; void main(){ vec3 d=normalize(vec3(-.055,-1.,.012)); float y=${HH.toFixed(1)}*(1.-fract(aA.z+aA.w*uL)); vec3 p=vec3(aA.x-(y-2.)*d.x,y,aA.y-(y-2.)*d.z)-d*position.y*aB.y; float cd=length(cameraPosition-p); vec3 s=normalize(cross(d,normalize(cameraPosition-p))); p+=s*(position.x-.5)*(.0042+.0009*cd); vQ=position.xy; vA=aB.x*smoothstep(1.4,3.4,cd)*smoothstep(-.05,.12,y); if(abs(p.x+10.2)<4.0&&p.z<-2.72&&p.z>-7.6&&p.y<3.95) vA=0.; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...KEEP, blendDstAlpha: THREE.OneFactor, side: THREE.DoubleSide, uniforms: rainU, vertexShader: `attribute vec4 aA; attribute vec2 aB; uniform float uL; varying float vA; varying vec2 vQ; void main(){ vec3 d=normalize(vec3(-.055,-1.,.012)); float y=${HH.toFixed(1)}*(1.-fract(aA.z+aA.w*uL)); vec3 p=vec3(aA.x-(y-2.)*d.x,y,aA.y-(y-2.)*d.z)-d*position.y*aB.y; float cd=length(cameraPosition-p); vec3 s=normalize(cross(d,normalize(cameraPosition-p))); p+=s*(position.x-.5)*(.0042+.0009*cd)*${K.w.toFixed(3)}; vQ=position.xy; vA=aB.x*smoothstep(1.4,3.4,cd)*smoothstep(-.05,.12,y); if(abs(p.x+10.2)<4.0&&p.z<-2.72&&p.z>-7.6&&p.y<3.95) vA=0.; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
     fragmentShader: 'uniform vec4 uCol; varying float vA; varying vec2 vQ; void main(){ float e=1.-abs(vQ.x*2.-1.); gl_FragColor=vec4(uCol.rgb,vA*uCol.a*e*smoothstep(0.,.35,vQ.y)*smoothstep(1.,.75,vQ.y)); }' })); m.frustumCulled = false; m.renderOrder = 6; scene.add(m);
 }
 interface Drip { p: THREE.Vector3; y1: number; n: number; ph: number; s: number }
@@ -87,9 +87,9 @@ const drips: Drip[] = [], pats: { x: number; z: number; y: number; n: number; ph
 const hash = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, G = 9.8;
 function water() {
   const ex = H0.w / 2 + 0.30, ey = 2.42 - 0.42 * 1.25 / FZ + 0.06, ez = FZ + 0.42, AX = 2.95 / 2 + 0.06;
-  for (let k = 0; k < 26; k++) { const x = -ex + 0.14 + (k + 0.5) * (ex * 2 - 0.28) / 26; if (Math.abs(x) < AX) continue; const q = at(x, ey - 0.03, ez + 0.03); drips.push({ p: q, y1: Math.abs(x) < W2 ? 0.10 : L.height(q.x, q.z), n: Math.round(rr(16, 40)), ph: rnd(), s: rr(0.45, 0.68) }); }
-  for (let k = 0; k <= 12; k++) { if (rnd() < 0.15) continue; const q = at(-1.475 + k * 2.95 / 12, 2.42 * 0.93 - 0.42 - 0.19, FZ + 0.99); drips.push({ p: q, y1: L.height(q.x, q.z), n: Math.round(rr(14, 34)), ph: rnd(), s: rr(0.42, 0.62) }); }
-  for (let i = 0; i < 210; i++) pats.push({ x: 0, z: 0, y: 0, n: Math.round(rr(46, 84)), ph: rnd() });
+  for (let k = 0; k < 26; k++) { const x = -ex + 0.14 + (k + 0.5) * (ex * 2 - 0.28) / 26; if (Math.abs(x) < AX) continue; const q = at(x, ey - 0.03, ez + 0.03); drips.push({ p: q, y1: Math.abs(x) < W2 ? 0.10 : L.height(q.x, q.z), n: Math.round(rr(16, 40) * P.rain.drip), ph: rnd(), s: rr(0.45, 0.68) }); }
+  for (let k = 0; k <= 12; k++) { if (rnd() < 0.15) continue; const q = at(-1.475 + k * 2.95 / 12, 2.42 * 0.93 - 0.42 - 0.19, FZ + 0.99); drips.push({ p: q, y1: L.height(q.x, q.z), n: Math.round(rr(14, 34) * P.rain.drip), ph: rnd(), s: rr(0.42, 0.62) }); }
+  for (let i = 0; i < P.rain.pats; i++) pats.push({ x: 0, z: 0, y: 0, n: Math.round(rr(46, 84)), ph: rnd() });
   const light = 'uniform vec3 uSun,uShade; uniform float uNight;', un = { uSun: lightU.uSun, uShade: lightU.uShade, uNight: lightU.uNight };
   dropM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 10), new THREE.ShaderMaterial({ ...KEEP, uniforms: un, vertexShader: 'varying vec3 vN; void main(){ vN=normalize(mat3(modelViewMatrix)*mat3(instanceMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: `${light} varying vec3 vN; void main(){ float f=1.-abs(normalize(vN).z), h=smoothstep(.55,.95,dot(normalize(vN),normalize(vec3(-.4,.7,.6)))); gl_FragColor=vec4(mix(uShade,uSun,.6)*(1.05+.5*f)+h*1.0,.34+.4*f+.5*h); }` }), drips.length);
   crownM = new THREE.InstancedMesh(dropM.geometry, dropM.material, drips.length * 4 + pats.length * 2);
@@ -147,6 +147,8 @@ const PICK: Record<number, number[]> = { 1: [3.5, 9, 14.5, 20, 33, 38.5, 45, 51]
 let fanM: THREE.Mesh, trayM: THREE.Mesh;
 /** 位置和姿勢都集中在這裡，方便調 */
 export const P = {
+  // 雨：n 幾條、a 多濃、len 多長、w 多粗、v 落多快（公尺／秒）、pats 地上水花幾個、drip 屋簷滴水快慢。12/23 Steve：「雨水會不會太大？」第一次錄的是 1150／1／1／1／8.3／210／1，現在是小雨
+  rain: { n: 560, a: 0.78, len: 0.72, w: 0.88, v: 7, pats: 120, drip: 0.7 },
   hero: { x: 0.78, z: FZ + 0.20, yaw: -0.40, seat: 0.05 }, uncle: { x: -1.42, z: FZ + 0.26, yaw: -0.06, seat: 0.27 }, cat: { x: 0.17, z: FZ + 0.36, yaw: -1.05 }, wl: { x: 1.38, z: FZ + 0.26, yaw: -0.30 }, pn: { x: -2.12, z: FZ + 0.36, yaw: 0.10 }, wax: { x: 3.30, z: FZ + 0.44, yaw: -0.70 },
   gran: { x: -0.62, z: FZ + 0.02, yaw: 0.26, seat: 0.24, arm: [-0.657, 0.065, 0.432, -0.316, 0.015, 0.578], dip: [-0.826, 0.097, 0.733, -0.057, -0.069, 0.184], snap: [-0.779, 0.080, 0.572, -0.314, 0.009, 0.618], tray: [0, 0.092, 0.225] },
 };
@@ -204,7 +206,7 @@ export function setup(name: string, view: number[], SS = 2, ver = 1) {
 export function tick(f: number) {
   u = ((f % N) + N) % N / N; const t = u * LOOP, lp = lightU.uLamps.value; S.t = t; windU.uTime.value = t; windU.uBreeze.value = 0.13; windU.uGust.value.set(-99, 1, 0, 0);
   people(); moveWater(); rainU.uL.value = wetU.uL.value = u; camera(0); applyMood(0); cast.sign.rotation.x = 0.012 * wave(14); cast.sky.position.x = Math.min(0, cam.position.x + 12);
-  const fl = 1 + 0.015 * wave(37) + 0.012 * wave(61, 1); glowU.uLamp.value = sky.lamp * fl; glowU.uGlass.value = sky.glass * fl; bulbU.value = sky.out + 0.15; wetU.uWetK.value = sky.wet; rainU.uCol.value.set(...sky.rain);
+  const fl = 1 + 0.015 * wave(37) + 0.012 * wave(61, 1); glowU.uLamp.value = sky.lamp * fl; glowU.uGlass.value = sky.glass * fl; bulbU.value = sky.out + 0.15; wetU.uWetK.value = sky.wet; rainU.uCol.value.set(sky.rain[0], sky.rain[1], sky.rain[2], sky.rain[3] * P.rain.a);
   const a = at(-0.1, 1.05, FZ - 0.40), b = at(0.05, 1.62, FZ + 0.62); lp[0].set(a.x, a.y, a.z, sky.lamp * 0.95 * fl); lp[1].set(b.x, b.y, b.z, sky.out * 0.95 * fl); const c = at(-2.3, 1.45, FZ + 0.35), d = at(2.4, 1.45, FZ + 0.35); lp[2].set(c.x, c.y, c.z, sky.glass * 0.26); lp[3].set(d.x, d.y, d.z, sky.glass * 0.26); void mood;
   post.comp.uniforms.fade.value.w = 0; mirror(); render(look, 0);
 }
