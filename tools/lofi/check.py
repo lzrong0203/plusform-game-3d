@@ -21,7 +21,7 @@ for f in sys.argv[1:]:
     if len(lum) != N: e.append(f'格數 {len(lum)}')
     if d.min() < med * 0.4: e.append(f'疑似停格 第 {d.argmin() + 1} 格')
     if d.max() > med * 2.5: e.append(f'疑似跳動 第 {d.argmax() + 1} 格')
-    if seam > d.max() * 1.1: e.append('頭尾接不起來')
+    if seam > d.max() * 1.1: e.append('頭尾差偏大（可能只是壓縮，用 seam.py 拿原圖確認）')
     if np.ptp(lum) > 6: e.append('亮度忽明忽暗')
     bad += bool(e)
     print(f"{'不過' if e else '過'} {f.split('/')[-1]} 格數 {len(lum)} 相鄰格差 中位 {med:.2f}（{d.min():.2f}–{d.max():.2f}）頭尾 {seam:.2f} 兩半接縫 {mid:.2f} 亮度差 {np.ptp(lum):.1f}", '；'.join(e))
