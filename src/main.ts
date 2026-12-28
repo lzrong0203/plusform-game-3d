@@ -5,7 +5,7 @@ import * as A from './rig';
 import { lightU } from './paint';
 import { windU, gustAt } from './wind';
 import { Q, S, calm, cast, go, gust, type Step } from './state';
-import { R, applyMood, cam, getQuality, mood, post, render, resize, scene, setMood, watchSpeed } from './stage';
+import { R, applyMood, canvas, cam, getQuality, mood, post, render, resize, scene, setMood, watchSpeed } from './stage';
 import { talking } from './ui';
 import { walk } from './actors';
 import { build } from './build';
@@ -17,7 +17,7 @@ import { windSound } from './sound';
 import { joinWanglai, wang } from './beasts/wanglai';
 import { joinPeanut, nut } from './beasts/peanut';
 import { joinWax, startWater, wax } from './beasts/wax';
-import { loadFailed } from './load';
+import { loadFailed, watchLost } from './load';
 import { calling } from './call';
 import { sheet } from './soar';
 import { ringSpots } from './rings';
@@ -44,7 +44,7 @@ function loop(now: number) {
 }
 
 void (async () => {
-  performance.mark('程式開始'); initInput(); resize(); try { await build(); } catch (e) { console.error(e); loadFailed(); return; } performance.mark('世界蓋好'); post.comp.uniforms.fade.value.w = 1; setMood(Q.get('mood') ?? 'morning');
+  performance.mark('程式開始'); initInput(); watchLost(canvas); resize(); try { await build(); } catch (e) { console.error(e); loadFailed(); return; } performance.mark('世界蓋好'); post.comp.uniforms.fade.value.w = 1; setMood(Q.get('mood') ?? 'morning');
   initMenu();
   // 截圖和測試用：?step=段落&at=x,z&friend&cam=…
   if (Q.has('cam')) setCam(Q.get('cam')!.split(',').map(Number));

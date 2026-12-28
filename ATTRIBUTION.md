@@ -20,6 +20,7 @@
 | public/tex/*.webp | 草、稻子、樹葉、盆栽、柑仔店與阿嬤家的牆和屋頂、地面、路、天空、遠山 | Codex 生圖，用遊戲標題畫面當畫風參考，再用 tools/process_art.py 去背、切圖、做成無縫 | prompts/*.txt、art_raw/*.prompt.txt（原始圖在 plusform-game-media/art/proto3d/） | Claude（每張只生一次，沒有淘汰的） |
 | public/audio/bgm_village.mp3 | 村子配樂 | 遊戲原本的 bgm_village（Lyria）轉檔 | Google Lyria 生成，提示詞在 2D 版的 repo：https://github.com/lzrong0203/plusform-game（art/music/v01/bgm_village.txt） | — |
 | （沒有檔案） | 風聲、撐傘聲、音效 | 程式合成 | src/sound.ts | — |
+| public/icons/icon-180、icon-192.png、share.jpg | 分頁圖示、分享連結時的縮圖 | 遊戲畫面截圖（旺來仔、標題畫面） | tools/shot.mjs | Claude |
 | public/fonts/huninn.woff2 | 介面字型 | jf open 粉圓 2.1 的子集 | 授權見 public/fonts/jf-openhuninn-LICENSE.txt | — |
 
 程式庫：three.js 0.188（MIT）。

@@ -9,6 +9,7 @@ import { look } from './camera';
 import { begin, reset, talk0 } from './chapter';
 import { clearSave, loadSave, loadSettings, writeSave, writeSettings, type Save } from './save';
 import { setMuted } from './sound';
+import { VERSION } from './version';
 import { joinWanglai, wang } from './beasts/wanglai';
 import { joinPeanut, nut } from './beasts/peanut';
 import { joinWax, wax } from './beasts/wax';
@@ -45,7 +46,7 @@ function paint() {
 function apply() { setMuted(set.muted); setCalm(set.reduce); document.body.classList.toggle('calm', set.reduce); }
 
 export function initMenu() {
-  apply(); const old = loadSave(), go1 = btn('go'), cont = btn('cont');
+  apply(); const old = loadSave(), go1 = btn('go'), cont = btn('cont'); el('mVer').textContent = `試玩版 ${VERSION}`;
   go1.disabled = false; go1.textContent = old ? '從頭開始' : '開始'; go1.onclick = () => { clearSave(); begin(); };
   if (old) { cont.hidden = false; go1.classList.add('sub'); cont.onclick = () => resume(old); cont.focus({ preventScroll: true }); }
   addEventListener('keydown', (e) => {
