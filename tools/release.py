@@ -7,7 +7,7 @@
 main 永遠等於某個檢查過的 dev commit，不另外做合併。紀錄：~/Projects/plusform-game-media/release3d/<版>/
 整輪約一分鐘，跟單項試玩一樣不排負載關卡，只把優先權降低。最後一行是 RELEASE_OK 或 RELEASE_FAIL <原因>。
 """
-import json, os, re, signal, subprocess, sys, time, urllib.request
+import json, os, re, subprocess, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -57,11 +57,12 @@ def check(ver):
     sha, d = preflight(ver), rec(ver); state = d / 'state.json'; state.write_text(json.dumps({'sha': sha, 'check': False}))
     logged('unit', ['npm', 'test'], d); logged('build', ['npm', 'run', 'build'], d)
     if run('lsof', '-ti', f'tcp:{PORT}', '-sTCP:LISTEN').stdout.strip(): raise Fail(f'{PORT} 有別的程式在用')
-    url = f'http://127.0.0.1:{PORT}/'; srv = subprocess.Popen(['npx', 'vite', 'preview', '--port', str(PORT), '--strictPort', '--host', '127.0.0.1'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    url = f'http://127.0.0.1:{PORT}/'; srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '--bind', '127.0.0.1', '--directory', 'dist'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)   # 不用 vite preview：它不准同一個專案開兩個，5292 平常開著
     try:
-        for _ in range(60):
+        for _ in range(20):
+            if srv.poll() is not None: raise Fail('預覽自己關掉了')
             try: urllib.request.urlopen(url, timeout=2).read(); break
-            except OSError: time.sleep(0.5)
+            except OSError: time.sleep(0.3)
         else: raise Fail('預覽開不起來')
         env = {'URL': url}; (d / 'play').mkdir(exist_ok=True)
         def play():
@@ -73,7 +74,7 @@ def check(ver):
         # 兩條同時跑：一條是玩法、存檔、斷線，一條是手機冒煙測試（只有它開 WebKit，量記憶體不會混到）
         with ThreadPoolExecutor(2) as ex:
             a, b = ex.submit(play), ex.submit(logged, 'smoke', ['node', 'tools/live_smoke.mjs', url, str(d / 'smoke')], d); print(b.result().strip()); a.result()
-    finally: os.killpg(srv.pid, signal.SIGTERM)
+    finally: srv.terminate(); srv.wait()
     if git('rev-parse', 'HEAD') != sha or git('status', '--porcelain'): raise Fail('檢查中途改了東西，重跑 check')
     state.write_text(json.dumps({'sha': sha, 'check': True, 'time': time.strftime('%F %T')}))
 
