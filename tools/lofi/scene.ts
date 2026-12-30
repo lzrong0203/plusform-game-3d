@@ -28,13 +28,13 @@ const SKY: Record<string, { m: typeof base; lamp: number; out: number; glass: nu
 let sky = SKY.day;
 
 // ---- 店的座標（跟著房子轉的那一點角度）----
-const H0 = L.HOUSES[0], FZ = H0.d / 2, at = (x: number, y: number, z: number) => V(x, y, z).applyAxisAngle(V(0, 1, 0), 0.05).add(V(H0.x, 0.02, H0.z));
-const shop = new THREE.Group(); shop.position.set(H0.x, 0.02, H0.z); shop.rotation.y = 0.05; const STEP = 0.08;   // 門口台階的高度（店的座標）
-const KEEP = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor } as const;
-const ADD = { ...KEEP, blendDst: THREE.OneFactor, blendDstAlpha: THREE.OneFactor } as const;
+export const H0 = L.HOUSES[0], FZ = H0.d / 2, at = (x: number, y: number, z: number) => V(x, y, z).applyAxisAngle(V(0, 1, 0), 0.05).add(V(H0.x, 0.02, H0.z));
+export const shop = new THREE.Group(); shop.position.set(H0.x, 0.02, H0.z); shop.rotation.y = 0.05; export const STEP = 0.08;   // 門口台階的高度（店的座標）
+export const KEEP = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor } as const;
+export const ADD = { ...KEEP, blendDst: THREE.OneFactor, blendDstAlpha: THREE.OneFactor } as const;
 
 // ---- 小道具 ----
-function stool(h: number, w: number, c: string, c2: string) {
+export function stool(h: number, w: number, c: string, c2: string) {
   const b = new Batch(), top = new THREE.Shape(), r = w * 0.18, q = w / 2; top.moveTo(-q + r, -q); top.lineTo(q - r, -q); top.quadraticCurveTo(q, -q, q, -q + r); top.lineTo(q, q - r); top.quadraticCurveTo(q, q, q - r, q); top.lineTo(-q + r, q); top.quadraticCurveTo(-q, q, -q, q - r); top.lineTo(-q, -q + r); top.quadraticCurveTo(-q, -q, -q + r, -q);
   b.add(new THREE.ExtrudeGeometry(top, { depth: 0.012, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 3, curveSegments: 6 }).rotateX(-Math.PI / 2), c, new THREE.Matrix4().makeTranslation(0, h - 0.02, 0));
   const g = new THREE.Shape(), a = w * 0.54, t = w * 0.47, y = h - 0.02; g.moveTo(-a, 0); g.lineTo(-a + w * 0.17, 0); g.lineTo(-t + w * 0.20, y * 0.62); g.quadraticCurveTo(-t + w * 0.22, y * 0.78, -t + w * 0.36, y * 0.78); g.lineTo(t - w * 0.36, y * 0.78); g.quadraticCurveTo(t - w * 0.22, y * 0.78, t - w * 0.20, y * 0.62); g.lineTo(a - w * 0.17, 0); g.lineTo(a, 0); g.lineTo(t, y); g.lineTo(-t, y); g.closePath();
@@ -64,17 +64,17 @@ function basket() {
   for (let i = 0; i < 26; i++) { const a = rr(0, 6.28), d = 0.070 * Math.sqrt(rnd()); beanAt(b, Math.cos(a) * d, 0.020 + 0.030 * (1 - d / 0.075) + rr(0, 0.006), Math.sin(a) * d, rr(-0.9, 0.9) + (i % 3) * 0.5, rr(0.070, 0.095), ['#6fa544', '#82b552', '#5b9440'][i % 3]); }
   return b.mesh(paint({ vertexColors: true, ao: true, line: 0.4, brush: 0.12, side: THREE.DoubleSide }));
 }
-function lampAt(x: number, y: number, z: number, cord: number, s: number) {
+export function lampAt(x: number, y: number, z: number, cord: number, s: number) {
   const g = new THREE.Group(), b = new Batch(); b.add(new THREE.CylinderGeometry(0.006, 0.006, cord, 6), '#3a2c24', new THREE.Matrix4().makeTranslation(0, 0.10 * s + cord / 2, 0)).add(new THREE.LatheGeometry([[0.155, -0.035], [0.15, -0.02], [0.105, 0.045], [0.04, 0.085], [0.03, 0.12], [0.001, 0.125]].map(([a, c]) => new THREE.Vector2(a * s, c * s)), 28), '#3f7f63');
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045 * s, 20, 14), new THREE.ShaderMaterial({ uniforms: { k: bulbU }, vertexShader: 'void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform float k; void main(){ gl_FragColor=vec4(mix(vec3(.75,.68,.55),vec3(3.2,2.1,1.0),min(1.,k)),0.); }' }));
   bulb.position.y = -0.022 * s; g.add(b.mesh(paint({ vertexColors: true, ao: true, line: 0.6, brush: 0.1, side: THREE.DoubleSide })), bulb); g.position.set(x, y, z); return g;
 }
-const bulbU = { value: 0 };
+export const bulbU = { value: 0 };
 
 // ---- 店裡的光、窗戶的光 ----
-const glowU = { uLamp: { value: 0 }, uGlass: { value: 0 }, tW: { value: null as THREE.Texture | null },
+export const glowU = { uLamp: { value: 0 }, uGlass: { value: 0 }, tW: { value: null as THREE.Texture | null },
   pX: { value: [[183, 200.7, 1087.5, 1107.5], [207.5, 225.7, 1114.5, 1132.5], [231.5, 247.5, 1139.5, 1158], [258, 277, 1168.7, 1186], [283, 301.7, 1192.5, 1211], [308, 328, 1217.5, 1238]].map((v) => new THREE.Vector4(...v)) }, pY: { value: [V(97.5, 166.5, 232), V(156.5, 223, 266.5)] } };   // 窗格在貼圖上的位置（像素）
-function glows(tex: THREE.Texture) {
+export function glows(tex: THREE.Texture) {
   glowU.tW.value = tex; const W = H0.w, HH = 2.42, X = (k: number) => -W / 2 + k * W;
   const plane = (u0: number, v0: number, u1: number, v1: number, z: number, frag: string, o: object, back = false) => { const g = new THREE.PlaneGeometry(1, 1), m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...glowU, r: { value: new THREE.Vector4(u0, v0, u1, v1) } }, vertexShader: 'varying vec2 q; void main(){ q=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 q; uniform sampler2D tW; uniform vec4 r; uniform float uLamp,uGlass; uniform vec4 pX[6]; uniform vec3 pY[2]; void main(){ vec2 w=mix(r.xy,r.zw,q); vec3 c=texture2D(tW,vec2(.010+w.x*.98,.012+w.y*.958)).rgb; ${frag} }`, ...o })); const px = back ? 0.1 : 0, py = back ? 0.12 : 0; m.scale.set(X(u1) - X(u0) + 2 * px, (v1 - v0) * HH + py, 1); m.position.set((X(u0) + X(u1)) / 2, (v0 + v1) / 2 * HH + py / 2, z); m.renderOrder = 2; return m; };
   shop.add(plane(0.330, 0, 0.668, 0.575, FZ - 0.946, 'float d=length((q-vec2(.52,.92))*vec2(1.25,.95)); gl_FragColor=vec4(c*vec3(1.75,1.10,.52)*(1.35*pow(max(0.,1.-d*.62),1.5)+.20),uLamp);', ADD, true));   // 店裡的架子被燈照亮
@@ -126,32 +126,32 @@ function moveWater() {
   ringA.needsUpdate = dropM.instanceMatrix.needsUpdate = crownM.instanceMatrix.needsUpdate = ringM.instanceMatrix.needsUpdate = true;
 }
 /** 濕地倒影：從地面底下的鏡像鏡頭再畫一次，貼回地上，越斜越亮，有水漥的地方最清楚 */
-const mir = new THREE.PerspectiveCamera(), mirT = new THREE.WebGLRenderTarget(1280, 720, { type: THREE.HalfFloatType }), PLANE = 0.055, wetU = { tM: { value: mirT.texture }, uM: { value: new THREE.Matrix4() }, uL: { value: 0 }, uWetK: { value: 1 }, tB: lightU.uBrush, uNight: lightU.uNight }; let wetM: THREE.Mesh;
-function wet() {
+const mir = new THREE.PerspectiveCamera(), mirT = new THREE.WebGLRenderTarget(1280, 720, { type: THREE.HalfFloatType }), PLANE = 0.055; export const wetU = { tM: { value: mirT.texture }, uM: { value: new THREE.Matrix4() }, uL: { value: 0 }, uWetK: { value: 1 }, uRing: { value: 1 }, tB: lightU.uBrush, uNight: lightU.uNight }; export let wetM: THREE.Mesh;
+export function wet() {
   const g = new THREE.PlaneGeometry(15, 7.4, 90, 48).rotateX(-Math.PI / 2).translate(-9.8, 0, 1.45), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, L.height(P.getX(i), P.getZ(i)) + 0.010);
   wetM = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...KEEP, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: wetU, vertexShader: 'uniform mat4 uM; varying vec4 vM; varying vec3 vP; void main(){ vP=position; vM=uM*vec4(position.x,.055,position.z,1.); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
-    fragmentShader: /* glsl */`varying vec4 vM; varying vec3 vP; uniform sampler2D tM,tB; uniform float uL,uWetK,uNight;
+    fragmentShader: /* glsl */`varying vec4 vM; varying vec3 vP; uniform sampler2D tM,tB; uniform float uL,uWetK,uNight,uRing;
     float h2(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
     vec2 ring(vec2 p,float s,float n){ vec2 c=floor(p*s),f=fract(p*s)-.5; float h=h2(c), a=fract(uL*floor(n*(.8+.4*h))+h2(c+7.)), l=length(f-(vec2(h2(c+3.),h2(c+5.))-.5)*.4); return normalize(f+.001)*smoothstep(.07,.0,abs(l-a*.42))*(1.-a)*(1.-a); }
     void main(){ vec2 p=vP.xz; float pn=texture2D(tB,p*vec2(.052,.085)+.21).r-.5+.35*(texture2D(tB,p*vec2(.16,.24)).r-.5), fine=texture2D(tB,p*.9).r-.5;
       float rz=.9*sin(p.x*.11+.4), dR=abs(p.y-rz)+fine*.5, road=max(1.-smoothstep(1.5,2.0,dR),1.-smoothstep(.2,1.3,max(abs(p.x+10.2)-3.6,abs(p.y+2.6)-1.2)+fine*.6));
       float pud=smoothstep(.045,.105,pn+fine*.03), damp=.30+.34*smoothstep(-.12,.06,pn);
-      vec2 rn=ring(p,2.6,58.)+ring(p+4.3,3.7,71.); vec2 uv=vM.xy/vM.w; vec2 off=rn*.012*pud+vec2(fine*.010*(1.-pud),0.);
+      vec2 rn=(ring(p,2.6,58.)+ring(p+4.3,3.7,71.))*uRing; vec2 uv=vM.xy/vM.w; vec2 off=rn*.012*pud+vec2(fine*.010*(1.-pud),0.);
       vec3 c=vec3(0.); float w=0.; for(int i=-3;i<=3;i++){ float k=float(i), g=exp(-k*k*.18); c+=texture2D(tM,uv+off+vec2(fine*.004*k,k*mix(.011,.0022,pud))).rgb*g; w+=g; } c/=w;
       vec3 V=normalize(cameraPosition-vP); float fr=.16+.84*pow(1.-max(0.,V.y),3.2); float a=clamp(fr*mix(damp*.62,.96,pud)*road*uWetK,0.,.92);
       c=mix(c,c*vec3(.86,.92,1.02),.5); gl_FragColor=vec4(c*mix(.92,1.05,uNight)+length(rn)*pud*.10,a*smoothstep(5.1,3.4,p.y)*smoothstep(-17.2,-15.6,p.x)*smoothstep(-2.4,-4.0,p.x)); }` })); wetM.renderOrder = 1; scene.add(wetM);
 }
-const hideInMirror: THREE.Object3D[] = [];
-function mirror() {
+export const hideInMirror: THREE.Object3D[] = [];
+export function mirror() {
   const e = cam.position, t = look; mir.fov = cam.fov; mir.aspect = cam.aspect; mir.near = cam.near; mir.far = cam.far; mir.updateProjectionMatrix(); mir.position.set(e.x, 2 * PLANE - e.y, e.z); mir.up.set(0, 1, 0); mir.lookAt(t.x, 2 * PLANE - t.y, t.z); mir.updateMatrixWorld(true);
   wetU.uM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(mir.projectionMatrix).multiply(mir.matrixWorldInverse);
   const was = hideInMirror.map((o) => o.visible); hideInMirror.forEach((o) => (o.visible = false)); R.setRenderTarget(mirT); R.render(scene, mir); hideInMirror.forEach((o, i) => (o.visible = was[i]));
 }
 
 // ---- 角色 ----
-type Rot = [number, number?, number?]; const rot = (o: THREE.Object3D | undefined, [x, y = 0, z = 0]: Rot) => o?.rotation.set(x, y, z);
-const face = (n: Record<string, THREE.Object3D>, eyes: 'eyes' | 'eyesShut' | 'eyesHappy', mouth: 'mouthSoft' | 'mouthOpen' | 'mouthOh' | '') => { for (const k of ['eyes', 'eyesShut', 'eyesHappy']) if (n[k]) n[k].visible = k === eyes; for (const k of ['mouthSoft', 'mouthOpen', 'mouthOh']) if (n[k]) n[k].visible = k === mouth; };
-const put = (a: { rig: { root: THREE.Object3D } }, x: number, y: number, z: number, yaw: number, s = 1) => { const r = a.rig.root; r.position.copy(at(x, y, z)); r.rotation.set(0, yaw + 0.05, 0); r.scale.setScalar(s); r.visible = true; };
+export type Rot = [number, number?, number?]; export const rot = (o: THREE.Object3D | undefined, [x, y = 0, z = 0]: Rot) => o?.rotation.set(x, y, z);
+export const face = (n: Record<string, THREE.Object3D>, eyes: 'eyes' | 'eyesShut' | 'eyesHappy', mouth: 'mouthSoft' | 'mouthOpen' | 'mouthOh' | '') => { for (const k of ['eyes', 'eyesShut', 'eyesHappy']) if (n[k]) n[k].visible = k === eyes; for (const k of ['mouthSoft', 'mouthOpen', 'mouthOh']) if (n[k]) n[k].visible = k === mouth; };
+export const put = (a: { rig: { root: THREE.Object3D } }, x: number, y: number, z: number, yaw: number, s = 1) => { const r = a.rig.root; r.position.copy(at(x, y, z)); r.rotation.set(0, yaw + 0.05, 0); r.scale.setScalar(s); r.visible = true; };
 /** 第幾版小動作：1＝一般；2＝阿伯打瞌睡、貓伸懶腰；3＝最安靜，女孩閉眼聽雨。三版第 0 格的姿勢一樣，可以互相接 */
 let take = 1, hid = 0;
 const BLINK = [3.1, 7.4, 11.9, 12.4, 17.8, 23.0, 28.6, 33.1, 37.9, 38.4, 44.2, 49.7, 55.3, 60.1];
@@ -187,10 +187,10 @@ function people() {
 }
 
 /** 屋簷最前排的圓瓦：遊戲裡是單色的，固定鏡頭看久了像塑膠管。加上跟後排屋瓦一樣的斑駁、白斑和一圈圈的瓦痕（只染磚紅色、只在屋簷那個高度） */
-const TFN = `float tH(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
+export const TFN = `float tH(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
   float tN(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(tH(i),tH(i+vec3(1,0,0)),f.x),mix(tH(i+vec3(0,1,0)),tH(i+vec3(1,1,0)),f.x),f.y),mix(mix(tH(i+vec3(0,0,1)),tH(i+vec3(1,0,1)),f.x),mix(tH(i+vec3(0,1,1)),tH(i+vec3(1,1,1)),f.x),f.y),f.z); }
   float tFbm(vec3 p){ return tN(p)*.55+tN(p*2.1+5.)*.29+tN(p*4.3+11.)*.16; }`;
-const TILE = `#if defined( USE_COLOR_ALPHA )
+export const TILE = `#if defined( USE_COLOR_ALPHA )
   { float hot=step(vColor.g*2.6,vColor.r)*step(vColor.b*3.4,vColor.r)*smoothstep(1.86,1.92,vWP.y)*smoothstep(2.64,2.58,vWP.y)*step(-3.35,vWP.z)*smoothstep(-14.6,-14.5,vWP.x)*smoothstep(-5.8,-5.9,vWP.x);
     if(hot>.01){ vec3 q=vWP*vec3(1.,1.,1.); float a=tFbm(q*4.6+3.), b=tFbm(q*11.+9.), c=tFbm(q*23.), len=(vWP.z-vWP.y)*3.1+a*.35, ring=smoothstep(.055,.015,abs(fract(len)-.5));
       vec3 t=vec3(1.10+.55*(b-.5)); t=mix(t,vec3(1.45,2.30,2.90),smoothstep(.50,.66,a*.6+b*.4)*.42); t=mix(t,vec3(1.75,3.1,4.2),smoothstep(.62,.72,c)*.30); t*=1.-.32*smoothstep(.40,.28,c*.5+b*.5); t*=1.-.34*ring; diffuseColor.rgb*=mix(vec3(1.),t,hot); } }
