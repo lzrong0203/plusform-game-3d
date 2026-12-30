@@ -25,7 +25,8 @@ const hop = (off = 0) => Math.pow(Math.abs(Math.sin(Math.PI * (B - off))), 0.85)
 const alt = (off = 0) => { const c = Math.cos(Math.PI * (B - off)); return Math.sign(c) * Math.pow(Math.abs(c), 0.6); };
 /** 兩種舞步各跳四小節，慢慢換；off 讓大家不要同時換 */
 const stepA = (off = 0) => ss(-0.22, 0.22, Math.sin(TAU * (B + off) / 32));
-/** 第 2、4 拍拍手 */
+/** 第 2、4 拍拍手；CLAP：阿嬤兩手合起來的位置（身體座標）和張開多寬 */
+export const CLAP = { x: 0.028, y: 0.280, z: 0.260, wide: 0.150 };
 const clap = () => Math.pow(0.5 + 0.5 * Math.cos(Math.PI * (B - 1)), 5);
 let seed = 11; const rnd = () => ((seed = (seed * 48271) % 2147483647) / 2147483647), rr = (a: number, b: number) => a + (b - a) * rnd();
 const gnd = (x: number, z: number) => { const p = at(x, 0, z); return L.height(p.x, p.z) - 0.02; };
@@ -96,11 +97,11 @@ function lantern(x: number, y: number, z: number, c: string, s: number, i: numbe
   const piv = new THREE.Group(); piv.position.copy(at(x, y + 0.32, z)); g.position.y = -0.32; g.add(body, cap.mesh(solid({ line: 0.3 })), halo(c, 0.42, 0.42)); piv.add(g); piv.scale.setScalar(s); scene.add(piv); swings.push({ o: piv, k: 0.07, ph: i * 1.7 });
 }
 /** 喇叭：木箱、兩個圓，圓跟著大鼓鼓一下 */
-const cones: { m: THREE.Object3D; z: number }[] = [], SH = 0.90;
+const cones: { m: THREE.Object3D; cap: THREE.Object3D; z: number }[] = [], SH = 0.90;
 function speaker(x: number, z: number, trim: string) {
   const g = new THREE.Group(), b = new Batch(), W = 0.62, D = 0.46, wood = '#5a3326'; b.box(0, SH / 2, 0, W, SH, D, wood, [0, 0, 0], (p) => 0.78 + 0.22 * ss(-SH / 2, SH / 2, p.y)); b.box(0, SH / 2, D / 2 + 0.004, W - 0.07, SH - 0.07, 0.012, '#26212b');
   for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.box(sx * (W / 2 - 0.022), SH / 2 + sy * (SH / 2 - 0.022), D / 2 - 0.002, 0.056, 0.056, 0.036, '#c9b27c'); g.add(b.mesh(solid({ line: 0.8 })));
-  for (const [y, r] of [[0.33, 0.205], [0.70, 0.105]]) { const ring = new Batch().add(new THREE.TorusGeometry(r, 0.020, 12, 44), trim).mesh(solid({ extraFrag: 'gGlow=diffuseColor.rgb*.55;' })); ring.position.set(0, y, D / 2 + 0.014); g.add(ring); const c = new Batch().add(new THREE.LatheGeometry([[0.001, 0.030], [r * 0.18, 0.028], [r * 0.30, 0.012], [r * 0.34, -0.012], [r * 0.82, 0.020], [r * 0.90, 0.034], [r * 0.98, 0.016]].map(([a, h]) => new THREE.Vector2(a, h)), 40).rotateX(Math.PI / 2), '#4a4454', undefined, (p) => 0.55 + 0.45 * Math.min(1, Math.hypot(p.x, p.y) / r)).mesh(solid({ side: THREE.DoubleSide })); c.position.set(0, y, D / 2 + 0.012); g.add(c); cones.push({ m: c, z: D / 2 + 0.012 }); }
+  for (const [y, r] of [[0.33, 0.205], [0.70, 0.105]]) { const ring = new Batch().add(new THREE.TorusGeometry(r, 0.020, 12, 44), trim).mesh(solid({ extraFrag: 'gGlow=diffuseColor.rgb*.55;' })); ring.position.set(0, y, D / 2 + 0.014); g.add(ring); const c = new Batch().add(new THREE.LatheGeometry([[0.001, 0.030], [r * 0.18, 0.028], [r * 0.29, 0.012], [r * 0.30, 0.004], [r * 0.42, 0.004], [r * 0.43, 0.007], [r * 0.82, 0.020], [r * 0.90, 0.034], [r * 0.98, 0.016]].map(([a, h]) => new THREE.Vector2(a, h)), 40).rotateX(Math.PI / 2), '#4a4454', undefined, (p) => 0.55 + 0.45 * Math.min(1, Math.hypot(p.x, p.y) / r)).mesh(solid({ side: THREE.DoubleSide })); const cap = new Batch().add(new THREE.TorusGeometry(r * 0.36, r * 0.062, 10, 40).scale(1, 1, 0.5), '#17131c').mesh(solid({})); cap.position.z = 0.012; c.add(cap); c.position.set(0, y, D / 2 + 0.012); g.add(c); cones.push({ m: c, cap, z: D / 2 + 0.012 }); }
   g.position.copy(at(x, gnd(x, z), z)); g.rotation.y = 0.05; scene.add(g); return g;
 }
 /** 唱盤：盤子會轉 */
@@ -190,7 +191,7 @@ function people() {
     rot(n.head, [0.10 + 0.17 * d, 0.14 * osc(8, 0.5), 0.05 * osc(4, 0.6)]); face(n, 'eyesHappy', stepA(5) > 0.5 ? 'mouthOpen' : 'mouthSoft'); }
   { // 阿嬤：坐著，點頭、第 2、4 拍拍手
     const n = granny.rig.n, q = P.granny, d = dip(), c = clap(); put(granny, q.x, STEP, q.z, q.yaw); n.body.position.y = q.seat + 0.09 - 0.006 * d; rot(n.body, [0.06 + 0.02 * d, 0, 0.045 * osc(4)]); rot(n.legL, [-1.30, 0.20, 0.03]); rot(n.legR, [-1.30, -0.20, -0.03]); rot(n.shinL, [1.22]); rot(n.shinR, [1.22]);
-    for (const [k, sg] of [['L', 1], ['R', -1]] as const) miss['gran' + k] = reach(n, 'arm' + k, 'fore' + k, PALM(sg), inBody(n, sg * (0.030 + 0.105 * (1 - c)), 0.215 + 0.02 * c, 0.285), [-0.7, 0.15 * sg, -0.9, 0]);
+    for (const [k, sg] of [['L', 1], ['R', -1]] as const) miss['gran' + k] = reach(n, 'arm' + k, 'fore' + k, PALM(sg), inBody(n, sg * (CLAP.x + CLAP.wide * (1 - c)), CLAP.y - 0.030 * (1 - c), CLAP.z - 0.030 * (1 - c)), [-1.0, 0.10 * sg, -0.7, 0]);
     rot(n.head, [0.06 + 0.11 * d, 0.10 + 0.08 * osc(8), 0.07 * osc(4)]); face(n, 'eyesHappy', 'mouthOpen'); }
   { // 貓：趴在喇叭上，戴耳機，頭跟尾巴打拍子
     const n = cat.rig.n, q = P.cat, d = dip(); put(cat, q.x, gnd(q.x, q.z) + SH + 0.004, q.z, q.yaw); n.body.position.y = 0.105 + 0.004 * dip(0.05); rot(n.body, [0, 0, 0.03]); (n.torso ?? n.body_m)?.scale.set(1.03, 1 - 0.02 * d, 1); for (const k of ['legFL', 'legFR']) rot(n[k], [-1.35]); for (const k of ['legBL', 'legBR']) rot(n[k], [1.25]);
@@ -250,7 +251,7 @@ export function tick(f: number, draw = true) {
   pt.uBall.value.copy(at(BALL.x, BALL.y, BALL.z)); pt.uSpin.value = B / 32; pt.uDots.value = P.dots; for (let i = 0; i < 4; i++) hue(i * 1.5, pt.uDC.value[i], 1.6);
   for (const b of beams) { const k = Math.sin(TAU * B / b.n + b.ph), q = (b.m.material as THREE.ShaderMaterial).uniforms; q.p0.value.copy(b.from); q.p1.value.copy(b.to).addScaledVector(b.sw, k); hue(b.c * 1.5, q.c.value, P.beam * b.a); }
   people(); ripples(); for (const b of blobs) { const p = b.o().position, g = L.height(p.x, p.z), h = Math.max(0, p.y - g); b.m.position.set(p.x, g + 0.016, p.z + 0.05); b.m.scale.set(b.w * (1 - h * 1.1), 1, b.w * 0.80 * (1 - h * 1.1)); (b.m.material as THREE.ShaderMaterial).uniforms.a.value = 0.86 * (1 - h * 3.6); }
-  for (const s of swings) s.o.rotation.set(0, 0, s.k * osc(8, s.ph)); for (const c of cones) c.m.position.z = c.z + 0.012 * dip(0, 3); plates.forEach((p, i) => { p.rotation.y = -TAU * B / 4 * (i ? 1 : 1); });
+  for (const s of swings) s.o.rotation.set(0, 0, s.k * osc(8, s.ph)); for (const c of cones) { const k = dip(0, 3); c.m.position.z = c.z + 0.012 * k; c.cap.scale.setScalar(1 + 0.16 * k); } plates.forEach((p, i) => { p.rotation.y = -TAU * B / 4 * (i ? 1 : 1); });
   const lv = (ch: number) => 3.2 + 2.6 * dip(0, 1.1) + 0.7 * osc(4, ch * 2); for (const l of leds) l.m.visible = l.i < lv(l.ch);
   camera(0); applyMood(0); cast.sign.rotation.x = 0.012 * osc(16); cast.sky.position.x = Math.min(0, cam.position.x + 12);
   glowU.uLamp.value = 0.95; glowU.uGlass.value = 0.62; bulbU.value = 0.9; wetU.uWetK.value = 1; const lp = lightU.uLamps.value, a = at(-0.1, 1.05, FZ - 0.40), b = at(-2.45, 1.62, FZ + 1.0), c = at(2.45, 1.62, FZ + 1.0); lp[0].set(a.x, a.y, a.z, 0.9); lp[1].set(b.x, b.y, b.z, 0.34); lp[2].set(c.x, c.y, c.z, 0.34); lp[3].set(0, -50, 0, 0);
@@ -259,6 +260,9 @@ export function tick(f: number, draw = true) {
 /** 量動作：手離檯面、腳離地各幾公尺（tools/lofi6/measure.mjs 用） */
 export function measure() {
   const o: Record<string, number> = { gapR: miss.gapR, gapL: miss.gapL }, v = V(), low = (r: THREE.Object3D, only?: string[]) => { let y = 9; r.updateWorldMatrix(true, true); r.traverse((q) => { const m = q as THREE.Mesh; if (!m.isMesh || !m.visible || (only && !only.some((k) => cast.hero.rig.n[k] === m || cast.hero.rig.n[k] === m.parent))) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); y = Math.min(y, v.y - L.height(v.x, v.z)); } }); return y; };
-  for (const [k, a] of [['旺來仔', cast.wl], ['土豆仔', cast.pn], ['蓮霧仔', cast.wax]] as const) o[k] = low(a.rig.root); o.女孩左腳 = low(cast.hero.rig.root, ['shinL']); o.女孩右腳 = low(cast.hero.rig.root, ['shinR']); return o;
+  for (const [k, a] of [['旺來仔', cast.wl], ['土豆仔', cast.pn], ['蓮霧仔', cast.wax]] as const) o[k] = low(a.rig.root); o.女孩左腳 = low(cast.hero.rig.root, ['shinL']); o.女孩右腳 = low(cast.hero.rig.root, ['shinR']);
+  // 阿嬤兩手離多遠（身體座標的左右方向；負的＝疊在一起）
+  const n = cast.granny.rig.n, inv = n.body.matrixWorld.clone().invert(), inner = (h: THREE.Object3D, s: number) => { let x = 9; h.traverse((q) => { const m = q as THREE.Mesh; if (!m.isMesh || !m.visible) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) x = Math.min(x, s * v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).applyMatrix4(inv).x); }); return x; };
+  cast.granny.rig.root.updateWorldMatrix(true, true); inv.copy(n.body.matrixWorld).invert(); o.阿嬤兩手 = inner(n.foreL, 1) + inner(n.foreR, -1); return o;
 }
 export type { Rot };
