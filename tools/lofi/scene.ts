@@ -126,20 +126,22 @@ function moveWater() {
   ringA.needsUpdate = dropM.instanceMatrix.needsUpdate = crownM.instanceMatrix.needsUpdate = ringM.instanceMatrix.needsUpdate = true;
 }
 /** 濕地倒影：從地面底下的鏡像鏡頭再畫一次，貼回地上，越斜越亮，有水漥的地方最清楚 */
-const mir = new THREE.PerspectiveCamera(), mirT = new THREE.WebGLRenderTarget(1280, 720, { type: THREE.HalfFloatType }), PLANE = 0.055; export const wetU = { tM: { value: mirT.texture }, uM: { value: new THREE.Matrix4() }, uL: { value: 0 }, uWetK: { value: 1 }, uRing: { value: 1 }, tB: lightU.uBrush, uNight: lightU.uNight }; export let wetM: THREE.Mesh;
+const mir = new THREE.PerspectiveCamera(), mirT = new THREE.WebGLRenderTarget(1280, 720, { type: THREE.HalfFloatType }), PLANE = 0.055; export const wetU = { tM: { value: mirT.texture }, uM: { value: new THREE.Matrix4() }, uL: { value: 0 }, uWetK: { value: 1 }, uRing: { value: 1 }, uFar: { value: 0 }, uHit: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 9, 0)) }, tB: lightU.uBrush, uNight: lightU.uNight }; export let wetM: THREE.Mesh;
 export function wet() {
   const g = new THREE.PlaneGeometry(15, 7.4, 90, 48).rotateX(-Math.PI / 2).translate(-9.8, 0, 1.45), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, L.height(P.getX(i), P.getZ(i)) + 0.010);
   wetM = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...KEEP, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: wetU, vertexShader: 'uniform mat4 uM; varying vec4 vM; varying vec3 vP; void main(){ vP=position; vM=uM*vec4(position.x,.055,position.z,1.); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
-    fragmentShader: /* glsl */`varying vec4 vM; varying vec3 vP; uniform sampler2D tM,tB; uniform float uL,uWetK,uNight,uRing;
+    fragmentShader: /* glsl */`varying vec4 vM; varying vec3 vP; uniform sampler2D tM,tB; uniform float uL,uWetK,uNight,uRing,uFar; uniform vec4 uHit[8];   // uFar：遠處像鏡子、近處看得到地面（第六集用）；uHit：腳落地的漣漪（x、z、過了幾秒、多大力）
+    vec2 hits(vec2 p){ vec2 o=vec2(0.); for(int i=0;i<8;i++){ vec4 h=uHit[i]; if(h.w<=0.||h.z>.8) continue; vec2 d=p-h.xy; float l=length(d), k=1.-h.z/.8, e=(l-.05-.24*h.w-h.z*.42)/.046; o+=d/max(l,.001)*h.w*k*k*(e*exp(-e*e)+.45*(e+2.6)*exp(-(e+2.6)*(e+2.6))); } return o; }
     float h2(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
     vec2 ring(vec2 p,float s,float n){ vec2 c=floor(p*s),f=fract(p*s)-.5; float h=h2(c), a=fract(uL*floor(n*(.8+.4*h))+h2(c+7.)), l=length(f-(vec2(h2(c+3.),h2(c+5.))-.5)*.4); return normalize(f+.001)*smoothstep(.07,.0,abs(l-a*.42))*(1.-a)*(1.-a); }
     void main(){ vec2 p=vP.xz; float pn=texture2D(tB,p*vec2(.052,.085)+.21).r-.5+.35*(texture2D(tB,p*vec2(.16,.24)).r-.5), fine=texture2D(tB,p*.9).r-.5;
       float rz=.9*sin(p.x*.11+.4), dR=abs(p.y-rz)+fine*.5, road=max(1.-smoothstep(1.5,2.0,dR),1.-smoothstep(.2,1.3,max(abs(p.x+10.2)-3.6,abs(p.y+2.6)-1.2)+fine*.6));
       float pud=smoothstep(.045,.105,pn+fine*.03), damp=.30+.34*smoothstep(-.12,.06,pn);
-      vec2 rn=(ring(p,2.6,58.)+ring(p+4.3,3.7,71.))*uRing; vec2 uv=vM.xy/vM.w; vec2 off=rn*.012*pud+vec2(fine*.010*(1.-pud),0.);
-      vec3 c=vec3(0.); float w=0.; for(int i=-3;i<=3;i++){ float k=float(i), g=exp(-k*k*.18); c+=texture2D(tM,uv+off+vec2(fine*.004*k,k*mix(.011,.0022,pud))).rgb*g; w+=g; } c/=w;
+      vec2 rn=(ring(p,2.6,58.)+ring(p+4.3,3.7,71.))*uRing; vec2 uv=vM.xy/vM.w; vec2 hp=hits(p); vec2 off=rn*.012*pud+vec2(fine*.010*(1.-pud),0.)+hp*.030;
+      vec3 c=vec3(0.); float w=0.; for(int i=-3;i<=3;i++){ float k=float(i), g=exp(-k*k*.18); c+=texture2D(tM,uv+off+vec2(fine*.004*k,k*mix(.011,.0022,pud)*(1.-.55*uFar*smoothstep(.46,.20,normalize(cameraPosition-vP).y)))).rgb*g; w+=g; } c/=w;
       vec3 V=normalize(cameraPosition-vP); float fr=.16+.84*pow(1.-max(0.,V.y),3.2); float a=clamp(fr*mix(damp*.62,.96,pud)*road*uWetK,0.,.92);
-      c=mix(c,c*vec3(.86,.92,1.02),.5); gl_FragColor=vec4(c*mix(.92,1.05,uNight)+length(rn)*pud*.10,a*smoothstep(5.1,3.4,p.y)*smoothstep(-17.2,-15.6,p.x)*smoothstep(-2.4,-4.0,p.x)); }` })); wetM.renderOrder = 1; scene.add(wetM);
+      float far=smoothstep(.46,.20,V.y); a=mix(a,clamp(mix(mix(.10,.20,pud),mix(.42,.94,pud),far)*road*uWetK,0.,.94),uFar); float hl=length(hp); a=clamp(a+hl*mix(1.5,.35,pud)*road,0.,.94);
+      c=mix(c,c*vec3(.86,.92,1.02),.5); gl_FragColor=vec4(c*mix(.92,1.05,uNight)*(1.+uFar*.18*far)+length(rn)*pud*.10+vec3(.86,.90,1.)*(max(0.,-hp.y)*mix(1.5,.75,pud)+hl*mix(.55,.35,pud)-max(0.,hp.y)*mix(.9,.0,pud)),a*smoothstep(5.1,3.4,p.y)*smoothstep(-17.2,-15.6,p.x)*smoothstep(-2.4,-4.0,p.x)); }` })); wetM.renderOrder = 1; scene.add(wetM);
 }
 export const hideInMirror: THREE.Object3D[] = [];
 export function mirror() {

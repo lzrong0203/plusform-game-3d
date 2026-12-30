@@ -1,0 +1,9 @@
+// 量動作（不存圖）：node tools/lofi6/measure.mjs [起格 迄格 每幾格]   手離檯面、每個角色的腳離地，並檢查有沒有踩在拍子上
+import { chromium } from 'playwright'; import { launchQuiet } from '../quiet.mjs';
+const [a = 0, z = 480, st = 1] = process.argv.slice(2).map(Number), b = await launchQuiet(chromium, { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 480, height: 270 } })).newPage(); p.on('pageerror', (e) => console.log('ERR', e.message));
+await p.goto('http://127.0.0.1:5291/?mute&manual&step=free&friend&friend2&friend3&at=-9,-1&mood=rain'); await p.waitForFunction('window.__p', null, { timeout: 40000 });
+const r = await p.evaluate(async ([a, z, st]) => { const s = await import('/tools/lofi6/scene.ts'); s.setup([-9.78, 1.62, 4.7, -10.08, 1.3, -3], 8, 0.25); const o = []; for (let f = a; f < z; f += st) { s.tick(f, false); o.push({ f, ...s.measure() }); } return o; }, [a, z, st]); await b.close();
+const mm = (v) => (v * 1000).toFixed(1); let bad = 0;
+for (const k of ['gapR', 'gapL']) { const v = r.map((q) => q[k]), lo = Math.min(...v), hi = Math.max(...v), ok = lo > -0.004 && hi < 0.006; bad += !ok; console.log(ok ? '過' : '不過', k === 'gapR' ? '阿伯右手離唱片' : '阿伯左手離推桿', `${mm(lo)}～${mm(hi)} 公釐`); }
+for (const k of ['旺來仔', '土豆仔', '蓮霧仔', '女孩左腳', '女孩右腳']) { const on = r.filter((q) => q.f % 15 === 0).map((q) => q[k]), top = r.reduce((m, q) => (q[k] > m[k] ? q : m)), lands = r.filter((q) => q.f % 15 === 0 && r.some((w) => w.f < q.f && w.f >= q.f - 8 && w[k] > on.reduce((x, y) => Math.max(x, y)) + 0.02)).map((q) => q.f / 15), ok = Math.max(...on) < 0.02 && Math.min(...on) > -0.035 && [7, 8].includes(top.f % 15); bad += !ok; console.log(ok ? '過' : '不過', k, `正拍時離地 ${mm(Math.min(...on))}～${mm(Math.max(...on))} 公釐；最高 ${mm(top[k])} 公釐在拍子後第 ${top.f % 15} 格；落地的拍 ${lands.slice(0, 6).join('、')}…`); }
+process.exit(bad ? 1 : 0);

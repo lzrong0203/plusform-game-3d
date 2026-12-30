@@ -32,11 +32,14 @@ const gnd = (x: number, z: number) => { const p = at(x, 0, z); return L.height(p
 
 export const P = {
   table: { x: 0, z: FZ + 0.92, w: 1.62, d: 0.50, h: 0.74 },
-  uncle: { x: 0.0, z: FZ + 0.58, yaw: 0, up: 0.02 }, granny: { x: -2.92, z: FZ + 0.40, yaw: 0.42, seat: 0.24 }, hero: { x: -1.60, z: FZ + 2.05, yaw: 0.22 },
-  wl: { x: 1.70, z: FZ + 2.10, yaw: -0.24 }, pn: { x: -2.86, z: FZ + 2.12, yaw: 0.36 }, wax: { x: 2.86, z: FZ + 1.55, yaw: -0.40 }, kite: { x: 3.42, y: 1.98, z: FZ + 0.95 },
+  uncle: { x: 0.0, z: FZ + 0.55, yaw: 0, up: 0.02 }, granny: { x: -3.00, z: FZ + 0.40, yaw: 0.30, seat: 0.24 }, hero: { x: -1.50, z: FZ + 2.05, yaw: 0.22 },
+  wl: { x: 1.76, z: FZ + 2.10, yaw: -0.24 }, pn: { x: -2.80, z: FZ + 2.20, yaw: 0.36 }, wax: { x: 2.86, z: FZ + 1.55, yaw: -0.40 }, kite: { x: 3.42, y: 1.98, z: FZ + 0.95 },
   spk: [{ x: -1.27, z: FZ + 0.92 }, { x: 1.27, z: FZ + 0.92 }], cat: { x: 1.27, z: FZ + 0.96, yaw: -1.12 },
   key: 0.42, side: 0.86, dots: 0.85, beam: 0.30,
 };
+
+/** 跳的時候左右移多遠 */
+const WAY = { wl: 0.05, pn: 0.05, wax: 0.06 };
 
 // ---- 彩色的燈：加在遊戲原本的材質上 ----
 const PAL = ['#ff5fa2', '#ffb347', '#37d6d0', '#9a7bff', '#ff7a4d', '#5fb7ff'].map((c) => new THREE.Color(c));
@@ -44,8 +47,8 @@ const partyU = { uPP: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector4(0, -5
 const PARTY = `uniform vec4 uPP[5]; uniform vec3 uPC[5]; uniform vec3 uBall; uniform float uSpin,uDots; uniform vec3 uDC[4];
   vec3 party(vec3 p,vec3 n,float ch){ vec3 c=vec3(0.); for(int i=0;i<5;i++){ vec3 d=uPP[i].xyz-p; float l=length(d); c+=uPC[i]*pow(max(0.,1.-l/uPP[i].w),2.)*mix(.35,.55,ch)+uPC[i]*pow(max(0.,1.-l/uPP[i].w),2.)*mix(.65,.45,ch)*max(0.,dot(d/max(l,.01),n)); }
     c*=mix(1.-.62*smoothstep(1.85,2.5,p.y),1.,ch);
-    vec3 q=p-uBall; float l=length(q); vec3 e=q/max(l,.01); float lat=asin(clamp(e.y,-1.,1.)), rows=lat*7.6, r=floor(rows), cols=max(8.,floor(cos((r+.5)/7.6)*6.)*8.), lon=(atan(e.z,e.x)/6.2831853+.5)*cols+uSpin*cols/8.+mod(r,2.)*.5; float cc=floor(lon); vec2 f=vec2(fract(lon),fract(rows))-.5; f.x*=cos(lat)*6.2831853/cols*7.6;
-    float s=smoothstep(.27,.15,length(f))*step(.34,fract(sin(mod(cc,cols/8.)*12.9+r*78.2)*437.5)); int k=int(mod(cc+r*3.,4.)); vec3 dc=k==0?uDC[0]:k==1?uDC[1]:k==2?uDC[2]:uDC[3]; c+=dc*s*uDots*mix(1.,.16,ch)*(.25+.75*max(0.,dot(-e,n)))/(1.+l*l*.05); return c; }`;
+    vec3 q=p-uBall; float l=length(q); vec3 e=q/max(l,.01); float lat=asin(clamp(e.y,-1.,1.)), rows=lat*7.6, r=floor(rows), cols=max(16.,floor(cos((r+.5)/7.6)*3.+.5)*16.), lon=(atan(e.z,e.x)/6.2831853+.5)*cols+uSpin*cols/16.+mod(r,2.)*.5; float cc=floor(lon); vec2 f=vec2(fract(lon),fract(rows))-.5; f.x*=cos(lat)*6.2831853/cols*7.6;
+    float s=smoothstep(.27,.15,length(f))*step(.34,fract(sin(mod(cc,cols/16.)*12.9+r*78.2)*437.5)); int k=int(4.*fract(sin(mod(cc,cols/16.)*7.7+r*31.3)*917.3)); vec3 dc=k==0?uDC[0]:k==1?uDC[1]:k==2?uDC[2]:uDC[3]; c+=dc*s*uDots*mix(1.,.16,ch)*(.25+.75*max(0.,dot(-e,n)))/(1.+l*l*.05); return c; }`;
 function addParty(m: THREE.Material) {
   const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m);
   m.onBeforeCompile = (s, r) => { was(s, r); Object.assign(s.uniforms, partyU); const ch = s.fragmentShader.includes('float sl=dot(shade') ? '1.' : '0.'; s.fragmentShader = s.fragmentShader.replace('L.w*pow', 'L.w*(1.-.90*smoothstep(1.98,2.40,vWP.y))*pow').replace('float gAO; vec3 gGlow;', `float gAO; vec3 gGlow;\n${TFN}\n${PARTY}`).replace('gAO=1.; gGlow=vec3(0.);', `gAO=1.; gGlow=vec3(0.);\n${TILE}`).replace('vec3 outc=alb*light+gGlow', `light+=party(vWP,wn,${ch}); vec3 outc=alb*light+gGlow`); };
@@ -106,7 +109,24 @@ function deck(g: THREE.Group, x: number, y: number, z: number, label: string, fl
   const b = new Batch(); b.box(x, y + 0.020, z, 0.42, 0.040, 0.36, '#d9d2c4'); b.add(new THREE.CylinderGeometry(0.020, 0.024, 0.040, 16), '#8a8494', new THREE.Matrix4().makeTranslation(x + 0.165 * flip, y + 0.055, z - 0.12)); b.add(new THREE.CylinderGeometry(0.0065, 0.0065, 0.22, 8), '#bcb6c4', new THREE.Matrix4().compose(V(x + 0.130 * flip, y + 0.074, z - 0.020), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0.36 * flip)), one)); b.add(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 14), '#e2513f', new THREE.Matrix4().makeTranslation(x - 0.170 * flip, y + 0.046, z + 0.14)); g.add(b.mesh(solid()));
   const p = new Batch().add(new THREE.CylinderGeometry(0.150, 0.150, 0.014, 56), '#1d1a22').add(new THREE.CylinderGeometry(0.054, 0.054, 0.016, 32), label); for (const r of [0.075, 0.098, 0.122]) p.add(new THREE.TorusGeometry(r, 0.0016, 5, 60).rotateX(Math.PI / 2), '#5b5566', new THREE.Matrix4().makeTranslation(0, 0.008, 0)); p.box(0.030, 0.010, 0, 0.026, 0.004, 0.012, '#fff4dc'); p.add(new THREE.CircleGeometry(0.146, 10, 0, 0.42).rotateX(-Math.PI / 2), '#4b4558', new THREE.Matrix4().makeTranslation(0, 0.0078, 0)); const m = p.mesh(solid({ line: 0.3 })); m.position.set(x, y + 0.050, z); g.add(m); plates.push(m);
 }
+/** 紅色塑膠椅：有靠背、扶手，坐著的人兩側看得到 */
+function chair(h: number, w: number, c: string, c2: string) {
+  const g = new THREE.Group(), b = new Batch(), H = 0.46, W = w * 1.08; g.add(stool(h, w, c, c2)); const sh = new THREE.Shape(), q = W / 2, rd = 0.09; sh.moveTo(-q, 0); sh.lineTo(q, 0); sh.lineTo(q, H - rd); sh.quadraticCurveTo(q, H, q - rd, H); sh.lineTo(-q + rd, H); sh.quadraticCurveTo(-q, H, -q, H - rd); sh.lineTo(-q, 0);
+  for (let i = -2; i <= 2; i++) { const x = i * W * 0.175, a = W * 0.045, o = new THREE.Path(); o.moveTo(x - a, 0.09); o.lineTo(x + a, 0.09); o.lineTo(x + a, H - 0.10); o.quadraticCurveTo(x, H - 0.07, x - a, H - 0.10); o.lineTo(x - a, 0.09); sh.holes.push(o); }
+  b.add(new THREE.ExtrudeGeometry(sh, { depth: 0.014, bevelEnabled: true, bevelSize: 0.007, bevelThickness: 0.007, bevelSegments: 3, curveSegments: 8 }), c, new THREE.Matrix4().compose(V(0, h - 0.01, -w / 2 + 0.01), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.14, 0, 0)), V(1, 1, 1)));
+  for (const s of [-1, 1]) { const x = s * (W / 2 - 0.004); b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(x, h + 0.20, -w / 2 - 0.02), V(x * 1.04, h + 0.195, -w * 0.10), V(x * 1.05, h + 0.185, w * 0.26), V(x * 1.03, h + 0.13, w * 0.42), V(x * 0.98, h - 0.01, w * 0.44)]), 30, 0.019, 10), c2); }
+  g.add(b.mesh(paint({ vertexColors: true, ao: true, line: 0.5, brush: 0.1, side: THREE.DoubleSide }))); return g;
+}
 const leds: { m: THREE.Mesh; i: number; ch: number }[] = []; let fader: THREE.Object3D;
+let tableG: THREE.Group;
+/** 櫃檯上每個位置的表面高度（櫃檯自己的座標，從桌腳算起） */
+function surf(x: number, z: number, fz: number) {
+  const h = P.table.h; if (Math.abs(x) > P.table.w / 2 + 0.03 || Math.abs(z) > P.table.d / 2 + 0.025) return -9; let y = h + 0.0025;
+  for (const c of [-0.345, 0.345]) { if (Math.abs(x - c) < 0.21 && Math.abs(z) < 0.18) y = h + 0.040; if (Math.hypot(x - c, z) < 0.150) y = h + 0.058; }
+  if (Math.abs(x) < 0.125 && Math.abs(z) < 0.18) y = h + 0.070; if (Math.abs(x - 0.07) < 0.020 && Math.abs(z - fz) < 0.013) y = h + 0.093; for (const kx of [-0.09, -0.03, 0.03, 0.09]) for (const kz of [-0.10, -0.045]) if (Math.hypot(x - kx, z - kz) < 0.015) y = h + 0.092; return y;
+}
+/** 手離檯面最近的地方有多遠（負的＝穿進去） */
+function gap(o: THREE.Object3D, fz: number) { o.updateWorldMatrix(true, false); tableG.updateWorldMatrix(true, false); const m = tableG.matrixWorld.clone().invert().multiply(o.matrixWorld), p = (o as THREE.Mesh).geometry.attributes.position, v = V(); let g = 9; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); const y = surf(v.x, v.z, fz); if (y > 0) g = Math.min(g, v.y - y); } return g; }
 function table() {
   const q = P.table, g = new THREE.Group(), b = new Batch(), w = q.w, d = q.d, h = q.h; b.box(0, h - 0.02, 0, w + 0.06, 0.045, d + 0.05, '#a86b3c'); for (const s of [-1, 1]) { b.box(s * (w / 2 - 0.03), h / 2 - 0.02, d / 2 - 0.03, 0.06, h - 0.04, 0.06, '#7d4a2b'); b.box(s * (w / 2 - 0.03), h / 2 - 0.02, -d / 2 + 0.03, 0.06, h - 0.04, 0.06, '#7d4a2b'); b.box(s * (w / 2 - 0.02), h / 2, 0, 0.02, h - 0.10, d - 0.08, '#8d5633'); }
   for (let i = 0; i < 9; i++) b.box(-w / 2 + (i + 0.5) * w / 9, h / 2, d / 2 - 0.035, w / 9 - 0.008, h - 0.08, 0.02, i % 2 ? '#94593a' : '#8a5033'); g.add(b.mesh(solid({ line: 0.9, brush: 0.18 })));
@@ -116,17 +136,17 @@ function table() {
   // 糖果罐：看得出是柑仔店的櫃檯
   for (const [x, z, cs] of [[-0.735, 0.10, ['#ff6b5e', '#ffd27a', '#ff9ec2']], [0.735, 0.10, ['#63d3c6', '#ffe08a', '#b79bff']], [0.735, -0.12, ['#ff9b54', '#fff0c9', '#ff6b5e']]] as [number, number, string[]][]) { const j = new Batch(); for (let i = 0; i < 46; i++) { const a = rr(0, TAU), r = 0.050 * Math.sqrt(rnd()); j.add(new THREE.SphereGeometry(0.0155, 10, 8), cs[i % 3], new THREE.Matrix4().makeTranslation(x + Math.cos(a) * r, h + 0.022 + 0.095 * (i / 46), z + Math.sin(a) * r)); } j.add(new THREE.CylinderGeometry(0.050, 0.050, 0.030, 28), '#d9503f', new THREE.Matrix4().makeTranslation(x, h + 0.176, z)); g.add(j.mesh(solid({ line: 0.3 }))); const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.070, 0.070, 0.155, 32, 1, true), new THREE.ShaderMaterial({ ...KEEP, side: THREE.DoubleSide, vertexShader: 'varying vec3 n; void main(){ n=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 n; void main(){ float f=pow(1.-abs(n.z),2.), s=smoothstep(.90,.97,dot(n,normalize(vec3(-.55,.0,.8)))); gl_FragColor=vec4(vec3(.85,.93,1.),.10+.45*f+.5*s); }' })); gl.position.set(x, h + 0.082, z); gl.renderOrder = 4; g.add(gl); }
   // 前面的布條
-  const c = document.createElement('canvas'); c.width = 1536; c.height = 480; const k = c.getContext('2d')!, gr = k.createLinearGradient(0, 0, 1536, 0); gr.addColorStop(0, '#d8437f'); gr.addColorStop(0.5, '#e8683f'); gr.addColorStop(1, '#7a52c9'); k.fillStyle = gr; k.fillRect(0, 0, 1536, 480); k.strokeStyle = '#ffe6b0'; k.lineWidth = 12; k.strokeRect(26, 26, 1484, 428); k.font = '236px Huninn'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillStyle = '#5b1f3f66'; [...'颱風假晚會'].forEach((t, i) => k.fillText(t, 238 + i * 265 + 8, 252)); k.fillStyle = '#fff6df'; [...'颱風假晚會'].forEach((t, i) => k.fillText(t, 238 + i * 265, 244));
+  const c = document.createElement('canvas'); c.width = 1536; c.height = 480; const k = c.getContext('2d')!, gr = k.createLinearGradient(0, 0, 1536, 0); gr.addColorStop(0, '#d8437f'); gr.addColorStop(0.5, '#e8683f'); gr.addColorStop(1, '#7a52c9'); k.fillStyle = gr; k.fillRect(0, 0, 1536, 480); k.strokeStyle = '#ffe6b0'; k.lineWidth = 12; k.strokeRect(26, 26, 1484, 428); k.font = '272px Huninn'; k.textAlign = 'center'; k.textBaseline = 'middle'; for (const [c0, o] of [['#5b1f3f66', 8], ['#fff6df', 0]] as [string, number][]) { k.fillStyle = c0; [...'雨停晚會'].forEach((t, i) => k.fillText(t, 258 + i * 340 + o, 244 + o)); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const pg = new THREE.PlaneGeometry(1.56, 0.488, 60, 8), pp = pg.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i); pp.setZ(i, 0.010 * Math.sin(x * 13) * (0.25 - y) + 0.004); } pg.computeVertexNormals(); const cloth = new THREE.Mesh(pg, paint({ map: t, side: THREE.DoubleSide, brush: 0.06, line: 0.35, extraFrag: 'gGlow=diffuseColor.rgb*.22;' })); cloth.position.set(0, 0.395, d / 2 + 0.028); cloth.receiveShadow = true; g.add(cloth);
-  g.position.copy(at(q.x, gnd(q.x, q.z), q.z)); g.rotation.y = 0.05; scene.add(g); return g;
+  g.position.copy(at(q.x, gnd(q.x, q.z), q.z)); g.rotation.y = 0.05; scene.add(g); tableG = g; return g;
 }
 /** 鏡球 */
 let ball: THREE.Mesh; const BALL = { x: 0, y: 1.97, z: FZ + 1.16, r: 0.18 };
 function mirrorBall() {
   ball = new THREE.Mesh(new THREE.SphereGeometry(BALL.r, 48, 32), new THREE.ShaderMaterial({ uniforms: { uSpin: partyU.uSpin, uDC: partyU.uDC }, vertexShader: 'varying vec3 vP,vW,vN; void main(){ vP=normalize(position); vN=normalize(mat3(modelMatrix)*normal); vW=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }',
     fragmentShader: /* glsl */`varying vec3 vP,vW,vN; uniform float uSpin; uniform vec3 uDC[4]; float h(vec2 p){ return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5); }
-    void main(){ float lat=asin(vP.y), rows=lat*5.8, r=floor(rows), cols=max(8.,floor(cos((r+.5)/5.8)*4.6)*8.), lon=(atan(vP.z,vP.x)/6.2831853+.5)*cols+uSpin*cols/8., c=floor(lon); vec2 f=abs(vec2(fract(lon),fract(rows))-.5); float edge=smoothstep(.50,.42,max(f.x,f.y)), k=h(vec2(mod(c,cols/8.),r)); vec3 V0=normalize(cameraPosition-vW), rf=reflect(-V0,normalize(vN+.35*(vec3(k,h(vec2(k,3.)),h(vec2(k,7.)))-.5)));
-      vec3 e=mix(vec3(.10,.12,.24),vec3(.62,.68,.86),smoothstep(-.3,.9,rf.y)); int j=int(mod(c+r,4.)); vec3 dc=j==0?uDC[0]:j==1?uDC[1]:j==2?uDC[2]:uDC[3]; e+=dc*smoothstep(.35,.9,k)*.75+vec3(1.,.95,.85)*smoothstep(.93,.985,dot(rf,normalize(vec3(-.3,.6,.7))))*1.3; gl_FragColor=vec4(e*edge+vec3(.05,.05,.09)*(1.-edge),.4); }` }));
+    void main(){ float lat=asin(vP.y), rows=lat*5.8, r=floor(rows), cols=max(16.,floor(cos((r+.5)/5.8)*2.3+.5)*16.), lon=(atan(vP.z,vP.x)/6.2831853+.5)*cols+uSpin*cols/16., c=floor(lon); vec2 f=abs(vec2(fract(lon),fract(rows))-.5); float edge=smoothstep(.50,.42,max(f.x,f.y)), k=h(vec2(mod(c,cols/16.),r)); vec3 V0=normalize(cameraPosition-vW), rf=reflect(-V0,normalize(vN+.35*(vec3(k,h(vec2(k,3.)),h(vec2(k,7.)))-.5)));
+      vec3 e=mix(vec3(.10,.12,.24),vec3(.62,.68,.86),smoothstep(-.3,.9,rf.y)); int j=int(4.*fract(k*7.3)); vec3 dc=j==0?uDC[0]:j==1?uDC[1]:j==2?uDC[2]:uDC[3]; e+=dc*smoothstep(.35,.9,k)*.75+vec3(1.,.95,.85)*smoothstep(.93,.985,dot(rf,normalize(vec3(-.3,.6,.7))))*1.3; gl_FragColor=vec4(e*edge+vec3(.05,.05,.09)*(1.-edge),.4); }` }));
   ball.position.copy(at(BALL.x, BALL.y, BALL.z)); scene.add(ball); const h = halo('#cfd8ff', 0.46, 0.30); h.position.copy(ball.position); scene.add(h);
   const rod = new Batch().add(new THREE.CylinderGeometry(0.006, 0.006, 0.12, 6), '#2a2430', new THREE.Matrix4().makeTranslation(0, 0.25, 0)).add(new THREE.CylinderGeometry(0.030, 0.036, 0.04, 16), '#8a8494', new THREE.Matrix4().makeTranslation(0, 0.18, 0)).mesh(solid({ line: 0.2 })); rod.position.copy(ball.position); scene.add(rod);
 }
@@ -145,15 +165,17 @@ let tailM: THREE.Mesh; const tailP = Array.from({ length: 12 }, () => V());
 
 /** 腳下的影子：跳越高越淡越小 */
 const blobs: { m: THREE.Mesh; o: () => THREE.Object3D; w: number }[] = [];
-function blob(o: () => THREE.Object3D, w: number) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ ...KEEP, uniforms: { a: { value: 0.6 } }, vertexShader: 'varying vec2 q; void main(){ q=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform float a; varying vec2 q; void main(){ float d=max(0.,1.-dot(q,q)); gl_FragColor=vec4(.07,.04,.13,a*smoothstep(0.,.75,d)); }' })); m.renderOrder = 3; scene.add(m); hideInMirror.push(m); blobs.push({ m, o, w }); }
+function blob(o: () => THREE.Object3D, w: number) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ ...KEEP, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6, uniforms: { a: { value: 0.6 } }, vertexShader: 'varying vec2 q; void main(){ q=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform float a; varying vec2 q; void main(){ float d=max(0.,1.-dot(q,q)); gl_FragColor=vec4(.07,.04,.13,a*smoothstep(0.,.75,d)); }' })); m.renderOrder = 3; scene.add(m); hideInMirror.push(m); blobs.push({ m, o, w }); }
 
 // ---- 跳舞 ----
 const BLINKS = [7.3, 15.6, 22.4, 30.7];
 const eyes = (off = 0) => { const t = ((B + off) % 32 + 32) % 32; return BLINKS.some((b) => t > b && t < b + 0.28); };
-function legs(n: Record<string, THREE.Object3D>, root: THREE.Object3D, wide: number, foot: number, lift: [number, number], out: [number, number]) {   // foot：腳踝在小腿座標的高度
-  root.updateWorldMatrix(true, false); for (const [k, s, i] of [['L', 1, 0], ['R', -1, 1]] as const) { const t = root.localToWorld(V(s * wide + out[i], -foot + lift[i] - 0.004 + rest(root), 0.02 + lift[i] * 0.6)); miss['leg' + k] = reach(n, 'leg' + k, 'shin' + k, V(0, foot, 0), t, [-0.12, 0.05 * s, 0.24, 0], 0.0006); n['shin' + k].rotation.x = Math.max(0, n['shin' + k].rotation.x); }
+/** 鞋底最低點離地多遠 */
+function sole(o: THREE.Object3D) { o.updateWorldMatrix(true, false); const v = V(), p = (o as THREE.Mesh).geometry.attributes.position; let y = 9; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); y = Math.min(y, v.y - L.height(v.x, v.z)); } return y; }
+/** 兩隻腳：lift 是鞋底離地多高（0＝踩在地上），wide 是兩腳張開多少 */
+function legs(n: Record<string, THREE.Object3D>, root: THREE.Object3D, wide: number, foot: number, lift: [number, number], out: [number, number]) {
+  root.updateWorldMatrix(true, false); for (const [k, s, i] of [['L', 1, 0], ['R', -1, 1]] as const) { const t = root.localToWorld(V(s * wide + out[i], -foot + lift[i], 0.02 + lift[i] * 0.6)); for (let j = 0; j < 5; j++) { reach(n, 'leg' + k, 'shin' + k, V(0, foot, 0), t, [-0.12, 0.05 * s, 0.24, 0], 0.0006); n['shin' + k].rotation.x = Math.max(0, n['shin' + k].rotation.x); const e = sole(n['shin' + k + '_m']) - lift[i] + 0.002; miss['foot' + k] = e; if (Math.abs(e) < 0.001) break; t.y -= e; } }
 }
-const restY = new Map<THREE.Object3D, number>(), rest = (o: THREE.Object3D) => restY.get(o) ?? 0;
 function people() {
   const { hero, uncle, granny, cat, wl, pn, wax, kite } = cast, y0 = (o: THREE.Object3D) => (o.userData.y6 ??= o.position.y);
   { // 女孩：A 兩手輪流往上舉；B 胸前拍手
@@ -163,20 +185,23 @@ function people() {
     rot(n.head, [-0.04 + 0.11 * d, -0.10 * s * A, 0.085 * osc(2, Math.PI / 2)]); face(n, eyes() ? 'eyesShut' : A > 0.5 ? 'eyes' : 'eyesHappy', 'mouthOpen'); const sw = osc(2, Math.PI / 2 - 0.7), v = dip(0.22, 1); rot(n.hairL, [0.05 * v, 0, 0.10 * sw + 0.05 * v]); rot(n.hairR, [0.05 * v, 0, 0.10 * sw - 0.05 * v]); rot(n.hairB, [-0.10 * v, 0, 0.06 * sw]); rot(n.ahoge, [0.22 * dip(0.3, 1) - 0.1, 0, 0.18 * sw]); if (n.coat) { n.coat.scale.set(1 + 0.05 * v, 1, 1 + 0.05 * v); rot(n.coat, [0, 0, 0.04 * sw]); } }
   { // 阿伯：右手搓唱片、左手推音量，跟著點頭。手的位置直接對到唱盤和混音器
     const n = uncle.rig.n, q = P.uncle, d = dip(), s = osc(4); put(uncle, q.x, STEP + q.up, q.z, q.yaw); n.body.position.y = 0.555 - 0.022 * d; n.body.position.x = 0.02 * osc(4, 0.6); rot(n.body, [0.15 + 0.03 * d, 0.05 * s, 0.02 * osc(4, 0.6)]); rot(n.legL, [-0.10, 0, 0.03]); rot(n.legR, [-0.10, 0, -0.03]); rot(n.shinL, [0.16]); rot(n.shinR, [0.16]);
-    const T = P.table, top = gnd(T.x, T.z) + T.h, ang = 0.10 * osc(1, 0.4) * ss(0.2, 0.7, osc(16, 0.8)); const rx = -0.345 + 0.05, rz = -0.085; miss.uncleR = reach(n, 'armR', 'foreR', PALM(-1), shopW(T.x + rx + 0.035 * Math.sin(ang * 6), top + 0.070, T.z + rz + 0.018 * Math.sin(ang * 6)), [-0.7, -0.15, -0.6, 0], 0.0015); const fz = 0.0 - 0.018 * osc(16); fader.position.z = fz; miss.uncleL = reach(n, 'armL', 'foreL', PALM(1), shopW(T.x + 0.085, top + 0.100, T.z + fz - 0.045), [-0.7, 0.0, -0.6, 0], 0.0015);
+    const T = P.table, top = gnd(T.x, T.z) + T.h, sc = Math.sin(TAU * B + 0.4) * ss(0.2, 0.7, osc(16, 0.8)), fz = -0.018 * osc(16); fader.position.z = fz;   // 右手搓唱片、左手慢慢推
+    for (const [k, sg, x, y, z, qx] of [['R', -1, T.x - 0.295 + 0.022 * sc, 0.070, T.z - 0.085 + 0.012 * sc, -0.15], ['L', 1, T.x + 0.085, 0.100, T.z + fz - 0.045, 0]] as [string, number, number, number, number, number][]) { const t = shopW(x, top + y, z); for (let i = 0; i < 4; i++) { miss['uncle' + k] = reach(n, 'arm' + k, 'fore' + k, PALM(sg), t, [-0.7, qx, -0.6, 0], 0.0015); const e = gap(n['hand' + k], fz) - 0.001; miss['gap' + k] = e + 0.001; if (Math.abs(e) < 0.0006) break; t.y -= e; } }
     rot(n.head, [0.10 + 0.17 * d, 0.14 * osc(8, 0.5), 0.05 * osc(4, 0.6)]); face(n, 'eyesHappy', stepA(5) > 0.5 ? 'mouthOpen' : 'mouthSoft'); }
   { // 阿嬤：坐著，點頭、第 2、4 拍拍手
-    const n = granny.rig.n, q = P.granny, d = dip(), c = clap(); put(granny, q.x, STEP, q.z, q.yaw); n.body.position.y = q.seat + 0.09 - 0.006 * d; rot(n.body, [0.06 + 0.02 * d, 0, 0.045 * osc(4)]); rot(n.legL, [-1.30, 0.20, 0.03]); rot(n.legR, [-1.30, -0.20, -0.03]); rot(n.shinL, [1.22 - 0.16 * dip(0, 2)]); rot(n.shinR, [1.22]);
+    const n = granny.rig.n, q = P.granny, d = dip(), c = clap(); put(granny, q.x, STEP, q.z, q.yaw); n.body.position.y = q.seat + 0.09 - 0.006 * d; rot(n.body, [0.06 + 0.02 * d, 0, 0.045 * osc(4)]); rot(n.legL, [-1.30, 0.20, 0.03]); rot(n.legR, [-1.30, -0.20, -0.03]); rot(n.shinL, [1.22]); rot(n.shinR, [1.22]);
     for (const [k, sg] of [['L', 1], ['R', -1]] as const) miss['gran' + k] = reach(n, 'arm' + k, 'fore' + k, PALM(sg), inBody(n, sg * (0.030 + 0.105 * (1 - c)), 0.215 + 0.02 * c, 0.285), [-0.7, 0.15 * sg, -0.9, 0]);
     rot(n.head, [0.06 + 0.11 * d, 0.10 + 0.08 * osc(8), 0.07 * osc(4)]); face(n, 'eyesHappy', 'mouthOpen'); }
   { // 貓：趴在喇叭上，戴耳機，頭跟尾巴打拍子
     const n = cat.rig.n, q = P.cat, d = dip(); put(cat, q.x, gnd(q.x, q.z) + SH + 0.004, q.z, q.yaw); n.body.position.y = 0.105 + 0.004 * dip(0.05); rot(n.body, [0, 0, 0.03]); (n.torso ?? n.body_m)?.scale.set(1.03, 1 - 0.02 * d, 1); for (const k of ['legFL', 'legFR']) rot(n[k], [-1.35]); for (const k of ['legBL', 'legBR']) rot(n[k], [1.25]);
     rot(n.head, [0.10 + 0.10 * d, 0.62 + 0.05 * osc(8), 0.05 + 0.05 * osc(4)]); n.head.position.y = y0(n.head) - 0.035 - 0.010 * d; face(n, stepA(9) > 0.5 ? 'eyesHappy' : 'eyesShut', ''); rot(n.earL, [0, 0, 0.12]); rot(n.earR, [0, 0, -0.12]); rot(n.tail0, [0.10, -0.75, 0]); for (let i = 1; i < 6; i++) rot(n[`tail${i}`], [0.10 + 0.02 * i, -0.22 + 0.20 * osc(2, -i * 0.45) * (i / 5), 0]); }
-  /** 島獸：跳起來、落地壓扁；手舉高 */
-  const beast = (a: typeof wl, q: { x: number; z: number; yaw: number }, o: { h: number; sq: number; tilt: number; turn: number; dx: number; arm: number; off: number; look: 'eyes' | 'eyesHappy' }) => { const n = a.rig.n, A = stepA(o.off), big = hop(), half = Math.pow(Math.abs(Math.sin(Math.PI * B / 2)), 0.85), j = mix(big, half * 1.25, 1 - A), s = alt(), land = Math.max(0, 1 - j * 3.2) * (A > 0.5 ? 1 : 0.5 + 0.5 * Math.cos(Math.PI * B)), up = Math.min(1, j * 1.4), g = gnd(q.x, q.z);
-    put(a, q.x + o.dx * osc(2, Math.PI / 2) * A, g + o.h * j, q.z, q.yaw + o.turn * osc(4) * A + 0.30 * o.turn * s * (1 - A)); n.body.position.y = y0(n.body); rot(n.body, [0.03, 0, o.tilt * s * (0.55 + 0.45 * A)]); const k = 1 - o.sq * land + 0.05 * up; n.body.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k));
-    for (const [f, sg] of [['footL', 1], ['footR', -1]] as const) if (n[f]) { n[f].position.y = y0(n[f]) - 0.012 * up; n[f].rotation.x = 0.45 * up; void sg; } for (const [f, sg] of [['armL', 1], ['armR', -1]] as const) if (n[f]) n[f].rotation.z = sg * (o.arm + 0.55 * up + 0.25 * sg * s); if (n.crown) rot(n.crown, [0.10 * dip(0.25, 1) - 0.05, 0, -0.14 * osc(2, Math.PI / 2 - 0.8)]); if (n.crowndry) n.crowndry.visible = false; if (n.drop) n.drop.visible = false; face(n, eyes(o.off * 3) ? 'eyesShut' : o.look, 'mouthOpen'); };
-  beast(wl, P.wl, { h: 0.115, sq: 0.13, tilt: 0.10, turn: 0.22, dx: 0.05, arm: 0.35, off: 4, look: 'eyes' }); beast(pn, P.pn, { h: 0.085, sq: 0.09, tilt: 0.15, turn: 0.30, dx: 0.06, arm: 0.45, off: 12, look: 'eyesHappy' }); beast(wax, P.wax, { h: 0.13, sq: 0.12, tilt: 0.11, turn: 0.26, dx: 0.045, arm: 0.40, off: 20, look: 'eyes' });
+  /** 島獸：落地一定在拍子上、最高點在兩拍中間。every＝每拍跳；even／odd＝兩拍跳一次，落在雙數拍／單數拍，中間那拍原地彈一下 */
+  const beast = (a: typeof wl, q: { x: number; z: number; yaw: number }, o: { how: 'every' | 'even' | 'odd'; h: number; sq: number; tilt: number; turn: number; dx: number; arm: number; off: number; look: 'eyes' | 'eyesHappy' }) => {
+    const n = a.rig.n, ev = o.how === 'every', od = o.how === 'odd' ? 1 : 0, fl = Math.floor(B + 1e-6), nb = Math.round(B), air = ev || fl % 2 !== od, j = air ? hop() : 0, hit = ev || nb % 2 === od, land = Math.pow(0.5 + 0.5 * Math.cos(TAU * B), 3) * (hit ? 1 : 0.55), up = Math.min(1, j * 1.3), g = gnd(q.x, q.z);
+    const p = (((B - 1 + od) % 4) + 4) % 4, side = ev ? Math.cos(Math.PI * B) : p < 1 ? -1 + 2 * ss(0, 1, p) : p < 2 ? 1 : p < 3 ? 1 - 2 * ss(0, 1, p - 2) : -1;   // 只有在空中才換邊，腳不會在地上滑
+    put(a, q.x + o.dx * side, g + o.h * j, q.z, q.yaw + o.turn * side); n.body.position.y = y0(n.body); rot(n.body, [0.03, 0, -o.tilt * side]); const k = 1 - o.sq * land + 0.05 * up; n.body.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k));
+    for (const f of ['footL', 'footR']) if (n[f]) { n[f].position.y = y0(n[f]) - 0.012 * up; n[f].rotation.x = 0.45 * up; } for (const [f, sg] of [['armL', 1], ['armR', -1]] as const) if (n[f]) n[f].rotation.z = sg * (o.arm + 0.65 * up + 0.22 * sg * side); if (n.crown) rot(n.crown, [0.10 * dip(0.25, 1) - 0.05, 0, 0.14 * osc(ev ? 2 : 4, ev ? Math.PI / 2 - 0.8 : 0)]); if (n.crowndry) n.crowndry.visible = false; if (n.drop) n.drop.visible = false; face(n, eyes(o.off) ? 'eyesShut' : o.look, 'mouthOpen'); };
+  beast(wl, P.wl, { how: 'every', h: 0.115, sq: 0.13, tilt: 0.09, turn: 0.16, dx: WAY.wl, arm: 0.35, off: 12, look: 'eyes' }); beast(pn, P.pn, { how: 'even', h: 0.130, sq: 0.10, tilt: 0.12, turn: 0.22, dx: WAY.pn, arm: 0.45, off: 4, look: 'eyesHappy' }); beast(wax, P.wax, { how: 'odd', h: 0.155, sq: 0.13, tilt: 0.10, turn: 0.20, dx: WAY.wax, arm: 0.40, off: 21, look: 'eyes' });
   { // 風吹仔：飄在空中搖
     const q = P.kite, r = kite.root, x = q.x + 0.10 * osc(4), y = q.y + 0.045 * (1 - 2 * dip(0, 1)) + 0.05 * osc(8, 1); r.visible = true; r.position.copy(at(x, y, q.z)); r.rotation.set(-0.05, -0.28 + 0.10 * osc(8), 0.17 * osc(4, 0.5)); r.scale.setScalar(0.86); r.updateWorldMatrix(true, false); const a = r.localToWorld(V(0, -0.54, -0.02)); tailP.forEach((p, i) => { const k = i / 11; p.copy(a).add(V(k * 0.24 + 0.17 * k * Math.sin(TAU * B / 4 - k * 4.2), -0.86 * k, 0.05 * Math.sin(TAU * B / 4 - k * 3))); });
     const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tailP.map((p) => p.clone())), 40, 0.008, 5); const n = g.attributes.position.count, c = new Float32Array(n * 4).fill(1); for (let i = 0; i < n; i++) c.set([0.55, 0.10, 0.08, 1], i * 4); g.setAttribute('color', new THREE.BufferAttribute(c, 4)); tailM.geometry.dispose(); tailM.geometry = g; cast.tail.bows.forEach((b, i) => { b.visible = true; b.position.copy(tailP[2 + i * 2]); b.rotation.set(0, -0.2, 0.30 * Math.sin(TAU * B / 4 - i)); b.scale.setScalar(1.25); }); }
@@ -193,36 +218,47 @@ export function setup(view: number[], bars = 8, SS = 2) {
   for (let i = 0; i < 5; i++) windU.uPush.value[i].set(0, 0, 0, 0); for (const f of windU.uFeet.value) f.set(0, -99, 0, 0); windU.uShow.value = 0; windU.uShelter.value.set(0, 0, 0, 0);
   cast.sky.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m?.uniforms?.uTime) m.uniforms.uTime = { value: 40 }; });
   scene.add(shop); let wall: THREE.Texture | null = null; scene.traverse((o) => { const m = ((o as THREE.Mesh).material as THREE.MeshLambertMaterial)?.map; if (m && (m.image as HTMLImageElement)?.width === 1406) wall = m; }); P5.cat.dark = 0.55; if (wall) glows(wall); else console.error('找不到店面貼圖');
-  shop.add(lampAt(-0.1, 1.18, FZ - 0.45, 0.2, 0.8)); const st = stool(P.granny.seat, 0.28, '#d9523c', '#bf4431'); st.position.set(P.granny.x, STEP, P.granny.z - 0.02); st.rotation.y = P.granny.yaw; shop.add(st);
+  shop.add(lampAt(-0.1, 1.18, FZ - 0.45, 0.2, 0.8)); const st = chair(P.granny.seat, 0.54, '#e0392c', '#c42e24'); st.position.set(P.granny.x, STEP, P.granny.z - 0.02); st.rotation.y = P.granny.yaw; shop.add(st);
   table(); speaker(P.spk[0].x, P.spk[0].z, '#ff6fa8'); speaker(P.spk[1].x, P.spk[1].z, '#45d6cc'); mirrorBall();
   ['#e8452f', '#ff9a3c', '#f2c230'].forEach((c, i) => { lantern(-3.05 + i * 0.56, 1.86, FZ + 0.62, c, 1, i); lantern(2.98 - i * 0.56, 1.86, FZ + 0.62, c, 1, i + 3); });
   bulbs(at(-4.7, 2.62, FZ + 1.9), at(-0.02, 3.20, FZ + 1.2), 0.34, 12, 0); bulbs(at(0.02, 3.20, FZ + 1.2), at(4.7, 2.62, FZ + 1.9), 0.34, 12, 2); bulbs(at(-4.6, 3.72, FZ + 0.6), at(4.6, 3.72, FZ + 0.6), 0.36, 19, 4);
   cast.uncle.rig.n.head.add(phones(0.328, 0.330, 0.165, 0.0, '#f2662f', 0.092)); cast.cat.rig.n.head.add(phones(0.238, 0.245, 0.115, 0.045, '#2fb6ad', 0.076));
   for (const k of ['L', 'R']) { const b = new Batch(); b.add(new THREE.SphereGeometry(0.093, 32, 22).scale(0.98, 0.90, 0.98), '#7a4c58', undefined, (p) => 0.86 + 0.14 * Math.min(1, Math.max(0, p.y / 0.09 + 0.6))); const m = b.mesh(paint({ vertexColors: true, ao: true, kind: 'char', line: 0.4, brush: 0.08 })); m.position.set(0, -0.004, -0.012); cast.granny.rig.n['shin' + k].add(m); }
-  blob(() => cast.hero.rig.root, 0.40); blob(() => cast.wl.rig.root, 0.46); blob(() => cast.pn.rig.root, 0.36); blob(() => cast.wax.rig.root, 0.36);
+  blob(() => cast.hero.rig.root, 0.38); blob(() => cast.wl.rig.root, 0.50); blob(() => cast.pn.rig.root, 0.38); blob(() => cast.wax.rig.root, 0.40);
   tailM = new THREE.Mesh(new THREE.BufferGeometry(), solid({ line: 0.2 })); tailM.frustumCulled = false; scene.add(tailM);
-  beam(at(-3.4, 3.3, FZ - 0.2), at(-0.6, 0.1, FZ + 2.6), V(0.9, 0, 0.3), 16, 0, 0, 1, 0.70); beam(at(3.4, 3.3, FZ - 0.2), at(0.6, 0.1, FZ + 2.6), V(-0.9, 0, 0.3), 16, 0, 1, 1, 0.70);
+  beam(at(-3.4, 3.3, FZ - 0.2), at(-0.6, 0.1, FZ + 2.6), V(0.9, 0, 0.3), 32, 0, 0, 1, 0.70); beam(at(3.4, 3.3, FZ - 0.2), at(0.6, 0.1, FZ + 2.6), V(-0.9, 0, 0.3), 32, 0, 1, 1, 0.70);
   for (const [x, i] of [[-3.0, 0], [-1.2, 1], [1.2, 2], [3.0, 3]]) beam(at(x, 1.5, -FZ - 1.2), at(x * 1.9, 8.2, -FZ - 1.6), V(x > 0 ? -1.5 : 1.5, 0, 0), 32, i * 0.8, i, 1.5, 0.9, 0);
-  wet(); wetU.uRing.value = 0; hideInMirror.push(wetM, ...beams.slice(0, 2).map((b) => b.m)); scene.traverse((o) => { const g = (o as THREE.Mesh).geometry; if (g?.getAttribute?.('aM')) hideInMirror.push(o); });
+  wet(); wetU.uRing.value = 0; wetU.uFar.value = 1; hideInMirror.push(wetM, ...beams.slice(0, 2).map((b) => b.m)); scene.traverse((o) => { const g = (o as THREE.Mesh).geometry; if (g?.getAttribute?.('aM')) hideInMirror.push(o); });
   const done = new Set<THREE.Material>(); scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (!m || done.has(m) || !(m as THREE.MeshLambertMaterial).isMeshLambertMaterial) return; done.add(m); addParty(m); });
   R.setPixelRatio(SS); R.setSize(1920, 1080, false); post.size(1920 * SS, 1080 * SS); cam.aspect = 16 / 9; cam.updateProjectionMatrix();
   scene.traverse((o) => { const l = o as THREE.DirectionalLight; if (l.isDirectionalLight) { l.shadow.mapSize.set(4096, 4096); l.shadow.map?.dispose(); l.shadow.map = null; Object.assign(l.shadow.camera, { left: -10, right: 10, top: 9, bottom: -8 }); l.shadow.camera.updateProjectionMatrix(); l.shadow.radius = 4; } });
 }
-/** 顏色慢慢輪：一圈 8 小節 */
-const hue = (i: number, out: THREE.Vector3, k: number) => { const n = PAL.length, x = (((B / 32) * 2 + i) % n + n) % n, a = PAL[Math.floor(x)], b = PAL[(Math.floor(x) + 1) % n], f = ss(0.25, 0.75, x % 1); return out.set(mix(a.r, b.r, f), mix(a.g, b.g, f), mix(a.b, b.b, f)).multiplyScalar(k); };
-export function tick(f: number) {
+/** 腳落地的漣漪：最近兩拍各看一次誰落地。只跟第幾拍有關，不記狀態，分兩半錄也一樣 */
+function ripples() {
+  const h = wetU.uHit.value, k0 = Math.floor(B + 1e-6); for (let i = 0; i < 8; i++) h[i].set(0, 0, 9, 0); let i = 0;
+  for (const k of [k0, k0 - 1]) { const age = (B - k) * 0.5, odd = ((k % 2) + 2) % 2, q4 = ((k % 4) + 4) % 4, add = (x: number, z: number, w: number) => { const p = at(x, 0, z); h[i++].set(p.x, p.z, age, w); };
+    add(P.hero.x + (odd ? -0.125 : 0.125), P.hero.z + 0.03, 0.55); add(P.wl.x + WAY.wl * (odd ? -1 : 1), P.wl.z, 0.85); if (odd) add(P.wax.x + WAY.wax * (q4 === 1 ? 1 : -1), P.wax.z, 1); else add(P.pn.x + WAY.pn * (q4 === 2 ? 1 : -1), P.pn.z, 0.9); }
+}
+/** 顏色慢慢輪：一圈 32 小節走完六色；短的試看在鄰色之間來回，頭尾才接得起來 */
+const hue = (i: number, out: THREE.Vector3, k: number) => { const n = PAL.length, x = ((i + (BARS >= 32 ? n * B / (BARS * 4) : 0.9 * Math.sin(TAU * B / 32))) % n + n) % n, a = PAL[Math.floor(x)], b = PAL[(Math.floor(x) + 1) % n], f = ss(0.25, 0.75, x % 1); return out.set(mix(a.r, b.r, f), mix(a.g, b.g, f), mix(a.b, b.b, f)).multiplyScalar(k); };
+export function tick(f: number, draw = true) {
   const N = frames(); B = ((f % N) + N) % N / BEAT; const u = B / (BARS * 4), t = u * 20 * Math.PI * Math.max(1, Math.round(BARS / 32)); S.t = t; windU.uTime.value = t; windU.uBreeze.value = 0.10; windU.uGust.value.set(-99, 1, 0, 0);
   const pt = partyU;
   // 位置、顏色、亮度：都是一圈整數次
   const slow = 0.94 + 0.06 * osc(16), set = (i: number, x: number, y: number, z: number, w: number) => { const p = at(x, y, z); pt.uPP.value[i].set(p.x, p.y, p.z, w); };
-  set(0, 0, 1.75, FZ + 1.75, 3.4); pt.uPC.value[0].set(1.0, 0.70, 0.42).multiplyScalar(1.15 * P.side * slow); set(1, -3.1 + 0.4 * osc(16), 2.1, FZ + 2.7, 5.2); hue(0, pt.uPC.value[1], 1.55 * P.side); set(2, 3.1 - 0.4 * osc(16), 2.1, FZ + 2.7, 5.2); hue(2, pt.uPC.value[2], 1.55 * P.side); set(3, 0.2, 2.5, FZ + 5.2, 9.0); pt.uPC.value[3].set(1.0, 0.86, 0.74).multiplyScalar(P.key); set(4, 0, 3.6, FZ + 0.9, 5.0); hue(3, pt.uPC.value[4], 0.95 * P.side);
+  set(0, 0, 1.75, FZ + 1.75, 3.4); pt.uPC.value[0].set(1.0, 0.70, 0.42).multiplyScalar(1.15 * P.side * slow); set(1, -3.1 + 0.4 * osc(32), 2.1, FZ + 2.7, 5.2); hue(0, pt.uPC.value[1], 1.55 * P.side); set(2, 3.1 - 0.4 * osc(32), 2.1, FZ + 2.7, 5.2); hue(2, pt.uPC.value[2], 1.55 * P.side); set(3, 0.2, 2.5, FZ + 5.2, 9.0); pt.uPC.value[3].set(1.0, 0.86, 0.74).multiplyScalar(P.key); set(4, 0, 3.6, FZ + 0.9, 5.0); hue(3, pt.uPC.value[4], 0.95 * P.side);
   pt.uBall.value.copy(at(BALL.x, BALL.y, BALL.z)); pt.uSpin.value = B / 32; pt.uDots.value = P.dots; for (let i = 0; i < 4; i++) hue(i * 1.5, pt.uDC.value[i], 1.6);
   for (const b of beams) { const k = Math.sin(TAU * B / b.n + b.ph), q = (b.m.material as THREE.ShaderMaterial).uniforms; q.p0.value.copy(b.from); q.p1.value.copy(b.to).addScaledVector(b.sw, k); hue(b.c * 1.5, q.c.value, P.beam * b.a); }
-  people(); for (const b of blobs) { const p = b.o().position, g = L.height(p.x, p.z), h = Math.max(0, p.y - g); b.m.position.set(p.x, g + 0.075, p.z + 0.02); b.m.scale.set(b.w * (1 - h * 1.2), 1, b.w * 0.62 * (1 - h * 1.2)); (b.m.material as THREE.ShaderMaterial).uniforms.a.value = 0.74 * (1 - h * 2.0); }
+  people(); ripples(); for (const b of blobs) { const p = b.o().position, g = L.height(p.x, p.z), h = Math.max(0, p.y - g); b.m.position.set(p.x, g + 0.016, p.z + 0.05); b.m.scale.set(b.w * (1 - h * 1.1), 1, b.w * 0.80 * (1 - h * 1.1)); (b.m.material as THREE.ShaderMaterial).uniforms.a.value = 0.86 * (1 - h * 3.6); }
   for (const s of swings) s.o.rotation.set(0, 0, s.k * osc(8, s.ph)); for (const c of cones) c.m.position.z = c.z + 0.012 * dip(0, 3); plates.forEach((p, i) => { p.rotation.y = -TAU * B / 4 * (i ? 1 : 1); });
   const lv = (ch: number) => 3.2 + 2.6 * dip(0, 1.1) + 0.7 * osc(4, ch * 2); for (const l of leds) l.m.visible = l.i < lv(l.ch);
   camera(0); applyMood(0); cast.sign.rotation.x = 0.012 * osc(16); cast.sky.position.x = Math.min(0, cam.position.x + 12);
   glowU.uLamp.value = 0.95; glowU.uGlass.value = 0.62; bulbU.value = 0.9; wetU.uWetK.value = 1; const lp = lightU.uLamps.value, a = at(-0.1, 1.05, FZ - 0.40), b = at(-2.45, 1.62, FZ + 1.0), c = at(2.45, 1.62, FZ + 1.0); lp[0].set(a.x, a.y, a.z, 0.9); lp[1].set(b.x, b.y, b.z, 0.34); lp[2].set(c.x, c.y, c.z, 0.34); lp[3].set(0, -50, 0, 0);
-  post.comp.uniforms.fade.value.w = 0; mirror(); render(look, 0);
+  post.comp.uniforms.fade.value.w = 0; if (draw) { mirror(); render(look, 0); }
+}
+/** 量動作：手離檯面、腳離地各幾公尺（tools/lofi6/measure.mjs 用） */
+export function measure() {
+  const o: Record<string, number> = { gapR: miss.gapR, gapL: miss.gapL }, v = V(), low = (r: THREE.Object3D, only?: string[]) => { let y = 9; r.updateWorldMatrix(true, true); r.traverse((q) => { const m = q as THREE.Mesh; if (!m.isMesh || !m.visible || (only && !only.some((k) => cast.hero.rig.n[k] === m || cast.hero.rig.n[k] === m.parent))) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); y = Math.min(y, v.y - L.height(v.x, v.z)); } }); return y; };
+  for (const [k, a] of [['旺來仔', cast.wl], ['土豆仔', cast.pn], ['蓮霧仔', cast.wax]] as const) o[k] = low(a.rig.root); o.女孩左腳 = low(cast.hero.rig.root, ['shinL']); o.女孩右腳 = low(cast.hero.rig.root, ['shinR']); return o;
 }
 export type { Rot };
