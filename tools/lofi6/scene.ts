@@ -45,7 +45,7 @@ export const PARTS: Record<string, Part> = {
   A5: { girl: 'ARAKAKWK', lap: -1, ev: [['duo', 8, 6], ['catLook', 21, 6]] },
   A6: { girl: 'AKKKAKAK', lap: 0, ev: [['girlGran', 5, 8], ['pnSpin', 23, 1]] },
   A7: { girl: 'AKAWAKRK', lap: 1, ev: [['unclePhone', 7, 6], ['kiteLoop', 17, 1], ['girlWave', 24, 4]] },
-  B1: { girl: 'AWRWASWK', lap: 1, loud: true, ev: [['uncleUp', 5, 4], ['granWave', 10, 6], ['girlSpin', 13, 1], ['wlSpin', 17, 1], ['uncleUp', 26, 5], ['wlSpin', 29, 1]] },
+  B1: { girl: 'ARWAWSWK', lap: 1, loud: true, ev: [['uncleUp', 9, 4], ['granWave', 10, 6], ['girlSpin', 15, 1], ['wlSpin', 17, 1], ['uncleUp', 26, 5], ['wlSpin', 29, 1]] },
   // 跨年直式短片（2026-12-31）：816 格。第 0～19 拍倒數、大家抬頭等，第 20 拍（第 300 格）爆開，第 52 拍（第 780 格）最後一個重音，之後停住
   NY: { girl: 'SWAWAW', lap: 1, ny: true, ev: [['uncleUp', 6, 3.5], ['granWave', 6, 4], ['wlSpin', 9, 1], ['girlSpin', 10, 1], ['pnSpin', 11, 1], ['uncleUp', 11, 2], ['granWave', 11.5, 9], ['uncleUp', 13.5, 9]] },
   // 跨年橫式（2026-12-31，key nye2027）：P1、P2 照 A 段的規則；C 越搖越起勁、最後 20 拍抬頭等；D 第 0 格爆開、最後 8 拍抬頭等；E 慢慢回到 A、最後 16 拍揮手停住。順序 P1 C D P2 D E（P2 前後都接 D：開頭放完最後一朵煙火，最後 6 拍抬頭看升空的光）
@@ -54,20 +54,24 @@ export const PARTS: Record<string, Part> = {
   C: { girl: 'AKRWSK', lap: 1, hz: true, fx: 'C', ev: [['uncleUp', 5, 4], ['wlSpin', 8, 1], ['granWave', 11, 5], ['pnSpin', 13, 1], ['uncleUp', 14, 3]] },
   D: { girl: 'AWARKW', lap: 1, hz: true, fx: 'D', ev: [['uncleUp', 1, 3], ['granWave', 1, 4], ['wlSpin', 5, 1], ['girlSpin', 7, 1], ['uncleUp', 9, 4], ['pnSpin', 11, 1], ['kiteLoop', 14, 1], ['granWave', 17, 5], ['uncleUp', 17, 4], ['wlSpin', 19, 1], ['girlSpin', 22, 1], ['pnSpin', 24, 1], ['uncleUp', 25, 4], ['kiteLoop', 27, 1], ['waxSpin', 28, 1]] },
   E: { girl: 'AWAKRA', lap: 1, hz: true, fx: 'E', ev: [['uncleUp', 1, 3], ['granWave', 1, 4], ['wlSpin', 4, 1], ['girlSpin', 6, 1], ['uncleUp', 11, 3], ['pnSpin', 13, 1], ['kiteFly', 17, 5], ['catLook', 28, 9], ['girlWave', 28.8, 9], ['uncleUp', 28.9, 9], ['granWave', 29, 9]] },
-  B2: { girl: 'AWARWSWK', lap: -1, loud: true, ev: [['duo', 4, 5], ['kiteLoop', 11, 1], ['uncleUp', 14, 5], ['pnSpin', 19, 1], ['granWave', 25, 6], ['girlSpin', 28, 1], ['kiteLoop', 30, 1]] },
+  B2: { girl: 'AKWRASWK', lap: -1, loud: true, ev: [['uncleUp', 5, 4], ['duo', 10, 5], ['kiteLoop', 11, 1], ['uncleUp', 15, 5], ['pnSpin', 19, 1], ['granWave', 25, 6], ['girlSpin', 28, 1], ['kiteLoop', 30, 1]] },
 };
-let PART = '', part = PARTS[''], M = 1, QT = 0, WARM = 0, UPK = 0, CH = 0, REAL = 0;                                     // M：動作大小（A 段＝1）；QT：B 段安靜那 4 小節＝1；WARM：燈泡多暖多亮
+let PART = '', part = PARTS[''], M = 1, QT = 0, GO = 0, WARM = 0, UPK = 0, CH = 0, REAL = 0;                                     // M：動作大小（A 段＝1）；QT：B 段安靜那 4 小節＝1；WARM：燈泡多暖多亮；GO：B 段晚會開到幾成（天空光束的顏色和擺幅）
 const OFF = { k: 0, b: 0, n: 1 };
 /** 這件小事做到哪了：k 淡入淡出、b 開始後第幾拍、n 總共幾拍 */
 const ev = (id: string, fade = 2, at = B) => { for (const [w, bar, n] of part.ev) if (w === id) { const b = at - (bar - 1) * 4, m = n * 4; if (b > 0 && b < m) return { k: ss(0, fade, b) * (1 - ss(m - fade, m, b)), b, n: m }; } return OFF; };
-/** B 段：第 21～24 小節（第 80～95 拍）沒有大鼓，動作收小，第 25 小節回來 */
+/** B 段跟著音樂走（2027-01-01 改）：P.cue＝[主旋律進來, 全開, 收大鼓, 大鼓回來, 開始收尾] 各在第幾小節，換成第幾拍。
+ *  進來之前只有燈泡慢慢轉暖黃；主旋律進來，光束和動作開始變大；全開那一拍大家一起跳；沒有大鼓就收小 */
+const cue = () => P.cue.map((b) => (b - 1) * 4) as [number, number, number, number, number];
 function mood() {
   if (part === PARTS.P2) { QT = CH = WARM = 0; M = 1; UPK = ss(121.6, 123.4, B) * (1 - ss(126.8, 128, B)); return; }
   if (part.fx === 'C') { QT = CH = 0; UPK = ss(67.4, 69.4, B) * (1 - ss(86.8, 88, B)); M = mix(mix(1, 1.3, ss(4, 60, B)), mix(0.35, 1, ss(70, 87, B)), ss(65.5, 69, B)); WARM = 0.55 * ss(8, 60, B) * (1 - ss(63, 70, B)); return; }
   if (part.fx === 'D') { QT = 0; UPK = ss(120.2, 122, B) * (1 - ss(126.8, 128, B)); M = mix(1 + 0.35 * ss(0, 1, B), mix(0.45, 1, ss(122, 127.5, B)), ss(118.5, 121, B)); WARM = ss(0, 2.2, B) * (1 - ss(119, 127, B)); CH = ss(0.1, 0.6, B) * (1 - ss(5, 7, B)) + ss(64.1, 64.6, B) * (1 - ss(68, 70, B)); return; }
   if (part.fx === 'E') { QT = UPK = 0; M = (1 + 0.35 * ss(0, 1, B) * (1 - ss(16, 88, B))) * (1 - 0.35 * ss(108, 113, B)) * (1 - 0.6 * ss(125, 126, REAL)); WARM = ss(0, 2.2, B) * (1 - 0.6 * ss(20, 110, B)); CH = ss(0.1, 0.6, B) * (1 - ss(5, 7, B)) + ss(111, 113, B); return; }
   if (part.ny) { const go = ss(19.4, 20.5, B); QT = 0; UPK = 1 - ss(19.2, 20.4, B); CH = ss(51.9, 52.5, B); M = mix(mix(0.35, 1.0, ss(2, 19, B)), 1.35, go) * (1 - 0.8 * ss(53, 54, REAL)); WARM = ss(19.6, 22, B); return; }
-  QT = part.loud ? ss(79.5, 81, B) * (1 - ss(95, 96, B)) : 0; M = mix(1 + (part.loud ? 0.35 * ss(0, 3, B) * (1 - ss(125, 128, B)) : 0), 0.35, QT); WARM = part.loud ? ss(0, 6, B) * (1 - ss(122, 128, B)) * (1 - 0.65 * ss(80, 85, B) * (1 - ss(93, 98, B))) : 0;
+  QT = GO = WARM = 0; M = 1; if (!part.loud) return; const [c1, c2, c3, c4, c5] = cue(), end = 1 - ss(c5, BARS * 4, B), dip3 = c4 > c3 ? ss(c3, c3 + 5, B) * (1 - ss(c4 - 3, c4 + 2, B)) : 0;
+  QT = c4 > c3 ? ss(c3 - 0.5, c3 + 1, B) * (1 - ss(c4 - 1, c4, B)) : 0; const go = 0.12 * ss(c1 - 0.5, c1 + 1.5, B) + 0.43 * ss(c1, c2, B) + 0.45 * ss(c2 - 0.5, c2 + 1.5, B);
+  GO = go * end * (1 - 0.65 * dip3); M = mix(1 + 0.45 * go * end, 0.35, QT); WARM = (0.50 * ss(0, c1, B) + 0.20 * ss(c1, c2, B) + 0.30 * ss(c2 - 1, c2 + 2, B)) * end * (1 - 0.65 * dip3);
 }
 /** 女孩現在跳哪個舞步（各佔多少） */
 function steps() { const o: Record<string, number> = { A: 0, K: 0, R: 0, W: 0, S: 0 }, g = part.girl;
@@ -81,7 +85,7 @@ const FXG: Record<string, [number, string][]> = {
 };
 interface Plan { up: boolean[]; amp: number[]; side: number[]; yaw: number[]; tilt: number[] } const plans: Record<string, Plan> = {};
 function plan(id: 'wl' | 'pn' | 'wax') {
-  const N = BARS * 4, up: boolean[] = [], amp: number[] = [], side = [id === 'wl' ? 1 : -1], yaw = [0], tilt = [1], L6 = part.loud, inside = (w: string, k: number) => { const e = part.ev.find(([a, bar, n]) => a === w && k >= (bar - 1) * 4 && k < (bar - 1 + n) * 4); return e ? k - (e[1] - 1) * 4 : -1; };
+  const N = BARS * 4, up: boolean[] = [], amp: number[] = [], side = [id === 'wl' ? 1 : -1], yaw = [0], tilt = [1], L6 = part.loud, [, c2, , c4, c5] = cue(), last = Math.floor(Math.min(c5, N - 4) / 4) * 4, inside = (w: string, k: number) => { const e = part.ev.find(([a, bar, n]) => a === w && k >= (bar - 1) * 4 && k < (bar - 1 + n) * 4); return e ? k - (e[1] - 1) * 4 : -1; };
   if (part.fx) {   // 跨年橫式：第 -1、-2 拍也寫上（＝前一段的最後兩拍），接點的落地和漣漪才接得起來
     const X = part.fx, base = (k: number) => id === 'wl' || k % 2 !== (id === 'wax' ? 1 : 0), rest = (k: number) => id === 'wl' ? k % 2 === 0 || k % 8 === 5 : k % 4 === (id === 'pn' ? 1 : 3), T0 = X === 'C' ? 66 : 120;   // rest：抬頭等的時候輕輕彈
     const U = (k: number) => X === 'E' ? k < 16 || (k < 124 && base(k)) : k === N - 1 || k === T0 ? false : k > T0 ? rest(k) : X === 'C' ? k >= 44 || base(k) : k < 32 || (k >= 64 && k < 96) || base(k);
@@ -97,8 +101,8 @@ function plan(id: 'wl' | 'pn' | 'wax') {
     }
   if (part.ny) { plans[id] = { up, amp, side, yaw, tilt }; return; }
   for (let k = 0; k < N; k++) {
-    let u = id === 'wl' || k % 2 !== (id === 'wax' ? 1 : 0), a = L6 && k > 0 && k < N - 2 ? (k >= 80 && k < 96 ? 0.20 : 1.35) : 1, dy = 0, to = 1; if (L6 && k >= 96 && k < 124) u = true;   // B 段最後那 7 小節大家每拍一起跳
-    if (inside('duo', k) >= 0 && id !== 'pn') u = true; if (inside(id + 'Spin', k) >= 0) { a *= 1.15; dy = u ? TAU / (id === 'wl' || L6 && k >= 96 ? 4 : 2) : 0; }
+    let u = id === 'wl' || k % 2 !== (id === 'wax' ? 1 : 0), a = L6 ? loudAmp(k, 1.6, 0.20) : 1, dy = 0, to = 1; if (L6 && (k === c2 || k === c4)) a = 1.9; if (L6 && (k >= c2 && k < c2 + 4 || k >= c4 && k < last)) u = true;   // B 段：全開的第一小節、大鼓回來之後，大家每拍一起跳
+    if (inside('duo', k) >= 0 && id !== 'pn') u = true; if (inside(id + 'Spin', k) >= 0) { a *= 1.15; dy = u ? TAU / (id === 'wl' || L6 && k >= c4 && k < last ? 4 : 2) : 0; }
     if (id === 'wax') { const b = inside('waxBig', k); if (b >= 0) { u = b >= 2; a = b === 2 ? 1.95 : 1; dy = b === 2 ? TAU : 0; } }
     if (id === 'pn') { const b = inside('pnRoll', k); if (b >= 0 && b < 18) { to = 2.5; a = 0.5; } }
     if (part === PARTS.P2 && k >= 124) { u = k === 126 && id === 'wl'; a = k === 126 ? 0.6 : 1; if (k === 125) u = up.filter(Boolean).length % 2 !== (id === 'wl' ? 1 : 0); if (k === 125) a = 0.5; }   // P2 接 D：最後兩拍跟 C、D 的最後兩拍一樣
@@ -107,6 +111,8 @@ function plan(id: 'wl' | 'pn' | 'wax') {
   for (let k = 0; k <= N; k++) { const b = inside('duo', k); if (b >= 1 && b < 23 && id !== 'pn') yaw[k] += id === 'wl' ? 0.95 : -0.55; }
   if (side[N] !== side[0]) console.error(`${id} 跳的次數不是雙數，頭尾接不起來`); plans[id] = { up, amp, side, yaw, tilt };
 }
+/** B 段第 k 拍跳多大：頭尾跟 A 段一樣是 1，主旋律進來開始變大，全開到 top，沒有大鼓時是 low */
+function loudAmp(k: number, top: number, low: number) { const [c1, c2, c3, c4, c5] = cue(), N = BARS * 4; if (k < c1 || k >= N - 2) return 1; if (k >= c3 && k < c4) return low; return k < c2 ? mix(1.08, mix(1, top, 0.65), (k - c1) / (c2 - c1)) : mix(top, 1, ss(c5, N - 2, k)); }
 let seed = 11; const rnd = () => ((seed = (seed * 48271) % 2147483647) / 2147483647), rr = (a: number, b: number) => a + (b - a) * rnd();
 const gnd = (x: number, z: number) => { const p = at(x, 0, z); return L.height(p.x, p.z) - 0.02; };
 
@@ -116,6 +122,7 @@ export const P = {
   wl: { x: 1.76, z: FZ + 2.10, yaw: -0.24 }, pn: { x: -2.80, z: FZ + 2.20, yaw: 0.36 }, wax: { x: 2.86, z: FZ + 1.55, yaw: -0.40 }, kite: { x: 3.42, y: 1.98, z: FZ + 0.95 },
   spk: [{ x: -1.27, z: FZ + 0.92 }, { x: 1.27, z: FZ + 0.92 }], cat: { x: 1.27, z: FZ + 0.96, yaw: -1.12 },
   key: 0.42, side: 0.86, dots: 0.85, beam: 0.30,
+  cue: [5, 9, 21, 25, 31.5],   // B 段的音樂：主旋律進來、全開、收大鼓、大鼓回來、開始收尾（第幾小節）。可以用 JS='P.cue=[…]' 換
 };
 
 /** 跳的時候左右移多遠 */
@@ -261,7 +268,7 @@ function legs(n: Record<string, THREE.Object3D>, root: THREE.Object3D, wide: num
 }
 const fxStep = (k: number) => { const X = part.fx, N = BARS * 4, T0 = X === 'C' ? 66 : 120; if (k < 0) return X === 'C' ? 1 : k === -1 ? 0 : 0.6; if (X === 'E') return k >= 125 ? 0 : mix(mix(1.3, 1, ss(16, 88, k)), 0.3, ss(108, 113, k)); return k === N - 1 ? 0 : k >= T0 ? 0.10 + 0.5 * ss(N - 9, N - 2, k) : X === 'C' ? mix(1, 1.3, ss(0, 60, k)) : 1.3; };
 /** 女孩抬腳多高：B 段大一點，安靜那 4 小節小一點 */
-const girlAmp = (k: number) => part.fx ? fxStep(k) : part === PARTS.P2 && k >= 124 ? (k === 127 ? 0 : 0.6) : part.ny ? (k < 19 ? 0.10 + 0.5 * ss(4, 18, k) : k < 20 || k >= 53 ? 0 : 1.3) : !part.loud || k <= 0 || k >= 126 ? 1 : k >= 80 && k < 96 ? 0.35 : 1.3;
+const girlAmp = (k: number) => part.fx ? fxStep(k) : part === PARTS.P2 && k >= 124 ? (k === 127 ? 0 : 0.6) : part.ny ? (k < 19 ? 0.10 + 0.5 * ss(4, 18, k) : k < 20 || k >= 53 ? 0 : 1.3) : !part.loud ? 1 : loudAmp(k, 1.45, 0.35);
 /** 貓最低的地方離喇叭上面多遠（回傳要往上抬多少） */
 function lowCat(n: Record<string, THREE.Object3D>, top: number) { n.body.updateWorldMatrix(true, true); const v = V(); let y = 9; for (const k of ['body_m', 'head_m', 'legFL', 'legFR', 'legBL', 'legBR']) { const m = n[k] as THREE.Mesh, p = m.geometry.attributes.position; for (let i = 0; i < p.count; i += 2) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); if (k.startsWith('leg') && v.z > P_SPK_FRONT()) continue; y = Math.min(y, v.y); } } return top - y; }
 const P_SPK_FRONT = () => at(0, 0, P.spk[1].z + 0.23).z;
@@ -352,7 +359,7 @@ export function tick(f: number, draw = true) {
   const slow = 0.94 + 0.06 * osc(16), set = (i: number, x: number, y: number, z: number, w: number) => { const p = at(x, y, z); pt.uPP.value[i].set(p.x, p.y, p.z, w); };
   set(0, 0, 1.75, FZ + 1.75, 3.4); pt.uPC.value[0].set(1.0, 0.70, 0.42).multiplyScalar(1.15 * P.side * slow * (1 + 0.30 * WARM)); set(1, -3.1 + 0.4 * osc(32), 2.1, FZ + 2.7, 5.2); hue(0, pt.uPC.value[1], 1.55 * P.side); set(2, 3.1 - 0.4 * osc(32), 2.1, FZ + 2.7, 5.2); hue(2, pt.uPC.value[2], 1.55 * P.side); set(3, 0.2, 2.5, FZ + 5.2, 9.0); pt.uPC.value[3].set(1.0, 0.86, 0.74).multiplyScalar(P.key * (1 + 0.10 * WARM)); set(4, 0, 3.6, FZ + 0.9, 5.0); hue(3, pt.uPC.value[4], 0.95 * P.side);
   pt.uBall.value.copy(at(BALL.x, BALL.y, BALL.z)); pt.uSpin.value = B / fit(32); pt.uDots.value = P.dots; for (let i = 0; i < 4; i++) hue(i * 1.5, pt.uDC.value[i], 1.6);
-  for (const b of beams) { const k = Math.sin(TAU * B / fit(b.n) + b.ph), q = (b.m.material as THREE.ShaderMaterial).uniforms; q.p0.value.copy(b.from); q.p1.value.copy(b.to).addScaledVector(b.sw, k); hue(b.c * 1.5, q.c.value, P.beam * b.a); }
+  for (const b of beams) { const k = Math.sin(TAU * B / fit(b.n) + b.ph), q = (b.m.material as THREE.ShaderMaterial).uniforms; q.p0.value.copy(b.from); q.p1.value.copy(b.to).addScaledVector(b.sw, k * (1 + 0.35 * GO)); const c = hue(b.c * 1.5, q.c.value, P.beam * b.a); if (GO) { const l = 0.3 * c.x + 0.5 * c.y + 0.2 * c.z, g = 1 + 0.9 * GO; c.set(Math.max(0, mix(l, c.x, 1 + 0.5 * GO)) * g, Math.max(0, mix(l, c.y, 1 + 0.5 * GO)) * g, Math.max(0, mix(l, c.z, 1 + 0.5 * GO)) * g); } }   // 晚會全開：光束顏色濃一點、擺得開一點
   if (part.ny && B > 53) B = 53 + 0.5 * (1 - Math.exp(-(REAL - 53) * 1.6)) + 0.02 * Math.sin((REAL - 53) * 1.5);   // 最後停在開心的姿勢，留一點呼吸
   if (part.fx === 'E' && B > 125) B = 125 + 0.5 * (1 - Math.exp(-(REAL - 125) * 1.6)) + 0.02 * Math.sin((REAL - 125) * 1.5);
   people(); ripples(); B = REAL; for (const b of blobs) { const p = b.o().position, g = L.height(p.x, p.z), h = Math.max(0, p.y - g); b.m.position.set(p.x, g + 0.016, p.z + 0.05); b.m.scale.set(b.w * (1 - h * 1.1), 1, b.w * 0.80 * (1 - h * 1.1)); (b.m.material as THREE.ShaderMaterial).uniforms.a.value = 0.86 * (1 - h * 3.6); }

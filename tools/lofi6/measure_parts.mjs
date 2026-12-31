@@ -3,7 +3,7 @@ import { chromium } from 'playwright'; import { launchQuiet } from '../quiet.mjs
 const parts = (process.argv[2] ?? 'A1,A2,A3,A4,A5,A6,A7,B1,B2').split(','), mm = (v) => (v * 1000).toFixed(0), b = await launchQuiet(chromium, { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }); let bad = 0;
 const one = async (part) => {
   const c = await b.newContext({ viewport: { width: 480, height: 270 } }), p = await c.newPage(); p.on('pageerror', (e) => { bad++; console.log('ERR', part, e.message); }); p.on('console', (q) => { if (q.type() === 'error') { bad++; console.log(part, q.text().slice(0, 300)); } });
-  await p.goto('http://127.0.0.1:5291/?mute&manual&step=free&friend&friend2&friend3&at=-9,-1&mood=rain'); await p.waitForFunction('window.__p', null, { timeout: 60000 });
+  await p.goto(`${process.env.URL ?? 'http://127.0.0.1:5291/'}?mute&manual&step=free&friend&friend2&friend3&at=-9,-1&mood=rain`); await p.waitForFunction('window.__p', null, { timeout: 60000 });
   const r = await p.evaluate(async (part) => { const s = await import('/tools/lofi6/scene.ts'); s.setup([-9.78, 1.62, 4.7, -10.08, 1.3, -3], 32, 0.25, part); const o = []; s.tick(0, true); for (let f = 0; f < 1920; f++) if ([0, 4, 7, 11].includes(f % 15)) { s.tick(f, false); o.push({ f, ...s.measure() }); } return o; }, part); await c.close();
   const out = [], say = (ok, t) => { bad += !ok; out.push((ok ? '' : '✗ ') + t); }, on = r.filter((q) => q.f % 15 === 0), lo = (v) => Math.min(...v), hi = (v) => Math.max(...v), at = (v) => r[v.indexOf(hi(v))].f;
   for (const k of ['旺來仔', '土豆仔', '蓮霧仔', '女孩左腳', '女孩右腳']) { const v = on.map((q) => q[k]), up = hi(r.map((q) => q[k])); say(hi(v) < 0.02 && lo(v) > -0.035, `${k} 正拍離地 ${mm(lo(v))}～${mm(hi(v))}、最高 ${mm(up)}`); }
