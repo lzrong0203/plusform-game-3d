@@ -22,5 +22,6 @@
 | （沒有檔案） | 風聲、撐傘聲、音效 | 程式合成 | src/sound.ts | — |
 | public/icons/icon-180、icon-192.png、share.jpg | 分頁圖示、分享連結時的縮圖 | 遊戲畫面截圖（旺來仔、標題畫面） | tools/shot.mjs | Claude |
 | public/fonts/huninn.woff2 | 介面字型 | jf open 粉圓 2.1 的子集 | 授權見 public/fonts/jf-openhuninn-LICENSE.txt | — |
+| tools/lofi6/nye.ttf | 跨年短片燈牌的字（只含「2027 跨年晚會」） | jf open 粉圓 2.1 的子集 | 授權同上；遊戲本身沒有用到 | — |
 
 程式庫：three.js 0.188（MIT）。

@@ -9,7 +9,8 @@ import { S, cast } from '../../src/state';
 import { R, applyMood, cam, post, render, scene, setMood } from '../../src/stage';
 import { camera, look, setCam } from '../../src/camera';
 import { Batch } from '../../src/world';
-import { ADD, FZ, KEEP, STEP, TFN, TILE, at, bulbU, face, glowU, glows, hideInMirror, lampAt, mirror, put, rot, shop, stool, wet, wetM, wetU, P as P5, type Rot } from '../lofi/scene';
+import { ADD, FZ, KEEP, STEP, TFN, TILE, at, bulbU, face, glowU, glows, hideInMirror, lampAt, mirSize, mirror, put, rot, shop, stool, wet, wetM, wetU, P as P5, type Rot } from '../lofi/scene';
+import { nyBuild, nyTick, NYP } from './nye';
 
 export const BEAT = 15; let BARS = 8; export const frames = () => BARS * 4 * BEAT;
 const TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), mix = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -32,7 +33,7 @@ const clap = () => Math.pow(0.5 + 0.5 * Math.cos(Math.PI * (B - 1)), 5);
 // ---- 正式版：七段 A、兩段 B。每段 32 小節（BARS=32），用 shot.mjs 的 PART=A1…A7、B1、B2 選 ----
 // 頭尾那幾拍九段都一樣（小事只排在中間、女孩第一個舞步都是 A、最後一個都是 K），所以任何一段都能接任何一段。
 /** girl：女孩每 4 小節換一個舞步（A 輪流舉手、K 拍手、R 兩手在胸前繞圈、W 雙手舉高搖、S 輕輕晃）；ev：[誰做什麼, 第幾小節開始, 幾小節]；lap：燈光顏色怎麼輪（1 順、-1 逆、0 來回） */
-interface Part { girl: string; ev: [string, number, number][]; lap: number; loud?: boolean }
+interface Part { girl: string; ev: [string, number, number][]; lap: number; loud?: boolean; ny?: boolean }
 export const PARTS: Record<string, Part> = {
   '': { girl: 'AKAKAKAK', ev: [], lap: 1 },
   A1: { girl: 'AKAKRKAK', lap: 1, ev: [['catRoll', 8, 7], ['wlSpin', 22, 1]] },
@@ -43,20 +44,30 @@ export const PARTS: Record<string, Part> = {
   A6: { girl: 'AKKKAKAK', lap: 0, ev: [['girlGran', 5, 8], ['pnSpin', 23, 1]] },
   A7: { girl: 'AKAWAKRK', lap: 1, ev: [['unclePhone', 7, 6], ['kiteLoop', 17, 1], ['girlWave', 24, 4]] },
   B1: { girl: 'AWRWASWK', lap: 1, loud: true, ev: [['uncleUp', 5, 4], ['granWave', 10, 6], ['girlSpin', 13, 1], ['wlSpin', 17, 1], ['uncleUp', 26, 5], ['wlSpin', 29, 1]] },
+  // 跨年直式短片（2026-12-31）：816 格。第 0～19 拍倒數、大家抬頭等，第 20 拍（第 300 格）爆開，第 52 拍（第 780 格）最後一個重音，之後停住
+  NY: { girl: 'SWAWAW', lap: 1, ny: true, ev: [['uncleUp', 6, 3.5], ['granWave', 6, 4], ['wlSpin', 9, 1], ['girlSpin', 10, 1], ['pnSpin', 11, 1], ['uncleUp', 11, 2], ['granWave', 11.5, 9], ['uncleUp', 13.5, 9]] },
   B2: { girl: 'AWARWSWK', lap: -1, loud: true, ev: [['duo', 4, 5], ['kiteLoop', 11, 1], ['uncleUp', 14, 5], ['pnSpin', 19, 1], ['granWave', 25, 6], ['girlSpin', 28, 1], ['kiteLoop', 30, 1]] },
 };
-let part = PARTS[''], M = 1, QT = 0, WARM = 0;                                     // M：動作大小（A 段＝1）；QT：B 段安靜那 4 小節＝1；WARM：燈泡多暖多亮
+let part = PARTS[''], M = 1, QT = 0, WARM = 0, UPK = 0, CH = 0, REAL = 0;                                     // M：動作大小（A 段＝1）；QT：B 段安靜那 4 小節＝1；WARM：燈泡多暖多亮
 const OFF = { k: 0, b: 0, n: 1 };
 /** 這件小事做到哪了：k 淡入淡出、b 開始後第幾拍、n 總共幾拍 */
 const ev = (id: string, fade = 2, at = B) => { for (const [w, bar, n] of part.ev) if (w === id) { const b = at - (bar - 1) * 4, m = n * 4; if (b > 0 && b < m) return { k: ss(0, fade, b) * (1 - ss(m - fade, m, b)), b, n: m }; } return OFF; };
 /** B 段：第 21～24 小節（第 80～95 拍）沒有大鼓，動作收小，第 25 小節回來 */
-function mood() { QT = part.loud ? ss(79.5, 81, B) * (1 - ss(95, 96, B)) : 0; M = mix(1 + (part.loud ? 0.35 * ss(0, 3, B) * (1 - ss(125, 128, B)) : 0), 0.35, QT); WARM = part.loud ? ss(0, 6, B) * (1 - ss(122, 128, B)) * (1 - 0.65 * ss(80, 85, B) * (1 - ss(93, 98, B))) : 0; }
+function mood() {
+  if (part.ny) { const go = ss(19.4, 20.5, B); QT = 0; UPK = 1 - ss(19.2, 20.4, B); CH = ss(51.9, 52.5, B); M = mix(mix(0.35, 1.0, ss(2, 19, B)), 1.35, go) * (1 - 0.8 * ss(53, 54, REAL)); WARM = ss(19.6, 22, B); return; }
+  QT = part.loud ? ss(79.5, 81, B) * (1 - ss(95, 96, B)) : 0; M = mix(1 + (part.loud ? 0.35 * ss(0, 3, B) * (1 - ss(125, 128, B)) : 0), 0.35, QT); WARM = part.loud ? ss(0, 6, B) * (1 - ss(122, 128, B)) * (1 - 0.65 * ss(80, 85, B) * (1 - ss(93, 98, B))) : 0;
+}
 /** 女孩現在跳哪個舞步（各佔多少） */
-function steps() { const o: Record<string, number> = { A: 0, K: 0, R: 0, W: 0, S: 0 }, g = part.girl, j = Math.round(B / 16), k = ss(-0.22, 0.22, Math.sin(Math.PI * (B - 16 * j) / 16)); o[g[j % 8]] += k; o[g[(j + 7) % 8]] += 1 - k; return o; }
+function steps() { const o: Record<string, number> = { A: 0, K: 0, R: 0, W: 0, S: 0 }, g = part.girl; if (part.ny) { const at0 = [-9, 20, 28, 36, 44, 51.4]; for (let i = 0; i < 6; i++) o[g[i]] += ss(at0[i] - 0.6, at0[i] + 0.4, B) * (i < 5 ? 1 - ss(at0[i + 1] - 0.6, at0[i + 1] + 0.4, B) : 1); return o; } const j = Math.round(B / 16), k = ss(-0.22, 0.22, Math.sin(Math.PI * (B - 16 * j) / 16)); o[g[j % 8]] += k; o[g[(j + 7) % 8]] += 1 - k; return o; }
 /** 島獸每一拍做什麼：先排好整段，不記狀態。up 這拍有沒有跳、amp 跳多大、side 站哪邊、yaw 多轉多少、tilt 歪多大 */
 interface Plan { up: boolean[]; amp: number[]; side: number[]; yaw: number[]; tilt: number[] } const plans: Record<string, Plan> = {};
 function plan(id: 'wl' | 'pn' | 'wax') {
   const N = BARS * 4, up: boolean[] = [], amp: number[] = [], side = [id === 'wl' ? 1 : -1], yaw = [0], tilt = [1], L6 = part.loud, inside = (w: string, k: number) => { const e = part.ev.find(([a, bar, n]) => a === w && k >= (bar - 1) * 4 && k < (bar - 1 + n) * 4); return e ? k - (e[1] - 1) * 4 : -1; };
+  if (part.ny) for (let k = 0; k < N; k++) {   // 等的時候輕輕彈、越來越起勁；第 20 拍一起大跳；第 51 拍蹲一下、第 52 拍（最後一個重音）一起大跳，第 53 拍落地停住
+      const wait = k < 20, u = wait ? k < 19 && (id === 'wl' ? k % 2 === 0 : k % 4 === (id === 'pn' ? 1 : 3)) || (k >= 12 && k < 19 && id === 'wl') : k < 53 && k !== 51 && (k < 32 || k >= 44 || id === 'wl' || k % 2 !== (id === 'wax' ? 1 : 0)), a = wait ? 0.16 + 0.44 * ss(2, 18, k) : k === 20 || k === 52 ? 1.9 : 1.35, dy = inside(id + 'Spin', k) >= 0 && u ? TAU / (id === 'pn' ? 2 : 4) : 0;
+      up.push(u); amp.push(a); side.push(u ? -side[k] : side[k]); yaw.push(yaw[k] + dy); tilt.push(1);
+    }
+  if (part.ny) { plans[id] = { up, amp, side, yaw, tilt }; return; }
   for (let k = 0; k < N; k++) {
     let u = id === 'wl' || k % 2 !== (id === 'wax' ? 1 : 0), a = L6 && k > 0 && k < N - 2 ? (k >= 80 && k < 96 ? 0.20 : 1.35) : 1, dy = 0, to = 1; if (L6 && k >= 96 && k < 124) u = true;   // B 段最後那 7 小節大家每拍一起跳
     if (inside('duo', k) >= 0 && id !== 'pn') u = true; if (inside(id + 'Spin', k) >= 0) { a *= 1.15; dy = u ? TAU / (id === 'wl' || L6 && k >= 96 ? 4 : 2) : 0; }
@@ -178,7 +189,7 @@ function table() {
   // 糖果罐：看得出是柑仔店的櫃檯
   for (const [x, z, cs] of [[-0.735, 0.10, ['#ff6b5e', '#ffd27a', '#ff9ec2']], [0.735, 0.10, ['#63d3c6', '#ffe08a', '#b79bff']], [0.735, -0.12, ['#ff9b54', '#fff0c9', '#ff6b5e']]] as [number, number, string[]][]) { const j = new Batch(); for (let i = 0; i < 46; i++) { const a = rr(0, TAU), r = 0.050 * Math.sqrt(rnd()); j.add(new THREE.SphereGeometry(0.0155, 10, 8), cs[i % 3], new THREE.Matrix4().makeTranslation(x + Math.cos(a) * r, h + 0.022 + 0.095 * (i / 46), z + Math.sin(a) * r)); } j.add(new THREE.CylinderGeometry(0.050, 0.050, 0.030, 28), '#d9503f', new THREE.Matrix4().makeTranslation(x, h + 0.176, z)); g.add(j.mesh(solid({ line: 0.3 }))); const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.070, 0.070, 0.155, 32, 1, true), new THREE.ShaderMaterial({ ...KEEP, side: THREE.DoubleSide, vertexShader: 'varying vec3 n; void main(){ n=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 n; void main(){ float f=pow(1.-abs(n.z),2.), s=smoothstep(.90,.97,dot(n,normalize(vec3(-.55,.0,.8)))); gl_FragColor=vec4(vec3(.85,.93,1.),.10+.45*f+.5*s); }' })); gl.position.set(x, h + 0.082, z); gl.renderOrder = 4; g.add(gl); }
   // 前面的布條
-  const c = document.createElement('canvas'); c.width = 1536; c.height = 480; const k = c.getContext('2d')!, gr = k.createLinearGradient(0, 0, 1536, 0); gr.addColorStop(0, '#d8437f'); gr.addColorStop(0.5, '#e8683f'); gr.addColorStop(1, '#7a52c9'); k.fillStyle = gr; k.fillRect(0, 0, 1536, 480); k.strokeStyle = '#ffe6b0'; k.lineWidth = 12; k.strokeRect(26, 26, 1484, 428); k.font = '272px Huninn'; k.textAlign = 'center'; k.textBaseline = 'middle'; for (const [c0, o] of [['#5b1f3f66', 8], ['#fff6df', 0]] as [string, number][]) { k.fillStyle = c0; [...'雨停晚會'].forEach((t, i) => k.fillText(t, 258 + i * 340 + o, 244 + o)); }
+  const c = document.createElement('canvas'); c.width = 1536; c.height = 480; const k = c.getContext('2d')!, gr = k.createLinearGradient(0, 0, 1536, 0); gr.addColorStop(0, '#d8437f'); gr.addColorStop(0.5, '#e8683f'); gr.addColorStop(1, '#7a52c9'); k.fillStyle = gr; k.fillRect(0, 0, 1536, 480); k.strokeStyle = '#ffe6b0'; k.lineWidth = 12; k.strokeRect(26, 26, 1484, 428); k.font = '272px Huninn'; k.textAlign = 'center'; k.textBaseline = 'middle'; for (const [c0, o] of [['#5b1f3f66', 8], ['#fff6df', 0]] as [string, number][]) { k.fillStyle = c0; if (part.ny) { k.font = '188px HuninnNY'; k.fillText('2027 跨年晚會', 768 + o, 246 + o); } else [...'雨停晚會'].forEach((t, i) => k.fillText(t, 258 + i * 340 + o, 244 + o)); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const pg = new THREE.PlaneGeometry(1.56, 0.488, 60, 8), pp = pg.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i); pp.setZ(i, 0.010 * Math.sin(x * 13) * (0.25 - y) + 0.004); } pg.computeVertexNormals(); const cloth = new THREE.Mesh(pg, paint({ map: t, side: THREE.DoubleSide, brush: 0.06, line: 0.35, extraFrag: 'gGlow=diffuseColor.rgb*.22;' })); cloth.position.set(0, 0.395, d / 2 + 0.028); cloth.receiveShadow = true; g.add(cloth);
   g.position.copy(at(q.x, gnd(q.x, q.z), q.z)); g.rotation.y = 0.05; scene.add(g); tableG = g; return g;
 }
@@ -220,7 +231,7 @@ function legs(n: Record<string, THREE.Object3D>, root: THREE.Object3D, wide: num
   root.updateWorldMatrix(true, false); for (const [k, s, i] of [['L', 1, 0], ['R', -1, 1]] as const) { const t = root.localToWorld(V(s * wide + out[i], -foot + lift[i], 0.02 + lift[i] * 0.6)); for (let j = 0; j < 5; j++) { reach(n, 'leg' + k, 'shin' + k, V(0, foot, 0), t, [-0.12, 0.05 * s, 0.24, 0], 0.0006); n['shin' + k].rotation.x = Math.max(0, n['shin' + k].rotation.x); const e = sole(n['shin' + k + '_m']) - lift[i] + 0.002; miss['foot' + k] = e; if (Math.abs(e) < 0.001) break; t.y -= e; } }
 }
 /** 女孩抬腳多高：B 段大一點，安靜那 4 小節小一點 */
-const girlAmp = (k: number) => !part.loud || k <= 0 || k >= 126 ? 1 : k >= 80 && k < 96 ? 0.35 : 1.3;
+const girlAmp = (k: number) => part.ny ? (k < 19 ? 0.10 + 0.5 * ss(4, 18, k) : k < 20 || k >= 53 ? 0 : 1.3) : !part.loud || k <= 0 || k >= 126 ? 1 : k >= 80 && k < 96 ? 0.35 : 1.3;
 /** 貓最低的地方離喇叭上面多遠（回傳要往上抬多少） */
 function lowCat(n: Record<string, THREE.Object3D>, top: number) { n.body.updateWorldMatrix(true, true); const v = V(); let y = 9; for (const k of ['body_m', 'head_m', 'legFL', 'legFR', 'legBL', 'legBR']) { const m = n[k] as THREE.Mesh, p = m.geometry.attributes.position; for (let i = 0; i < p.count; i += 2) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); if (k.startsWith('leg') && v.z > P_SPK_FRONT()) continue; y = Math.min(y, v.y); } } return top - y; }
 const P_SPK_FRONT = () => at(0, 0, P.spk[1].z + 0.23).z;
@@ -239,20 +250,20 @@ function people() {
       if (w.R) t.add(V(sg * HERO.rx, HERO.ry + 0.065 * Math.sin(ro), HERO.rz + 0.045 * Math.cos(ro)).multiplyScalar(w.R)); if (w.W) t.add(V(sg * 0.22 + 0.09 * sway, 0.52 + 0.03 * d, 0.10).multiplyScalar(w.W)); if (w.S) t.add(V(sg * (0.05 + 0.01 * osc(4)), 0.225 + 0.01 * osc(8), 0.225).multiplyScalar(w.S));
       if (tw.k) t.lerp(V(sg * 0.38, 0.40, 0.02), tw.k); if (wv.k) t.lerp(sg < 0 ? V(-0.27 + 0.075 * osc(1), 0.56, 0.12) : V(0.20, 0.17, 0.13), wv.k);
       miss['hero' + k] = reach(n, 'arm' + k, 'fore' + k, PALM(sg), inBody(n, t.x, t.y, t.z), [-0.7, 0.5 * sg, -0.9, 0]); }
-    rot(n.head, [-0.04 + 0.11 * d, -0.10 * s * A - 0.30 * gr.k + 0.10 * wv.k, 0.085 * osc(2, Math.PI / 2) * way + 0.06 * osc(8) * w.S + 0.07 * sway * w.W]); face(n, eyes() ? 'eyesShut' : A + w.W > 0.5 || wv.k > 0.5 ? 'eyes' : 'eyesHappy', w.S > 0.5 ? 'mouthSoft' : 'mouthOpen'); const sw = osc(2, Math.PI / 2 - 0.7), v = dip(0.22, 1); rot(n.hairL, [0.05 * v, 0, 0.10 * sw + 0.05 * v]); rot(n.hairR, [0.05 * v, 0, 0.10 * sw - 0.05 * v]); rot(n.hairB, [-0.10 * v, 0, 0.06 * sw]); rot(n.ahoge, [0.22 * dip(0.3, 1) - 0.1, 0, 0.18 * sw]); if (n.coat) { n.coat.scale.set(1 + 0.05 * v, 1, 1 + 0.05 * v); rot(n.coat, [0, 0, 0.04 * sw]); } }
+    rot(n.head, [-0.04 + 0.11 * d - 0.30 * UPK, -0.10 * s * A - 0.30 * gr.k + 0.10 * wv.k, 0.085 * osc(2, Math.PI / 2) * way + 0.06 * osc(8) * w.S + 0.07 * sway * w.W]); face(n, CH > 0.9 ? 'eyesHappy' : eyes() ? 'eyesShut' : UPK > 0.5 || A + w.W > 0.5 || wv.k > 0.5 ? 'eyes' : 'eyesHappy', part.ny && B > 16 && B < 19.8 ? 'mouthOh' : w.S > 0.5 ? 'mouthSoft' : 'mouthOpen'); const sw = osc(2, Math.PI / 2 - 0.7), v = dip(0.22, 1); rot(n.hairL, [0.05 * v, 0, 0.10 * sw + 0.05 * v]); rot(n.hairR, [0.05 * v, 0, 0.10 * sw - 0.05 * v]); rot(n.hairB, [-0.10 * v, 0, 0.06 * sw]); rot(n.ahoge, [0.22 * dip(0.3, 1) - 0.1, 0, 0.18 * sw]); if (n.coat) { n.coat.scale.set(1 + 0.05 * v, 1, 1 + 0.05 * v); rot(n.coat, [0, 0, 0.04 * sw]); } }
   { // 阿伯：右手搓唱片、左手推音量，跟著點頭。手的位置直接對到唱盤和混音器
     const n = uncle.rig.n, q = P.uncle, d = dip() * M, s = osc(4) * Math.min(1.3, M), hi = ev('uncleUp'), ph = ev('unclePhone'); put(uncle, q.x, STEP + q.up, q.z, q.yaw); n.body.position.y = 0.555 - 0.022 * d; n.body.position.x = 0.02 * osc(4, 0.6); rot(n.body, [0.15 + 0.03 * d, 0.05 * s, 0.02 * osc(4, 0.6)]); rot(n.legL, [-0.10, 0, 0.03]); rot(n.legR, [-0.10, 0, -0.03]); rot(n.shinL, [0.16]); rot(n.shinR, [0.16]);
     const T = P.table, top = gnd(T.x, T.z) + T.h, sc = Math.sin(TAU * B + 0.4) * ss(0.2, 0.7, osc(16, 0.8)) * (1 - QT), fz = -0.018 * osc(16); fader.position.z = fz;   // 右手搓唱片、左手慢慢推
     for (const [k, sg, x, y, z, qx] of [['R', -1, T.x - 0.295 + 0.022 * sc, 0.070, T.z - 0.085 + 0.012 * sc, -0.15], ['L', 1, T.x + 0.085, 0.100, T.z + fz - 0.045, 0]] as [string, number, number, number, number, number][]) { const t = shopW(x, top + y, z); for (let i = 0; i < 4; i++) { miss['uncle' + k] = reach(n, 'arm' + k, 'fore' + k, PALM(sg), t, [-0.7, qx, -0.6, 0], 0.0015); const e = gap(n['hand' + k], fz) - 0.001; miss['gap' + k] = e + 0.001; if (Math.abs(e) < 0.0006) break; t.y -= e; }
       const go = k === 'L' ? hi : ph; if (go.k) { t.lerp(k === 'L' ? inBody(n, 0.36, 0.50 + 0.07 * dip(0.5, 1), 0.17) : inBody(n, -0.415, 0.560, 0.13), go.k); reach(n, 'arm' + k, 'fore' + k, PALM(sg), t, k === 'L' ? [-1.6, 0.6, -0.5, 0] : [-1.3, -0.7, -1.2, 0], 0.0015); miss['gap' + k] = 0.001; } }   // 離開檯面：先算好貼著檯面的位置，再慢慢移過去
-    rot(n.head, [0.10 + 0.17 * d - 0.10 * hi.k, 0.14 * osc(8, 0.5), 0.05 * osc(4, 0.6) + 0.13 * ph.k]); face(n, ph.k > 0.5 ? 'eyesShut' : 'eyesHappy', hi.k > 0.5 || stepA(5) > 0.5 ? 'mouthOpen' : 'mouthSoft'); }
+    rot(n.head, [0.10 + 0.17 * d * (1 - 0.6 * UPK) - 0.10 * hi.k - 0.26 * UPK, 0.14 * osc(8, 0.5), 0.05 * osc(4, 0.6) + 0.13 * ph.k]); face(n, ph.k > 0.5 ? 'eyesShut' : 'eyesHappy', hi.k > 0.5 || stepA(5) > 0.5 ? 'mouthOpen' : 'mouthSoft'); }
   { // 阿嬤：坐著，點頭、第 2、4 拍拍手
-    const n = granny.rig.n, q = P.granny, d = dip() * M, c = clap() * (1 - QT), wv = ev('granWave'), gr = ev('girlGran', 3), sw4 = osc(4); put(granny, q.x, STEP, q.z, q.yaw); n.body.position.y = q.seat + 0.09 - 0.006 * d; rot(n.body, [0.06 + 0.02 * d, 0, 0.045 * sw4 * (1 + 0.9 * wv.k)]); rot(n.legL, [-1.30, 0.20, 0.03]); rot(n.legR, [-1.30, -0.20, -0.03]); rot(n.shinL, [1.22]); rot(n.shinR, [1.22]);
-    for (const [k, sg] of [['L', 1], ['R', -1]] as const) miss['gran' + k] = reach(n, 'arm' + k, 'fore' + k, PALM(sg), inBody(n, ...V(sg * (CLAP.x + CLAP.wide * (1 - c)), CLAP.y - 0.030 * (1 - c), CLAP.z - 0.030 * (1 - c)).lerp(V(sg * 0.115, 0.165, 0.250), QT).lerp(V(sg * 0.29 - 0.05 * sw4, 0.475 + 0.02 * d, 0.13), wv.k).toArray()), [-1.0, 0.10 * sg, -0.7, 0]);
-    rot(n.head, [0.06 + 0.11 * d, 0.10 + 0.08 * osc(8) + 0.32 * gr.k, 0.07 * sw4]); face(n, 'eyesHappy', 'mouthOpen'); }
+    const n = granny.rig.n, q = P.granny, d = dip() * M, c = clap() * (1 - QT) * (1 - UPK), wv = ev('granWave'), gr = ev('girlGran', 3), sw4 = osc(4); put(granny, q.x, STEP, q.z, q.yaw); n.body.position.y = q.seat + 0.09 - 0.006 * d; rot(n.body, [0.06 + 0.02 * d, 0, 0.045 * sw4 * (1 + 0.9 * wv.k)]); rot(n.legL, [-1.30, 0.20, 0.03]); rot(n.legR, [-1.30, -0.20, -0.03]); rot(n.shinL, [1.22]); rot(n.shinR, [1.22]);
+    for (const [k, sg] of [['L', 1], ['R', -1]] as const) miss['gran' + k] = reach(n, 'arm' + k, 'fore' + k, PALM(sg), inBody(n, ...V(sg * (CLAP.x + CLAP.wide * (1 - c)), CLAP.y - 0.030 * (1 - c), CLAP.z - 0.030 * (1 - c)).lerp(V(sg * 0.115, 0.165, 0.250), Math.max(QT, UPK)).lerp(V(sg * 0.29 - 0.05 * sw4, 0.475 + 0.02 * d, 0.13), wv.k).toArray()), [-1.0, 0.10 * sg, -0.7, 0]);
+    rot(n.head, [0.06 + 0.11 * d - 0.24 * UPK, 0.10 + 0.08 * osc(8) + 0.32 * gr.k, 0.07 * sw4]); face(n, 'eyesHappy', 'mouthOpen'); }
   { // 貓：趴在喇叭上，戴耳機，頭跟尾巴打拍子
     const n = cat.rig.n, q = P.cat, d = dip() * M, ro = ev('catRoll', 3), lk = ev('catLook'); put(cat, q.x, gnd(q.x, q.z) + SH + 0.004, q.z, q.yaw); n.body.position.y = 0.105 + 0.004 * dip(0.05); rot(n.body, [0, 0, 0.03]); (n.torso ?? n.body_m)?.scale.set(1.03, 1 - 0.02 * d, 1); for (const k of ['legFL', 'legFR']) rot(n[k], [-1.35]); for (const k of ['legBL', 'legBR']) rot(n[k], [1.25]);
-    rot(n.head, [0.10 + 0.10 * d, 0.62 + 0.05 * osc(8), 0.05 + 0.05 * osc(4)]); n.head.position.y = y0(n.head) - 0.035 - 0.010 * d; face(n, lk.k > 0.5 && !eyes(30) ? 'eyes' : ro.k > 0.5 || stepA(9) > 0.5 ? 'eyesHappy' : 'eyesShut', ''); rot(n.earL, [0, 0, 0.12]); rot(n.earR, [0, 0, -0.12]); rot(n.tail0, [0.10, -0.75, 0]); for (let i = 1; i < 6; i++) rot(n[`tail${i}`], [0.10 + 0.02 * i, -0.22 + 0.20 * osc(2, -i * 0.45) * (i / 5) * Math.min(1.2, M), 0]);
+    rot(n.head, [0.10 + 0.10 * d - 0.26 * UPK, 0.62 + 0.05 * osc(8) - 0.12 * UPK, 0.05 + 0.05 * osc(4)]); n.head.position.y = y0(n.head) - 0.035 - 0.010 * d; face(n, (lk.k > 0.5 || UPK > 0.5) && !eyes(30) ? 'eyes' : ro.k > 0.5 || stepA(9) > 0.5 ? 'eyesHappy' : 'eyesShut', ''); rot(n.earL, [0, 0, 0.12]); rot(n.earR, [0, 0, -0.12]); rot(n.tail0, [0.10, -0.75, 0]); for (let i = 1; i < 6; i++) rot(n[`tail${i}`], [0.10 + 0.02 * i, -0.22 + 0.20 * osc(2, -i * 0.45) * (i / 5) * Math.min(1.2, M), 0]);
     if (lk.k) { const y = 0.45 * osc(16); n.head.rotation.x += (-0.16 - 0.10 * d) * lk.k; n.head.rotation.y += (y - 0.10) * lk.k; n.head.position.y += 0.028 * lk.k; for (const [f, sg] of [['earL', 1], ['earR', -1]] as const) n[f].rotation.z += sg * (0.14 * Math.pow(Math.max(0, osc(2)), 6) - 0.10) * lk.k; }   // 醒來看看左右、耳朵動一下
     if (ro.k) {   // 翻身：側躺露出肚子，前腳跟著拍子撥；再翻回來
       const r = ro.k, pad = 0.22 * osc(2); rot(n.body, [0, 0, 0.03 + 1.72 * r]); rot(n.legFL, [mix(-1.35, -0.75 + pad, r), 0, 0.10 * r]); rot(n.legFR, [mix(-1.35, -0.75 - pad, r), 0, -0.10 * r]); rot(n.legBL, [mix(1.25, 0.55 - 0.5 * pad, r)]); rot(n.legBR, [mix(1.25, 0.55 + 0.5 * pad, r)]);
@@ -261,8 +272,8 @@ function people() {
   const beast = (a: typeof wl, q: { x: number; z: number; yaw: number }, o: { how: 'every' | 'even' | 'odd'; h: number; sq: number; tilt: number; turn: number; dx: number; arm: number; off: number; look: 'eyes' | 'eyesHappy' }) => {
     const n = a.rig.n, every = o.how === 'every', id = a === wl ? 'wl' : a === pn ? 'pn' : 'wax', pl = plans[id], N = BARS * 4, fl = Math.min(N - 1, Math.floor(B + 1e-6)), nb = (Math.round(B) + N - 1) % N, f = B - fl, air = pl.up[fl], j = air ? hop() * pl.amp[fl] : 0, land = Math.pow(0.5 + 0.5 * Math.cos(TAU * B), 3) * (pl.up[nb] ? 0.4 + 0.6 * pl.amp[nb] : 0.55 * Math.min(1, M)), up = Math.min(1, j * 1.3), g = gnd(q.x, q.z);
     const go = every ? (1 - Math.cos(Math.PI * f)) / 2 : ss(0, 1, f), side = mix(pl.side[fl], pl.side[fl + 1], go), yaw = mix(pl.yaw[fl], pl.yaw[fl + 1], ss(0, 1, f)), tilt = o.tilt * mix(pl.tilt[fl], pl.tilt[fl + 1], go), big = id === 'wax' ? ev('waxBig', 0.01) : OFF, low = big.k ? (0.17 + 0.012 * Math.sin(TAU * B * 4)) * ss(0, 1.5, big.b) * (1 - ss(1.86, 2.10, big.b)) : 0;   // 只有在空中才換邊、轉身，腳不會在地上滑；low：大跳之前先蹲低
-    put(a, q.x + o.dx * side, g + o.h * j + 0.09 * Math.max(0, Math.sin(tilt) - Math.sin(o.tilt)) * Math.abs(side), q.z, q.yaw + o.turn * side + yaw); n.body.position.y = y0(n.body); rot(n.body, [0.03, 0, -tilt * side]); const k = 1 - o.sq * land + 0.05 * up - low; n.body.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k));
-    for (const f of ['footL', 'footR']) if (n[f]) { n[f].position.y = y0(n[f]) - 0.012 * up; n[f].rotation.x = 0.45 * up; } for (const [f, sg] of [['armL', 1], ['armR', -1]] as const) if (n[f]) n[f].rotation.z = sg * (o.arm + 0.65 * up + 0.22 * sg * side); if (n.crown) rot(n.crown, [0.10 * dip(0.25, 1) - 0.05, 0, 0.14 * osc(every ? 2 : 4, every ? Math.PI / 2 - 0.8 : 0)]); if (n.crowndry) n.crowndry.visible = false; if (n.drop) n.drop.visible = false; face(n, eyes(o.off) ? 'eyesShut' : o.look, 'mouthOpen'); };
+    put(a, q.x + o.dx * side, g + o.h * j + 0.09 * Math.max(0, Math.sin(tilt) - Math.sin(o.tilt)) * Math.abs(side), q.z, q.yaw + o.turn * side + yaw); n.body.position.y = y0(n.body); rot(n.body, [0.03 - 0.20 * UPK, 0, -tilt * side * (part.ny ? 0.7 + 0.3 * Math.min(1, M) : 1)]); const k = 1 - o.sq * land + 0.05 * up - low; n.body.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k));
+    for (const f of ['footL', 'footR']) if (n[f]) { n[f].position.y = y0(n[f]) - 0.012 * up; n[f].rotation.x = 0.45 * up; } for (const [f, sg] of [['armL', 1], ['armR', -1]] as const) if (n[f]) n[f].rotation.z = sg * (o.arm + 0.65 * up + 0.95 * CH * (1 - 0.5 * up) + 0.22 * sg * side); if (n.crown) rot(n.crown, [0.10 * dip(0.25, 1) - 0.05, 0, 0.14 * osc(every ? 2 : 4, every ? Math.PI / 2 - 0.8 : 0)]); if (n.crowndry) n.crowndry.visible = false; if (n.drop) n.drop.visible = false; face(n, eyes(o.off) ? 'eyesShut' : o.look, 'mouthOpen'); };
   beast(wl, P.wl, { how: 'every', h: 0.115, sq: 0.13, tilt: 0.09, turn: 0.16, dx: WAY.wl, arm: 0.35, off: 12, look: 'eyes' }); beast(pn, P.pn, { how: 'even', h: 0.130, sq: 0.10, tilt: 0.12, turn: 0.22, dx: WAY.pn, arm: 0.45, off: 4, look: 'eyesHappy' }); beast(wax, P.wax, { how: 'odd', h: 0.155, sq: 0.13, tilt: 0.10, turn: 0.20, dx: WAY.wax, arm: 0.40, off: 21, look: 'eyes' });
   { // 風吹仔：飄在空中搖
     const flying = part.ev.some(([w]) => w.startsWith('kite')), q = P.kite, r = kite.root, fo = kiteGo(B), x = q.x + 0.10 * osc(4) + fo.x, y = q.y + 0.045 * (1 - 2 * dip(0, 1)) + 0.05 * osc(8, 1) + fo.y; r.visible = true; r.position.copy(at(x, y, q.z + fo.z)); r.rotation.set(-0.05, -0.28 + 0.10 * osc(8), 0.17 * osc(4, 0.5) + fo.r); r.scale.setScalar(0.86); r.updateWorldMatrix(true, false); const a = r.localToWorld(V(0, -0.54, -0.02)); tailP.forEach((p, i) => { const k = i / 11; p.copy(a).add(V(k * 0.24 + 0.17 * k * Math.sin(TAU * B / 4 - k * 4.2), -0.86 * k, 0.05 * Math.sin(TAU * B / 4 - k * 3))); if (flying) { const o = kiteGo(B - k * 0.9), h = 0.46; p.x += o.x - fo.x + h * (Math.sin(o.r) - Math.sin(fo.r)); p.y += o.y - fo.y - h * (Math.cos(o.r) - Math.cos(fo.r)); p.z += o.z - fo.z; } });
@@ -270,8 +281,8 @@ function people() {
 }
 
 const SKY6 = { ...MOODS.night, sun: '#4a5ca4', shade: '#262e62', haze: '#2a3566', sky: '#3a4a86', dir: [-0.35, 0.86, 0.38], storm: 0.22, night: 1, sat: 1.08, exp: 0.98, hazeAmt: 1.0, cloud: 0 } as typeof MOODS.night;
-export function setup(view: number[], bars = 8, SS = 2, which = '') {
-  if (!PARTS[which]) throw new Error('沒有這一段：' + which); part = PARTS[which]; BARS = which ? 32 : bars; partyU.uSoft.value = which ? 1 : 0; for (const id of ['wl', 'pn', 'wax'] as const) plan(id); (window as any).__freeze = true; MOODS.lofi6 = SKY6; setMood('lofi6'); setCam(view); S.flash = S.swirl = S.eyes = 0; S.rain = 0;
+export function setup(view: number[], bars = 8, SS = 2, which = '', W = 1920, H = 1080) {
+  if (!PARTS[which]) throw new Error('沒有這一段：' + which); part = PARTS[which]; BARS = part.ny ? 14 : which ? 32 : bars; if (part.ny) { const { spk, ...q } = NYP; Object.assign(P, q); P.spk.splice(0, 2, ...spk); } partyU.uSoft.value = which ? 1 : 0; for (const id of ['wl', 'pn', 'wax'] as const) plan(id); (window as any).__freeze = true; MOODS.lofi6 = SKY6; setMood('lofi6'); setCam(view); S.flash = S.swirl = S.eyes = 0; S.rain = 0;
   for (const o of [cast.tail.mesh, cast.paper, cast.sheet, cast.mound, cast.fx.group, cast.water.group, cast.umb.root]) o.visible = false;
   // 遊戲裡的小卡片：凳子收掉，水果箱往店裡退（跟第五集一樣）
   const Z0 = new THREE.Matrix4().makeScale(0, 0, 0), MOVE: [number, number, number[] | null][] = [[-11.95, -2.72, null], [-12.55, -2.45, null], [-7.35, -2.75, [-7.35, 0.10, -2.94]], [-8.15, -2.85, [-8.15, 0.10, -2.92]], [-6.85, -3.0, [-6.62, 0.10, -3.26]]];
@@ -283,6 +294,7 @@ export function setup(view: number[], bars = 8, SS = 2, which = '') {
   shop.add(lampAt(-0.1, 1.18, FZ - 0.45, 0.2, 0.8)); const st = chair(P.granny.seat, 0.54, '#e0392c', '#c42e24'); st.position.set(P.granny.x, STEP, P.granny.z - 0.02); st.rotation.y = P.granny.yaw; shop.add(st);
   table(); speaker(P.spk[0].x, P.spk[0].z, '#ff6fa8'); speaker(P.spk[1].x, P.spk[1].z, '#45d6cc'); mirrorBall();
   ['#e8452f', '#ff9a3c', '#f2c230'].forEach((c, i) => { lantern(-3.05 + i * 0.56, 1.86, FZ + 0.62, c, 1, i); lantern(2.98 - i * 0.56, 1.86, FZ + 0.62, c, 1, i + 3); });
+  if (part.ny) nyBuild();
   bulbs(at(-4.7, 2.62, FZ + 1.9), at(-0.02, 3.20, FZ + 1.2), 0.34, 12, 0); bulbs(at(0.02, 3.20, FZ + 1.2), at(4.7, 2.62, FZ + 1.9), 0.34, 12, 2); bulbs(at(-4.6, 3.72, FZ + 0.6), at(4.6, 3.72, FZ + 0.6), 0.36, 19, 4);
   cast.uncle.rig.n.head.add(phones(0.328, 0.330, 0.165, 0.0, '#f2662f', 0.092)); cast.cat.rig.n.head.add(phones(0.238, 0.245, 0.115, 0.045, '#2fb6ad', 0.076));
   for (const k of ['L', 'R']) { const b = new Batch(); b.add(new THREE.SphereGeometry(0.093, 32, 22).scale(0.98, 0.90, 0.98), '#7a4c58', undefined, (p) => 0.86 + 0.14 * Math.min(1, Math.max(0, p.y / 0.09 + 0.6))); const m = b.mesh(paint({ vertexColors: true, ao: true, kind: 'char', line: 0.4, brush: 0.08 })); m.position.set(0, -0.004, -0.012); cast.granny.rig.n['shin' + k].add(m); }
@@ -290,9 +302,9 @@ export function setup(view: number[], bars = 8, SS = 2, which = '') {
   tailM = new THREE.Mesh(new THREE.BufferGeometry(), solid({ line: 0.2 })); tailM.frustumCulled = false; scene.add(tailM);
   beam(at(-3.4, 3.3, FZ - 0.2), at(-0.6, 0.1, FZ + 2.6), V(0.9, 0, 0.3), 32, 0, 0, 1, 0.70); beam(at(3.4, 3.3, FZ - 0.2), at(0.6, 0.1, FZ + 2.6), V(-0.9, 0, 0.3), 32, 0, 1, 1, 0.70);
   for (const [x, i] of [[-3.0, 0], [-1.2, 1], [1.2, 2], [3.0, 3]]) beam(at(x, 1.5, -FZ - 1.2), at(x * 1.9, 8.2, -FZ - 1.6), V(x > 0 ? -1.5 : 1.5, 0, 0), 32, i * 0.8, i, 1.5, 0.9, 0);
-  wet(); wetU.uRing.value = 0; wetU.uFar.value = 1; hideInMirror.push(wetM, ...beams.slice(0, 2).map((b) => b.m)); scene.traverse((o) => { const g = (o as THREE.Mesh).geometry; if (g?.getAttribute?.('aM')) hideInMirror.push(o); });
+  wet(); wetU.uRing.value = 0; wetU.uFar.value = 1; wetU.uPud.value = part.ny ? 0.065 : 0; hideInMirror.push(wetM, ...beams.slice(0, 2).map((b) => b.m)); scene.traverse((o) => { const g = (o as THREE.Mesh).geometry; if (g?.getAttribute?.('aM')) hideInMirror.push(o); });
   const done = new Set<THREE.Material>(); scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (!m || done.has(m) || !(m as THREE.MeshLambertMaterial).isMeshLambertMaterial) return; done.add(m); addParty(m); });
-  R.setPixelRatio(SS); R.setSize(1920, 1080, false); post.size(1920 * SS, 1080 * SS); cam.aspect = 16 / 9; cam.updateProjectionMatrix();
+  R.setPixelRatio(SS); R.setSize(W, H, false); post.size(W * SS, H * SS); cam.aspect = W / H; if (W < H) { cam.fov = 52; mirSize(1080, 1920); } cam.updateProjectionMatrix();
   scene.traverse((o) => { const l = o as THREE.DirectionalLight; if (l.isDirectionalLight) { l.shadow.mapSize.set(4096, 4096); l.shadow.map?.dispose(); l.shadow.map = null; Object.assign(l.shadow.camera, { left: -10, right: 10, top: 9, bottom: -8 }); l.shadow.camera.updateProjectionMatrix(); l.shadow.radius = 4; } });
 }
 /** 腳落地的漣漪：最近兩拍各看一次誰落地。只跟第幾拍有關，不記狀態，分兩半錄也一樣 */
@@ -302,21 +314,22 @@ function ripples() {
     add(P.hero.x + (odd ? -0.125 : 0.125), P.hero.z + 0.03, 0.55 * Math.min(1.2, girlAmp(was))); for (const [id, w] of [['wl', 0.85], ['wax', 1], ['pn', 0.9]] as const) { const pl = plans[id]; if (pl.up[was]) add(P[id].x + WAY[id] * pl.side[q], P[id].z, w * Math.min(1.25, pl.amp[was])); } }
 }
 /** 顏色慢慢輪：一圈 32 小節走完六色；短的試看在鄰色之間來回，頭尾才接得起來 */
-const hue = (i: number, out: THREE.Vector3, k: number) => { const n = PAL.length, x = ((i + (BARS >= 32 ? part.lap ? part.lap * n * B / (BARS * 4) : 1.5 * Math.sin(TAU * B / (BARS * 4)) : 0.9 * Math.sin(TAU * B / 32))) % n + n) % n, a = PAL[Math.floor(x)], b = PAL[(Math.floor(x) + 1) % n], f = ss(0.25, 0.75, x % 1); return out.set(mix(a.r, b.r, f), mix(a.g, b.g, f), mix(a.b, b.b, f)).multiplyScalar(k); };
+const hue = (i: number, out: THREE.Vector3, k: number) => { const n = PAL.length, x = ((i + (BARS >= 32 || part.ny ? part.lap ? part.lap * n * B / (BARS * 4) : 1.5 * Math.sin(TAU * B / (BARS * 4)) : 0.9 * Math.sin(TAU * B / 32))) % n + n) % n, a = PAL[Math.floor(x)], b = PAL[(Math.floor(x) + 1) % n], f = ss(0.25, 0.75, x % 1); return out.set(mix(a.r, b.r, f), mix(a.g, b.g, f), mix(a.b, b.b, f)).multiplyScalar(k); };
 export function tick(f: number, draw = true) {
-  const N = frames(); B = ((f % N) + N) % N / BEAT; const u = B / (BARS * 4), t = u * 20 * Math.PI * Math.max(1, Math.round(BARS / 32)); S.t = t; windU.uTime.value = t; windU.uBreeze.value = 0.10; windU.uGust.value.set(-99, 1, 0, 0);
+  const N = frames(); B = ((f % N) + N) % N / BEAT; REAL = B; const u = B / (BARS * 4), t = part.ny ? B / 128 * 20 * Math.PI : u * 20 * Math.PI * Math.max(1, Math.round(BARS / 32)); S.t = t; windU.uTime.value = t; windU.uBreeze.value = 0.10; windU.uGust.value.set(-99, 1, 0, 0);
   mood(); const pt = partyU; bulbU6.uWarm.value = WARM;
   // 位置、顏色、亮度：都是一圈整數次
   const slow = 0.94 + 0.06 * osc(16), set = (i: number, x: number, y: number, z: number, w: number) => { const p = at(x, y, z); pt.uPP.value[i].set(p.x, p.y, p.z, w); };
   set(0, 0, 1.75, FZ + 1.75, 3.4); pt.uPC.value[0].set(1.0, 0.70, 0.42).multiplyScalar(1.15 * P.side * slow * (1 + 0.30 * WARM)); set(1, -3.1 + 0.4 * osc(32), 2.1, FZ + 2.7, 5.2); hue(0, pt.uPC.value[1], 1.55 * P.side); set(2, 3.1 - 0.4 * osc(32), 2.1, FZ + 2.7, 5.2); hue(2, pt.uPC.value[2], 1.55 * P.side); set(3, 0.2, 2.5, FZ + 5.2, 9.0); pt.uPC.value[3].set(1.0, 0.86, 0.74).multiplyScalar(P.key * (1 + 0.10 * WARM)); set(4, 0, 3.6, FZ + 0.9, 5.0); hue(3, pt.uPC.value[4], 0.95 * P.side);
   pt.uBall.value.copy(at(BALL.x, BALL.y, BALL.z)); pt.uSpin.value = B / 32; pt.uDots.value = P.dots; for (let i = 0; i < 4; i++) hue(i * 1.5, pt.uDC.value[i], 1.6);
   for (const b of beams) { const k = Math.sin(TAU * B / b.n + b.ph), q = (b.m.material as THREE.ShaderMaterial).uniforms; q.p0.value.copy(b.from); q.p1.value.copy(b.to).addScaledVector(b.sw, k); hue(b.c * 1.5, q.c.value, P.beam * b.a); }
-  people(); ripples(); for (const b of blobs) { const p = b.o().position, g = L.height(p.x, p.z), h = Math.max(0, p.y - g); b.m.position.set(p.x, g + 0.016, p.z + 0.05); b.m.scale.set(b.w * (1 - h * 1.1), 1, b.w * 0.80 * (1 - h * 1.1)); (b.m.material as THREE.ShaderMaterial).uniforms.a.value = 0.86 * (1 - h * 3.6); }
+  if (part.ny && B > 53) B = 53 + 0.5 * (1 - Math.exp(-(REAL - 53) * 1.6)) + 0.02 * Math.sin((REAL - 53) * 1.5);   // 最後停在開心的姿勢，留一點呼吸
+  people(); ripples(); B = REAL; for (const b of blobs) { const p = b.o().position, g = L.height(p.x, p.z), h = Math.max(0, p.y - g); b.m.position.set(p.x, g + 0.016, p.z + 0.05); b.m.scale.set(b.w * (1 - h * 1.1), 1, b.w * 0.80 * (1 - h * 1.1)); (b.m.material as THREE.ShaderMaterial).uniforms.a.value = 0.86 * (1 - h * 3.6); }
   for (const s of swings) s.o.rotation.set(0, 0, s.k * osc(8, s.ph)); for (const c of cones) { const k = dip(0, 3) * (1 - 0.85 * QT) * (M > 1 ? M : 1); c.m.position.z = c.z + 0.012 * k; c.cap.scale.setScalar(1 + 0.16 * k); } plates.forEach((p, i) => { p.rotation.y = -TAU * B / 4 * (i ? 1 : 1); });
   const lv = (ch: number) => 3.2 + 2.6 * dip(0, 1.1) * (1 - 0.8 * QT) + 0.7 * osc(4, ch * 2) + 0.8 * WARM - 1.0 * QT; for (const l of leds) l.m.visible = l.i < lv(l.ch);
   camera(0); applyMood(0); cast.sign.rotation.x = 0.012 * osc(16); cast.sky.position.x = Math.min(0, cam.position.x + 12);
   glowU.uLamp.value = 0.95; glowU.uGlass.value = 0.62; bulbU.value = 0.9; wetU.uWetK.value = 1; const lp = lightU.uLamps.value, a = at(-0.1, 1.05, FZ - 0.40), b = at(-2.45, 1.62, FZ + 1.0), c = at(2.45, 1.62, FZ + 1.0); lp[0].set(a.x, a.y, a.z, 0.9); lp[1].set(b.x, b.y, b.z, 0.34 * (1 + 0.35 * WARM)); lp[2].set(c.x, c.y, c.z, 0.34 * (1 + 0.35 * WARM)); lp[3].set(0, -50, 0, 0);
-  post.comp.uniforms.fade.value.w = 0; if (draw) { mirror(); render(look, 0); }
+  post.comp.uniforms.fade.value.w = 0; const m2 = part.ny ? nyTick(B / 2, pt.uPC.value) : null; if (draw) { if (m2) m2(true); mirror(); if (m2) m2(false); render(look, 0); }
 }
 /** 量動作：手離檯面、腳離地各幾公尺（tools/lofi6/measure.mjs 用） */
 export function measure() {
