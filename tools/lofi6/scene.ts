@@ -50,7 +50,7 @@ const OFF = { k: 0, b: 0, n: 1 };
 /** 這件小事做到哪了：k 淡入淡出、b 開始後第幾拍、n 總共幾拍 */
 const ev = (id: string, fade = 2, at = B) => { for (const [w, bar, n] of part.ev) if (w === id) { const b = at - (bar - 1) * 4, m = n * 4; if (b > 0 && b < m) return { k: ss(0, fade, b) * (1 - ss(m - fade, m, b)), b, n: m }; } return OFF; };
 /** B 段：第 21～24 小節（第 80～95 拍）沒有大鼓，動作收小，第 25 小節回來 */
-function mood() { QT = part.loud ? ss(79.5, 81, B) * (1 - ss(95, 96, B)) : 0; M = mix(1 + (part.loud ? 0.35 * ss(0, 3, B) * (1 - ss(125, 128, B)) : 0), 0.35, QT); WARM = part.loud ? ss(0, 10, B) * (1 - ss(118, 128, B)) * (1 - 0.65 * ss(80, 85, B) * (1 - ss(93, 98, B))) : 0; }
+function mood() { QT = part.loud ? ss(79.5, 81, B) * (1 - ss(95, 96, B)) : 0; M = mix(1 + (part.loud ? 0.35 * ss(0, 3, B) * (1 - ss(125, 128, B)) : 0), 0.35, QT); WARM = part.loud ? ss(0, 6, B) * (1 - ss(122, 128, B)) * (1 - 0.65 * ss(80, 85, B) * (1 - ss(93, 98, B))) : 0; }
 /** 女孩現在跳哪個舞步（各佔多少） */
 function steps() { const o: Record<string, number> = { A: 0, K: 0, R: 0, W: 0, S: 0 }, g = part.girl, j = Math.round(B / 16), k = ss(-0.22, 0.22, Math.sin(Math.PI * (B - 16 * j) / 16)); o[g[j % 8]] += k; o[g[(j + 7) % 8]] += 1 - k; return o; }
 /** 島獸每一拍做什麼：先排好整段，不記狀態。up 這拍有沒有跳、amp 跳多大、side 站哪邊、yaw 多轉多少、tilt 歪多大 */
